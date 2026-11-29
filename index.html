@@ -349,9 +349,14 @@ input,select,textarea{border-radius:12px}
 
 
 <style id="academy-v124-avatar-adventure-styles">
-#academyStudentAdventureV124{display:none;margin:12px auto 20px;max-width:1100px;direction:rtl;gap:12px;align-items:stretch;grid-template-columns:minmax(190px,.8fr) minmax(320px,1.8fr) minmax(190px,.8fr)}
+#academyStudentAdventureV124{display:none;margin:12px auto 20px;max-width:1100px;direction:rtl;gap:12px;align-items:stretch;grid-template-columns:minmax(0,1fr)}
 #academyStudentAdventureV124.is-visible{display:grid}
-#academyStudentAdventureV124 .v124-card{border:2px solid #e2eaff;border-radius:20px;padding:13px 15px;background:linear-gradient(145deg,#fff,#f4f8ff);box-shadow:0 8px 22px rgba(52,76,130,.09);min-width:0}
+#academyStudentAdventureV124 .v124-card{border:2px solid #dce7fb;border-radius:26px;padding:18px 20px;background:linear-gradient(145deg,#fbfdff 0%,#f1f6ff 58%,#fff 100%);box-shadow:0 10px 28px rgba(52,76,130,.11);min-width:0}
+#academyStudentAdventureV124 .v124-combined-card{overflow:hidden}
+#academyStudentAdventureV124 .v124-level-card{margin-top:16px;padding:16px 8px 4px;text-align:center;background:transparent;border:0;border-top:2px solid #dce7fb;border-radius:0;box-shadow:none}
+#academyStudentAdventureV124 .v124-level-name{display:flex;align-items:center;justify-content:center;gap:9px}
+#academyStudentAdventureV124 .v124-level-name .v124-level-symbol{font-size:1.35em;line-height:1}
+#academyStudentAdventureV124 .v124-level-progress{max-width:100%;}
 #academyStudentAdventureV124 .v124-avatar-card{display:flex;align-items:center;gap:10px;justify-content:space-between;background:linear-gradient(135deg,#fff8e4,#fff)}
 #academyStudentAdventureV124 .v124-avatar-face{font-size:38px;line-height:1;min-width:48px;text-align:center}
 #academyStudentAdventureV124 .v124-avatar-title{font-weight:900;color:#33466f;font-size:14px}
@@ -1230,7 +1235,7 @@ function renderStudentResult(r,auto){
   <p style="font-size:clamp(15px,2.5vw,18px);font-weight:900;color:#51489b;line-height:2;margin:12px auto 0;max-width:560px">${escapeHtml(encouragement)}</p>
   <div style="font-size:25px;margin-top:12px" aria-hidden="true">🎈 🌟 🎉</div>`;
  body.appendChild(summary);
- document.getElementById('examActions').innerHTML='<button class="btn blue" onclick="leaveExam()">بازگشت به درس‌ها</button>';
+ document.getElementById('examActions').replaceChildren();
  activeAttempt=null;
 }
 // گزارش‌ها و تصحیح پاسخ تشریحی برای معلم/مدیر
@@ -4917,9 +4922,9 @@ const gifts=["دسته گلی از آسمان", "تنها او", "بانویی �
  async function loadAvatar(){const key=studentKey();if(!key||!db){currentAvatar=readLocalAvatar();return}try{const {data,error}=await db.from(PREFS_TABLE).select('avatar_index').eq('student_id',key).maybeSingle();if(error)throw error;if(data){const remote=validAvatarIndex(data.avatar_index);if(remote===null)throw Error('مقدار آواتار ذخیره‌شده معتبر نیست.');currentAvatar=remote;try{localStorage.setItem(KEY_PREFIX+key,String(remote))}catch(_){}memoryAvatarByStudent[key]=remote;return}const legacy=readLocalAvatar();await writeRemoteAvatar(legacy);currentAvatar=legacy;memoryAvatarByStudent[key]=legacy;try{localStorage.setItem(KEY_PREFIX+key,String(legacy))}catch(_){}}catch(error){currentAvatar=readLocalAvatar();console.error('Avatar sync failed:',error);toast('همگام‌سازی آواتار انجام نشد؛ تغییرات تا اتصال به پایگاه داده ذخیره نمی‌شوند. '+(error.message||''))}}
  async function saveAvatar(index){const key=studentKey();if(!key||!Number.isInteger(index)||index<0||index>=AVATARS.length)return false;try{await writeRemoteAvatar(index);currentAvatar=index;memoryAvatarByStudent[key]=index;try{localStorage.setItem(KEY_PREFIX+key,String(index))}catch(_){}return true}catch(error){console.error('Avatar save failed:',error);toast('ذخیرهٔ آواتار در حساب شما ناموفق بود. '+(error.message||''));return false}}
  function totalScore(){const el=document.getElementById('academyStudentTotalScoreValueV28');if(!el)return null;const text=String(el.textContent||'');const negative=/[-−]/.test(text);const raw=text.replace(/[۰-۹٠-٩,٬\s]/g,ch=>{if(/[۰-۹]/.test(ch))return String(ch.charCodeAt(0)-1776);if(/[٠-٩]/.test(ch))return String(ch.charCodeAt(0)-1632);return ''});if(!raw)return null;const n=Number((negative?'-':'')+raw);return Number.isFinite(n)?n:null}
- function levelFor(score){if(!Number.isFinite(score))return {name:'در انتظار امتیاز',min:0,max:500,icon:'⏳'};if(score<=500)return {name:'کارآموز',min:0,max:500,icon:'🌱'};if(score<=1000)return {name:'کاوشگر',min:500,max:1000,icon:'🧭'};if(score<=2000)return {name:'دانش‌پژوه',min:1000,max:2000,icon:'🔭'};return {name:'استاد کوچک',min:2000,max:5000,icon:'🏆'}}
+ function levelFor(score){if(!Number.isFinite(score))return {name:'در انتظار امتیاز',min:0,max:500,icon:'⭐'};if(score<=500)return {name:'کارآموز',min:0,max:500,icon:'⭐'};if(score<=1000)return {name:'کاوشگر',min:500,max:1000,icon:'⭐'};if(score<=2000)return {name:'دانش‌پژوه',min:1000,max:2000,icon:'⭐'};return {name:'استاد کوچک',min:2000,max:5000,icon:'⭐'}}
  function mapHtml(score){const marks=[{v:0,label:'شروع',icon:'🏁'},{v:500,label:'کارآموز',icon:'🌱'},{v:1000,label:'کاوشگر',icon:'🧭'},{v:2000,label:'دانش‌پژوه',icon:'🔭'},{v:5000,label:'استاد کوچک',icon:'🏆'}];let current=Number.isFinite(score)?0:-1;for(let i=0;i<marks.length;i++)if(Number.isFinite(score)&&score>=marks[i].v)current=i;return `<div class="v124-map-title">🗺️ نقشهٔ ماجراجویی و پیشرفت</div><div class="v124-map-track">${marks.map((m,i)=>`<div class="v124-stop ${i<current?'done':i===current?'current':''}"><div class="v124-stop-icon">${m.icon}</div><div>${m.label}</div><div>${new Intl.NumberFormat('fa-IR').format(m.v)}</div></div>`).join('')}</div><div class="v124-map-score">⭐ مجموع امتیاز: ${Number.isFinite(score)?new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(score):'—'}</div>`}
- function render(){const hero=document.querySelector('main.wrap > .hero');if(hero)hero.style.display=(student&&!teacher)?'none':'';const root=document.getElementById('academyStudentAdventureV124');if(!root)return;if(!student||teacher){root.classList.remove('is-visible');root.style.setProperty('display','none','important');root.replaceChildren();return}root.style.removeProperty('display');const score=totalScore(),level=levelFor(score);const progress=!Number.isFinite(score)?0:(level.max===level.min?100:Math.max(0,Math.min(100,((score-level.min)/(level.max-level.min))*100)));ensureProfileControl();root.innerHTML=`<section class="v124-card v124-map-card">${mapHtml(score)}</section><section class="v124-card v124-level-card"><div class="v124-level-kicker">سطح فعلی شما</div><div class="v124-level-name">${level.icon} ${level.name}</div><div class="v124-level-score">${Number.isFinite(score)?new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(score):'—'} امتیاز</div><div class="v124-level-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}"><span style="width:${progress}%"></span></div></section>`;root.classList.add('is-visible')}
+ function render(){const hero=document.querySelector('main.wrap > .hero');if(hero)hero.style.display=(student&&!teacher)?'none':'';const root=document.getElementById('academyStudentAdventureV124');if(!root)return;if(!student||teacher){root.classList.remove('is-visible');root.style.setProperty('display','none','important');root.replaceChildren();return}root.style.removeProperty('display');const score=totalScore(),level=levelFor(score);const progress=!Number.isFinite(score)?0:(level.max===level.min?100:Math.max(0,Math.min(100,((score-level.min)/(level.max-level.min))*100)));ensureProfileControl();root.innerHTML=`<section class="v124-card v124-combined-card"><div class="v124-map-card">${mapHtml(score)}</div><div class="v124-level-card"><div class="v124-level-kicker">سطح فعلی شما</div><div class="v124-level-name"><span class="v124-level-symbol" aria-hidden="true">${level.icon}</span><span>${level.name}</span></div><div class="v124-level-score">${Number.isFinite(score)?new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(score):'—'} امتیاز</div><div class="v124-level-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}"><span style="width:${progress}%"></span></div></div></section>`;root.classList.add('is-visible')}
  function ensureUi(){let root=document.getElementById('academyStudentAdventureV124');if(!root){root=document.createElement('section');root.id='academyStudentAdventureV124';const bar=document.getElementById('studentBar');if(bar)bar.insertAdjacentElement('afterend',root);else document.querySelector('main.wrap')?.prepend(root)}let picker=document.getElementById('academyAvatarPickerV124');if(!picker){picker=document.createElement('div');picker.id='academyAvatarPickerV124';picker.innerHTML=`<div class="v124-picker-box" role="dialog" aria-modal="true" aria-labelledby="academyAvatarPickerTitleV124"><div class="v124-picker-head"><h3 id="academyAvatarPickerTitleV124">آواتار دلخواهت را انتخاب کن</h3><button type="button" class="v124-close" id="academyAvatarCloseV124">بستن</button></div><div class="v124-avatar-grid">${AVATARS.map((a,i)=>`<button type="button" class="v124-choice" data-avatar-index="${i}"><span class="face">${a.emoji}</span><span>${a.name}</span></button>`).join('')}</div></div>`;document.body.appendChild(picker);picker.addEventListener('click',e=>{if(e.target===picker)closePicker()});picker.querySelector('#academyAvatarCloseV124').addEventListener('click',closePicker);picker.querySelectorAll('[data-avatar-index]').forEach(btn=>btn.addEventListener('click',async()=>{const n=Number(btn.dataset.avatarIndex);if(!Number.isInteger(n)||n<0||n>=AVATARS.length)return;btn.disabled=true;const saved=await saveAvatar(n);btn.disabled=false;if(saved){closePicker();render();ensureProfileControl();toast('آواتار پروفایل شما ذخیره شد.')}}))}}
  function ensureProfileControl(){const bar=document.getElementById('studentBar');if(!bar||!student||teacher)return;let wrap=bar.querySelector('.academy-real-profile');if(!wrap){wrap=document.createElement('div');wrap.className='academy-real-profile';wrap.innerHTML='<button type="button" class="academy-real-profile-button" aria-label="پروفایل دانش‌آموز؛ تغییر آواتار"><span class="academy-real-profile-face"></span><span class="academy-real-profile-caption">پروفایل من</span><span class="academy-real-profile-edit" aria-hidden="true">✎</span></button>';bar.appendChild(wrap);wrap.querySelector('button').addEventListener('click',openPicker)}const face=wrap.querySelector('.academy-real-profile-face');if(face)face.textContent=(AVATARS[currentAvatar]||AVATARS[0]).emoji;}
  function openPicker(){ensureUi();const picker=document.getElementById('academyAvatarPickerV124');picker.querySelectorAll('[data-avatar-index]').forEach(btn=>btn.classList.toggle('selected',Number(btn.dataset.avatarIndex)===currentAvatar));picker.classList.add('open')}
@@ -6882,7 +6887,7 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
  const beginBase=window.beginExam;
  if(typeof beginBase==='function')window.beginExam=async function(){const r=await beginBase.apply(this,arguments);if(isStudentNow()&&typeof activeAttempt!=='undefined'&&activeAttempt)window.academyProfessorDanaExamStart?.({helpEnabled:true});return r;};
  const renderBase=window.renderStudentResult;
- if(typeof renderBase==='function')window.renderStudentResult=function(){window.__academyResultVisibleV5=true;window.__academyUserRequestedReportExitV5=false;const r=renderBase.apply(this,arguments);window.academyProfessorDanaExamEnd?.(true);const actions=document.getElementById('examActions');const back=actions?.querySelector('button');if(back){back.textContent='بازگشت به درس‌ها';back.onclick=window.academyRequestReportExit;}return r;};
+ if(typeof renderBase==='function')window.renderStudentResult=function(){window.__academyResultVisibleV5=true;window.__academyUserRequestedReportExitV5=false;const r=renderBase.apply(this,arguments);window.academyProfessorDanaExamEnd?.(true);return r;};
  const leaveBase=window.leaveExam;
  if(typeof leaveBase==='function')window.leaveExam=function(){
   if(window.__academyResultVisibleV5&&!window.__academyUserRequestedReportExitV5){console.warn('ACADEMY: نگه‌داشتن کارنامه؛ خروج فقط با دکمه بازگشت دانش‌آموز مجاز است.');return;}
@@ -7181,7 +7186,14 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
       #academyStudentMissedExamsV77 li{padding:1px 0}
       #academyStudentMissedExamsV77 .v77-empty{color:#28734c;font-weight:800}
       #academyStudentMissedExamsV77 .v77-error{color:#8a5a16;font-weight:700}
-      @media(max-width:560px){#studentBar.academy-student-header-v77{padding:11px 12px;font-size:14px}#academyStudentMissedExamsV77{padding:13px}}
+      /* فقط بازچینی ظاهری کادر آمار موجود؛ شناسه‌ها و محتوای پویا حفظ می‌شوند. */
+      #academyStudentTotalScoreV28{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:16px!important;text-align:initial!important;line-height:1.65!important}
+      #academyStudentTotalScoreV28>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;margin:0!important;padding:13px 9px;border:1px solid #dce7fb;border-radius:15px;background:rgba(255,255,255,.82);font-size:14px;line-height:1.8}
+      #academyStudentTotalScoreV28>div strong{font-size:23px;line-height:1.3;color:#263b70}
+      /* فهرست همان آزمون‌های قبلی در دو ستون؛ عناصر li و متن آن‌ها حفظ می‌شوند. */
+      #academyStudentMissedExamsV77 ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;margin:8px 0 0;padding:0;list-style:none}
+      #academyStudentMissedExamsV77 li{min-width:0;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.82);border:1px solid #f3d8dc;line-height:1.7;overflow-wrap:anywhere}
+      @media(max-width:560px){#studentBar.academy-student-header-v77{padding:11px 12px;font-size:14px}#academyStudentMissedExamsV77{padding:13px}#academyStudentTotalScoreV28{gap:8px;padding:12px!important}#academyStudentTotalScoreV28>div{padding:10px 6px;font-size:12px}#academyStudentTotalScoreV28>div strong{font-size:21px}#academyStudentMissedExamsV77 ul{gap:6px}#academyStudentMissedExamsV77 li{padding:6px 7px;font-size:13px}}
     `;
     document.head.appendChild(style);
   }
@@ -7898,47 +7910,7 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
 
 
 
-<script id="academy-matching-pairs-result-return-v1">
-(function(){
- 'use strict';
- function isPairsResult(){
-  try{return Array.isArray(window.activeQuestions)&&window.activeQuestions.some(q=>q&&q.question_type==='matching_pairs');}
-  catch(_){return false;}
- }
- function ensurePairsReturnButton(){
-  const panel=document.getElementById('examPanel');
-  const actions=document.getElementById('examActions');
-  if(!panel||!actions)return;
-  if(actions.querySelector('[data-pairs-result-return]'))return;
-  const button=document.createElement('button');
-  button.type='button';
-  button.className='btn blue';
-  button.setAttribute('data-pairs-result-return','1');
-  button.textContent='بازگشت به درس‌ها';
-  button.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;margin:14px auto;border-radius:14px;font-weight:900;cursor:pointer';
-  button.addEventListener('click',function(){
-   if(typeof window.academyRequestReportExit==='function')window.academyRequestReportExit();
-   else if(typeof window.leaveExam==='function')window.leaveExam();
-  });
-  actions.replaceChildren(button);
-  actions.style.cssText+=';display:flex;justify-content:center;align-items:center;flex-wrap:wrap;padding:10px';
- }
- const studentResultBase=window.renderStudentResult;
- if(typeof studentResultBase==='function')window.renderStudentResult=function(){
-  const pairs=isPairsResult();
-  const result=studentResultBase.apply(this,arguments);
-  if(pairs)ensurePairsReturnButton();
-  return result;
- };
- const staffResultBase=window.academyStaffPracticeResult;
- if(typeof staffResultBase==='function')window.academyStaffPracticeResult=function(){
-  const pairs=isPairsResult();
-  const result=staffResultBase.apply(this,arguments);
-  if(pairs)ensurePairsReturnButton();
-  return result;
- };
-})();
-</script>
+
 <style id="academyMatchingPairsLargerTilesV1">
 /* فقط اندازه کارت‌های بازی جفت‌کلمات؛ بدون تغییر تعداد ستون‌ها یا منطق بازی */
 #examPanel.academy-pairs-integrated .academy-pairs-game{width:min(100%,1000px)!important;max-width:1000px!important}
@@ -8045,11 +8017,6 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
    }
    const progress=document.getElementById('academyStudentAdventureV124');
    if(progress)progress.style.setProperty('display','none','important');
-   const back=actions?.querySelector('button');
-   if(back){
-    back.textContent='بازگشت به درس‌ها';
-    back.onclick=window.academyRequestReportExit;
-   }
    window.academyProfessorDanaExamEnd?.(true);
    sync();
    return result;
