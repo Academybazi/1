@@ -640,7 +640,7 @@ body.exam-page-active{overflow:hidden!important}
 </div>
 <div id="teacherReports"><section class="builder-box" id="academyWheelTeacherReportV1" style="margin:16px 0;background:linear-gradient(135deg,#fffdf1,#f1f8ff);border:1px solid #dce7f7;border-radius:18px;padding:16px"><h3>🎡 گزارش چرخ شانس دانش‌آموزان</h3><p class="muted">فهرست شرکت‌کنندگان؛ امتیاز نهایی هر نفر پس از کسر هزینه چرخش‌های اضافی محاسبه می‌شود.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>نمایش گزارش <select id="academyWheelReportPeriodV1"><option value="week">هفته جاری</option><option value="all" selected>همه سوابق</option></select></label><button type="button" class="soft" onclick="loadAcademyWheelTeacherReportV1()">به‌روزرسانی گزارش</button></div><p id="academyWheelTeacherReportStatusV1" class="muted" role="status" aria-live="polite">برای مشاهده گزارش وارد پنل معلم شوید.</p><div id="academyWheelTeacherReportTableV1"></div></section></div></section>
 <section id="examPanel" class="panel exam-page"><div class="exam-topbar"><div class="panelhead"><h2 id="examHeading" tabindex="-1">مسابقه آموزشی</h2><button class="soft" type="button" onclick="academyRequestReportExit()">بازگشت به انتخاب درس‌ها</button></div><div id="examMeta" class="notice exam-meta-info" role="status" aria-live="polite"></div></div><div id="examBody"></div><div class="actions" id="examActions"></div></section>
-<div class="footer">آکادمی مسابقات و دانایی · یادگیری با شادی، پیشرفت با تلاش<br><span dir="ltr">powered by sarabandi</span></div></main>
+<div class="footer"><span dir="ltr">© 2026 DANA Academy · All Rights Reserved</span><br><span dir="ltr">Powered by Sarabandi</span></div></main>
 
 <div id="academyMembershipModalV1" class="am-overlay" style="display:none" role="dialog" aria-modal="true">
  <div class="am-dialog">
@@ -6454,7 +6454,7 @@ body.academy-student-instant-view #academyStudentAdventureV124{
  function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
  function renderStatus(data){lastStatus=data||null;const root=$('academyWheelStudentV1');if(!root)return;root.style.display='block';buildDisc(data?.segments||[]);const week=$('academyWheelWeekV1');if(week)week.textContent=data?.week_start?`شروع هفته: ${persianDate(data.week_start)}`:'هفته جاری';const status=$('academyWheelStatusV1');if(status){const freeLeft=Math.max(0,Number(data.free_spins_per_week||0)-Number(data.free_spins_used||0));const retry=data.free_retry_pending?1:0;status.innerHTML=`<div class="academy-wheel-stat-v1"><small>فرصت رایگان باقی‌مانده</small><strong>${faNum(freeLeft+retry)}</strong></div><div class="academy-wheel-stat-v1"><small>چرخش اضافی باقی‌مانده</small><strong>${faNum(data.extra_spins_remaining||0)}</strong></div><div class="academy-wheel-stat-v1"><small>امتیاز خالص چرخ</small><strong>${faNum(data.wheel_net_points||0)}</strong></div><div class="academy-wheel-stat-v1"><small>چرخش اضافی استفاده‌شده</small><strong>${faNum(data.extra_spins_used||0)} از ${faNum(data.extra_spin_limit||0)}</strong></div>`;}
  const button=$('academyWheelSpinButtonV1');if(button){const canFree=Number(data.free_spins_used||0)<Number(data.free_spins_per_week||0)||!!data.free_retry_pending;const canExtra=Number(data.extra_spins_used||0)<Number(data.extra_spin_limit||0);button.disabled=busy||!data.is_enabled||(!canFree&&!canExtra);if(!data.is_enabled)button.textContent='چرخ شانس غیرفعال است';else if(canFree)button.textContent='چرخاندن چرخ – رایگان';else if(canExtra){const cost=Number((data.extra_spin_costs||[])[Number(data.extra_spins_used||0)]||0);button.textContent=`چرخش اضافی – ${faNum(cost)} امتیاز`; }else button.textContent='فرصت‌های این هفته تمام شد';}
- if(!data.is_enabled)setMessage('چرخ شانس فعلاً توسط مدیر غیرفعال شده است.');else if(!button?.disabled)setMessage('برای شروع، دکمه چرخاندن چرخ را انتخاب کن.');else setMessage('تمام فرصت‌های چرخش این هفته استفاده شده است. هفته آینده دوباره شانس خودت را امتحان کن!');
+ if(!data.is_enabled)setMessage('چرخ شانس آخر هفته‌ها فعال می‌شود.');else if(!button?.disabled)setMessage('برای شروع، دکمه چرخاندن چرخ را انتخاب کن.');else setMessage('تمام فرصت‌های چرخش این هفته استفاده شده است. هفته آینده دوباره شانس خودت را امتحان کن!');
  }
  async function refresh(){if(!window.db&&!db)throw Error('اتصال آکادمی آماده نیست.');const {data,error}=await db.rpc('get_my_academy_wheel_status');if(error)throw error;renderStatus(data);return data;}
  async function init(){if(!student||teacher)return;const root=$('academyWheelStudentV1');if(root)root.style.display='block';try{await refresh();}catch(e){setMessage(wheelError(e),true);}}
@@ -6887,15 +6887,10 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
  const beginBase=window.beginExam;
  if(typeof beginBase==='function')window.beginExam=async function(){const r=await beginBase.apply(this,arguments);if(isStudentNow()&&typeof activeAttempt!=='undefined'&&activeAttempt)window.academyProfessorDanaExamStart?.({helpEnabled:true});return r;};
  const renderBase=window.renderStudentResult;
- if(typeof renderBase==='function')window.renderStudentResult=function(){window.__academyResultVisibleV5=true;window.__academyUserRequestedReportExitV5=false;const r=renderBase.apply(this,arguments);window.academyProfessorDanaExamEnd?.(true);return r;};
- const leaveBase=window.leaveExam;
- if(typeof leaveBase==='function')window.leaveExam=function(){
-  if(window.__academyResultVisibleV5&&!window.__academyUserRequestedReportExitV5){console.warn('ACADEMY: نگه‌داشتن کارنامه؛ خروج فقط با دکمه بازگشت دانش‌آموز مجاز است.');return;}
-  window.__academyResultVisibleV5=false;window.__academyUserRequestedReportExitV5=false;
-  return leaveBase.apply(this,arguments);
- };
+ if(typeof renderBase==='function')window.renderStudentResult=function(){const r=renderBase.apply(this,arguments);window.academyProfessorDanaExamEnd?.(true);return r;};
+ // خروج از کارنامه فقط از مسیر یگانه academyRequestReportExit انجام می‌شود.
  const logoutBase=window.logoutStudent;
- if(typeof logoutBase==='function')window.logoutStudent=async function(){window.__academyResultVisibleV5=false;window.__academyUserRequestedReportExitV5=false;const r=await logoutBase.apply(this,arguments);syncDana();return r;};
+ if(typeof logoutBase==='function')window.logoutStudent=async function(){const r=await logoutBase.apply(this,arguments);syncDana();return r;};
  setInterval(syncDana,700);
 })();
 </script>
@@ -7878,32 +7873,31 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
  'use strict';
  const prior=window.leaveExam;
  window.leaveExam=function(){
-  // اگر نگهبان کارنامه خروج را رد کند، پاک‌سازی مسیر آزمون هم نباید اجرا شود.
-  const reportExitBlocked=!!(
-   (window.__academyResultVisibleV5&&!window.__academyUserRequestedReportExitV5)||
-   (window.__academyResultVisibleV8&&!window.__academyUserRequestedReportExitV8)
-  );
-  try{return typeof prior==='function'?prior.apply(this,arguments):undefined;}
+  let result;
+  try{result=typeof prior==='function'?prior.apply(this,arguments):undefined;}
   finally{
-   if(!reportExitBlocked){
+   const unlock=()=>{
     const panel=document.getElementById('examPanel');
+    if(panel?.classList.contains('show'))return;
     document.body.classList.remove('exam-page-active','academy-exam-route');
     document.documentElement.classList.remove('academy-exam-route');
-    if(panel)panel.classList.remove('exam-page','exam-page-open');
+    panel?.classList.remove('exam-page','exam-page-open');
     requestAnimationFrame(()=>{
      if(!document.body.classList.contains('exam-page-active')){
       document.documentElement.style.removeProperty('overflow-y');
       document.body.style.removeProperty('overflow-y');
      }
     });
-   }
+   };
+   if(result&&typeof result.then==='function')return result.finally(unlock);
+   unlock();
   }
+  return result;
  };
- // A stale exam lock must never hide the home page after a reload.
  const panel=document.getElementById('examPanel');
  if(!panel||!panel.classList.contains('show')){
   document.body.classList.remove('exam-page-active');
-  if(panel)panel.classList.remove('exam-page','exam-page-open');
+  panel?.classList.remove('exam-page','exam-page-open');
  }
 })();
 </script>
@@ -8002,8 +7996,6 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
  const renderBase=window.renderStudentResult;
  if(typeof renderBase==='function'&&!renderBase.__academyReportHoldV8){
   const wrapped=function(){
-   window.__academyResultVisibleV8=true;
-   window.__academyUserRequestedReportExitV8=false;
    const result=renderBase.apply(this,arguments);
    const panel=document.getElementById('examPanel');
    panel?.classList.remove('academy-puzzle-integrated','academy-pairs-integrated');
@@ -8024,38 +8016,16 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
   wrapped.__academyReportHoldV8=true;
   window.renderStudentResult=wrapped;
  }
- const leaveBase=window.leaveExam;
- if(typeof leaveBase==='function'&&!leaveBase.__academyReportHoldV8){
-  const wrapped=function(){
-   if(window.__academyResultVisibleV8&&!window.__academyUserRequestedReportExitV8){
-    console.warn('ACADEMY V8: report remains open until the learner presses the return button.');
-    return;
-   }
-   if(window.__academyUserRequestedReportExitV8){
-    window.__academyResultVisibleV8=false;
-    window.__academyUserRequestedReportExitV8=false;
-    window.__academyResultVisibleV5=false;
-    window.__academyUserRequestedReportExitV5=true;
-   }
-   const result=leaveBase.apply(this,arguments);
-   const progress=document.getElementById('academyStudentAdventureV124');
-   if(progress)progress.style.removeProperty('display');
-   return result;
-  };
-  wrapped.__academyReportHoldV8=true;
-  window.leaveExam=wrapped;
- }
+ // نگهبان جداگانهٔ خروج حذف شد؛ مسیر اصلی leaveExam خروج را مدیریت می‌کند.
 })();
 </script>
 
 <script>
 /* اصلاح اصولی بازگشت از کارنامه: هر دو دکمه از یک مسیر خروج مشترک استفاده می‌کنند. */
 window.academyRequestReportExit = function(){
-  window.__academyUserRequestedReportExitV8 = true;
-  window.__academyResultVisibleV8 = false;
-  window.__academyUserRequestedReportExitV5 = true;
-  window.__academyResultVisibleV5 = false;
-  if (typeof window.leaveExam === 'function') window.leaveExam();
+  const panel=document.getElementById('examPanel');
+  if(!panel||!panel.classList.contains('show'))return;
+  if(typeof window.leaveExam==='function')return window.leaveExam();
 };
 </script>
 <style id="academy-report-layout-fix-v1">
