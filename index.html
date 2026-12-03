@@ -114,7 +114,7 @@ body.academy-student-session #topStudentsSection{display:none!important;}
 .academy-match-heading{text-align:center;font-size:13px;font-weight:900;color:#56678e;margin-bottom:2px}
 .academy-match-point{position:relative;z-index:2;min-height:52px;width:100%;padding:10px 12px;border:2px solid #dce6f7;border-radius:14px;background:#fff;color:#26345b;font:700 14px Vazirmatn,Tahoma,sans-serif;line-height:1.7;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 9px #344a7610}
 .academy-match-point.selected{border-color:#8b78e8;background:#f1edff;box-shadow:0 0 0 3px #8b78e825}
-.academy-match-point.connected{border-color:#62c99a;background:#edfff5}
+.academy-match-point.connected{border-color:#62c99a;background:#edfff5}.academy-match-point.incorrect{border-color:#dc2626!important;background:#fee2e2!important;color:#991b1b!important}
 .academy-match-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:1;pointer-events:none}
 .academy-match-lines path{fill:none;stroke:#6e8ee8;stroke-width:3.5;stroke-linecap:round;filter:drop-shadow(0 1px 1px #52628b35)}
 .academy-match-status{text-align:center;min-height:24px;font-size:12px;color:#687797;margin:7px 0}
@@ -704,7 +704,7 @@ body.exam-page-active{overflow:hidden!important}
 </section>
 
 </div>
-<div id="teacherReports"><section class="builder-box" id="academyWheelTeacherReportV1" style="margin:16px 0;background:linear-gradient(135deg,#fffdf1,#f1f8ff);border:1px solid #dce7f7;border-radius:18px;padding:16px"><h3>🎡 گزارش چرخ شانس دانش‌آموزان</h3><p class="muted">فهرست شرکت‌کنندگان؛ امتیاز نهایی هر نفر پس از کسر هزینه چرخش‌های اضافی محاسبه می‌شود.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>نمایش گزارش <select id="academyWheelReportPeriodV1"><option value="week">هفته جاری</option><option value="all" selected>همه سوابق</option></select></label><button type="button" class="soft" onclick="loadAcademyWheelTeacherReportV1()">به‌روزرسانی گزارش</button></div><p id="academyWheelTeacherReportStatusV1" class="muted" role="status" aria-live="polite">برای مشاهده گزارش وارد پنل معلم شوید.</p><div id="academyWheelTeacherReportTableV1"></div></section></div></section>
+<div id="teacherReports"><section class="builder-box" id="academyWheelTeacherReportV1" style="margin:16px 0;background:linear-gradient(135deg,#fffdf1,#f1f8ff);border:1px solid #dce7f7;border-radius:18px;padding:16px"><h3>🎡 گزارش چرخ شانس دانش‌آموزان</h3><p class="muted">فهرست شرکت‌کنندگان؛ امتیاز خالص و سکه‌های برنده‌شده هر نفر جداگانه نمایش داده می‌شود.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>نمایش گزارش <select id="academyWheelReportPeriodV1"><option value="week">هفته جاری</option><option value="all" selected>همه سوابق</option></select></label><button type="button" class="soft" onclick="loadAcademyWheelTeacherReportV1()">به‌روزرسانی گزارش</button></div><p id="academyWheelTeacherReportStatusV1" class="muted" role="status" aria-live="polite">برای مشاهده گزارش وارد پنل معلم شوید.</p><div id="academyWheelTeacherReportTableV1"></div></section></div></section>
 <section id="examPanel" class="panel exam-page"><div class="exam-topbar"><div class="panelhead"><h2 id="examHeading" tabindex="-1">مسابقه آموزشی</h2><button class="soft" type="button" onclick="academyRequestReportExit()">بازگشت به انتخاب درس‌ها</button></div><div id="examMeta" class="notice exam-meta-info" role="status" aria-live="polite"></div></div><div id="examBody"></div><div class="actions" id="examActions"></div></section>
 <div class="footer"><span dir="ltr">© 2026 DANA Academy · All Rights Reserved</span><br><span dir="ltr">Powered by Sarabandi</span></div></main>
 
@@ -1169,7 +1169,8 @@ function renderAnswerControl(q,index){
   if(opts.ui==='matching'){
    const pairs=opts.pairs||[],rightItems=[...new Set(pairs.flatMap(p=>p.choices||[]).map(x=>String(x)))];rightItems.sort(()=>Math.random()-.5);
    const boardId='academy-match-'+encodeURIComponent(qid);
-   return '<p class="academy-rainbow-help">برای وصل‌کردن، ابتدا یک مورد از ستون اول و سپس مورد مرتبط از ستون دوم را انتخاب کن؛ خط ارتباط روی صفحه نمایش داده می‌شود.</p><div class="academy-match-board" id="'+boardId+'" data-qid="'+escapeHtml(qid)+'"><svg class="academy-match-lines" aria-hidden="true"></svg><div class="academy-match-column academy-match-left"><div class="academy-match-heading">ستون اول</div>'+pairs.map((p,i)=>'<button type="button" class="academy-match-point academy-match-left-point '+(draft[i]?'connected':'')+'" data-index="'+i+'" aria-label="'+escapeHtml(p.left)+'">'+escapeHtml(p.left)+'</button>').join('')+'</div><div class="academy-match-column academy-match-right"><div class="academy-match-heading">ستون دوم</div>'+rightItems.map((item,i)=>'<button type="button" class="academy-match-point academy-match-right-point '+(Object.values(draft).includes(item)?'connected':'')+'" data-value="'+escapeHtml(item)+'">'+escapeHtml(item)+'</button>').join('')+'</div></div><div class="academy-match-status" id="'+boardId+'-status">'+(Object.values(draft).filter(Boolean).length?'اتصال‌های ثبت‌شده با خط مشخص شده‌اند.':'برای شروع، یک مورد را انتخاب کن.')+'</div>';
+   const matchSettings=opts.settings||{};const hintHtml=matchSettings.hint_enabled&&matchSettings.hint_text?'<details class="academy-match-hint"><summary>نمایش راهنما</summary><p>'+escapeHtml(matchSettings.hint_text)+'</p></details>':'';
+   return hintHtml+'<p class="academy-rainbow-help">برای وصل‌کردن، از دایره کنار هر مورد در ستون اول خط بکش و آن را به دایره پاسخ درست در ستون دوم برسان.</p><div class="academy-match-board" id="'+boardId+'" data-qid="'+escapeHtml(qid)+'"><svg class="academy-match-lines" aria-hidden="true"></svg><div class="academy-match-column academy-match-left"><div class="academy-match-heading">ستون اول</div>'+pairs.map((p,i)=>'<button type="button" class="academy-match-point academy-match-left-point '+(draft[i]?'connected':'')+'" data-index="'+i+'" aria-label="'+escapeHtml(p.left)+'">'+escapeHtml(p.left)+'</button>').join('')+'</div><div class="academy-match-column academy-match-right"><div class="academy-match-heading">ستون دوم</div>'+rightItems.map((item,i)=>'<button type="button" class="academy-match-point academy-match-right-point '+(Object.values(draft).includes(item)?'connected':'')+'" data-value="'+escapeHtml(item)+'">'+escapeHtml(item)+'</button>').join('')+'</div></div><div class="academy-match-status" id="'+boardId+'-status">'+(Object.values(draft).filter(Boolean).length?'اتصال‌های ثبت‌شده با خط مشخص شده‌اند.':'از ستون اول به ستون دوم خط بکش.')+'</div>';
   }
   if(opts.ui==='ordering'){
    const items=opts.items||[];
@@ -1194,21 +1195,33 @@ window.academyRainbowUpdate=function(qid,kind,index,value){
 window._academyMatchSelected=window._academyMatchSelected||{};
 window.academyMatchChoose=function(boardId,side,indexOrValue){
  const board=document.getElementById(boardId);if(!board)return;
- const qid=board.dataset.qid,selected=window._academyMatchSelected[qid]||{left:null};
+ const qid=board.dataset.qid,selected=window._academyMatchSelected[qid]||{left:null};let justConnectedIndex=null;
  if(side==='left'){
   selected.left=Number(indexOrValue);window._academyMatchSelected[qid]=selected;
  }else{
   if(selected.left===null||selected.left===undefined){const status=document.getElementById(boardId+'-status');if(status)status.textContent='ابتدا یک مورد از ستون اول را انتخاب کن.';return;}
   const draft=window._academyRainbowDrafts[qid]||(window._academyRainbowDrafts[qid]={});
-  const right=String(indexOrValue),left=selected.left;
+  const right=String(indexOrValue),left=selected.left;justConnectedIndex=left;
   Object.keys(draft).forEach(k=>{if(String(draft[k])===right&&Number(k)!==left)delete draft[k];});
   draft[left]=right;selected.left=null;window._academyMatchSelected[qid]=selected;
-  window.academyRainbowUpdate(qid,'matching',left,right);
+  const cfg=window._academyRainbowConfigs?.[qid],pair=cfg?.pairs?.[left];
+  const correctValues=(Array.isArray(pair?.choices)?pair.choices:[pair?.right??pair?.answer??pair?.correct]).filter(v=>v!==undefined&&v!==null).map(String);
+  const correct=correctValues.includes(right);
+  window._academyRainbowCorrectness=window._academyRainbowCorrectness||{};
+  (window._academyRainbowCorrectness[qid]||(window._academyRainbowCorrectness[qid]={}))[left]=correct;
+  // فقط پس از انتخاب همهٔ ستون‌ها پاسخ کامل به سرور ارسال می‌شود.
+  const pairCount=Array.isArray(cfg?.pairs)?cfg.pairs.length:0;
+  const complete=pairCount>0&&Array.from({length:pairCount},(_,i)=>Object.prototype.hasOwnProperty.call(draft,i)&&String(draft[i]??'').length>0).every(Boolean);
+  if(complete)window.academyRainbowUpdate(qid,'matching',left,right);
  }
- board.querySelectorAll('.academy-match-left-point').forEach(b=>{const i=Number(b.dataset.index);b.classList.toggle('selected',selected.left===i);b.classList.toggle('connected',!!(window._academyRainbowDrafts[qid]||{})[i]);});
- board.querySelectorAll('.academy-match-right-point').forEach(b=>{const used=Object.values(window._academyRainbowDrafts[qid]||{}).includes(b.dataset.value);b.classList.toggle('connected',used);});
- if(side==='right'){const status=document.getElementById(boardId+'-status');if(status)status.textContent='اتصال ثبت شد؛ برای تغییر، مورد ستون اول را دوباره انتخاب کن.';}
+ board.querySelectorAll('.academy-match-left-point').forEach(b=>{const i=Number(b.dataset.index);b.classList.toggle('selected',selected.left===i);b.classList.toggle('connected',!!(window._academyRainbowDrafts[qid]||{})[i]);b.classList.toggle('incorrect',window._academyRainbowCorrectness?.[qid]?.[i]===false);});
+ board.querySelectorAll('.academy-match-right-point').forEach(b=>{const draftNow=window._academyRainbowDrafts[qid]||{};const used=Object.values(draftNow).includes(b.dataset.value);const wrong=Object.entries(draftNow).some(([i,v])=>String(v)===b.dataset.value&&window._academyRainbowCorrectness?.[qid]?.[i]===false);b.classList.toggle('connected',used);b.classList.toggle('incorrect',wrong);});
+ if(side==='right'){
+  const status=document.getElementById(boardId+'-status'),ok=window._academyRainbowCorrectness?.[qid]?.[justConnectedIndex];
+  if(status){status.textContent=ok===false?'این اتصال درست نیست؛ خط قرمز پاسخ اشتباه را نشان می‌دهد.':'اتصال ثبت شد؛ برای تغییر، مورد ستون اول را دوباره انتخاب کن.';status.classList.toggle('incorrect',ok===false);}
+ }
  window.academyMatchDraw(boardId);
+ window.academyMatchingProgressUpdate?.();
 };
 window.academyMatchDraw=function(boardId){
  const board=document.getElementById(boardId);if(!board)return;
@@ -1222,7 +1235,7 @@ window.academyMatchDraw=function(boardId){
   if(!left||!right)return;
   const a=left.getBoundingClientRect(),b=right.getBoundingClientRect();
   const x1=a.left+a.width/2-rect.left,y1=a.top+a.height/2-rect.top,x2=b.left+b.width/2-rect.left,y2=b.top+b.height/2-rect.top;
-  const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',`M ${x1} ${y1} C ${x1+(x2-x1)*.42} ${y1}, ${x2-(x2-x1)*.42} ${y2}, ${x2} ${y2}`);svg.appendChild(path);
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',`M ${x1} ${y1} C ${x1+(x2-x1)*.42} ${y1}, ${x2-(x2-x1)*.42} ${y2}, ${x2} ${y2}`);const correctness=window._academyRainbowCorrectness?.[qid]?.[idx];path.setAttribute('stroke',correctness===false?'#dc2626':'#36a181');path.style.stroke=correctness===false?'#dc2626':'#36a181';path.setAttribute('stroke-width','4');path.setAttribute('fill','none');svg.appendChild(path);
  });
 };
 window.academyMatchInit=function(root){
@@ -1233,7 +1246,7 @@ window.academyMatchInit=function(root){
  });
 };
 window.addEventListener('resize',()=>document.querySelectorAll('.academy-match-board').forEach(b=>window.academyMatchDraw(b.id)));
-if(!window._academyMatchObserver){window._academyMatchObserver=new MutationObserver(()=>window.academyMatchInit(document));window._academyMatchObserver.observe(document.getElementById('examPanel')||document.body,{childList:true,subtree:true});}
+if(!window._academyMatchObserver){window._academyMatchObserver=new MutationObserver(records=>{let addedMatchBoard=false;for(const record of records){for(const node of record.addedNodes){if(node.nodeType!==1)continue;if(node.matches?.('.academy-match-board')||node.querySelector?.('.academy-match-board')){addedMatchBoard=true;break;}}if(addedMatchBoard)break;}if(addedMatchBoard)window.academyMatchInit(document.getElementById('examBody')||document);});window._academyMatchObserver.observe(document.getElementById('examPanel')||document.body,{childList:true,subtree:true});}
 function setAnswer(id,value){const q=activeQuestions.find(item=>String(item.id)===String(id));const single=!!q&&['single_choice','true_false','yes_no'].includes(q.question_type);if(single&&!activeAttempt?.staffPractice&&Object.prototype.hasOwnProperty.call(activeAnswers,id))return;activeAnswers[id]=value;if(single&&!activeAttempt?.staffPractice){const feedback=document.getElementById('feedback_'+id);const card=feedback?.closest('.exam-question');card?.querySelectorAll('input[type=radio]').forEach(input=>input.disabled=true);card?.classList.add('answer-locked')}saveOneAnswer(id,value)}function toggleMultiAnswer(id,value,checked){let a=Array.isArray(activeAnswers[id])?[...activeAnswers[id]]:[];if(checked&&!a.some(x=>JSON.stringify(x)===JSON.stringify(value)))a.push(value);if(!checked)a=a.filter(x=>JSON.stringify(x)!==JSON.stringify(value));activeAnswers[id]=a;saveOneAnswer(id,a)}
 let answerSaveQueue=Promise.resolve();function saveOneAnswer(questionId,answer){if(!activeAttempt||activeAttempt.preview)return;const feedback=document.getElementById('feedback_'+questionId);if(feedback){feedback.textContent='در حال بررسی پاسخ...';feedback.className='question-feedback pending'}const attemptId=activeAttempt.attempt_id;answerSaveQueue=answerSaveQueue.then(async()=>{const {data,error}=await db.rpc('save_exam_answer_with_feedback',{p_attempt_id:attemptId,p_question_id:questionId,p_answer:answer});if(error)throw error;const result=Array.isArray(data)?data[0]:data;if(String(activeAttempt?.attempt_id||'')!==String(attemptId)||JSON.stringify(activeAnswers[questionId])!==JSON.stringify(answer))return;if(feedback){const correctText=result?.is_correct===false&&result?.correct_answer?` پاسخ صحیح: ${result.correct_answer}`:'';feedback.textContent=(result?.feedback||'پاسخ ثبت شد.')+correctText;feedback.className='question-feedback '+(result?.is_correct===true?'correct':result?.is_correct===false?'incorrect':'neutral');}}).catch(e=>{if(feedback){feedback.textContent='ذخیره یا بررسی پاسخ انجام نشد. اتصال را بررسی کنید.';feedback.className='question-feedback incorrect'}toast('ذخیره پاسخ انجام نشد: '+(e.message||'خطای نامشخص'))});}
 async function beginExam(exam){if(!student){toast('ابتدا وارد حساب دانش‌آموز شوید.');return}try{const {data,error}=await db.rpc('start_exam_attempt',{p_exam_id:exam.id});if(error)throw error;window.academyAssertAttemptStarted?.(data);activeExam=exam;activeAttempt=data;activeQuestions=data.questions||[];activeAnswers={};showExamPanel(exam.title,`آزمون ${exam.subject} · درس ${fa(exam.lesson_number)} · تلاش شماره ${fa(data.attempt_number)}`);renderExamQuestions();examDeadline=null;startExamClock();}catch(e){if(e?.code==='RETAKE_NOT_AUTHORIZED'){try{await window.academyShowFinishedAttemptResult(exam,e);return;}catch(resultError){toast('آزمون قبلی نهایی شد، اما دریافت کارنامه ناموفق بود: '+(resultError.message||''));return;}}const message=String(e?.message||'');if(/retake not authorized/i.test(message))window.academyShowTopAttemptNotice?.('ورود به آزمون انجام نشد.');toast(/retake not authorized/i.test(message)?'ورود به آزمون انجام نشد.':(message||'شروع آزمون امکان‌پذیر نیست.'))}}
@@ -1261,7 +1274,7 @@ function academyStaffPracticeResult(auto){
  document.getElementById('examHeading').textContent='نتیجه تمرین مدیر/معلم';document.getElementById('examMeta').textContent=`امتیاز تمرین: ${fa(score)} از ${fa(max)} · مدت: ${fa(Math.max(0,Math.floor((Date.now()-new Date(activeAttempt.started_at).getTime())/1000)))} ثانیه`+(auto?' · زمان به پایان رسید.':'')+' · این نتیجه در رتبه‌بندی دانش‌آموزان ثبت نشده است.';
  document.getElementById('examActions').replaceChildren();activeAttempt=null;
 }
-function renderExamQuestions(){const body=document.getElementById('examBody');const panel=document.getElementById('examPanel');panel?.classList.toggle('academy-pairs-integrated',activeQuestions.some(q=>q.question_type==='matching_pairs'));body.innerHTML='';activeQuestions.forEach((q,i)=>{const card=document.createElement('article');card.className='exam-question';const title=document.createElement('h3');title.textContent=`سؤال ${fa(i+1)} · ${safeText(q.prompt)}`;card.appendChild(title);if(q.media&&q.media.image_data_uri){const img=document.createElement('img');img.className='academy-rainbow-image';img.src=q.media.image_data_uri;img.alt=q.media.image_alt||'تصویر آموزشی سؤال';img.loading='eager';card.appendChild(img);if(q.media.caption){const cap=document.createElement('p');cap.className='muted';cap.style.textAlign='center';cap.textContent=q.media.caption;card.appendChild(cap);}}else if(q.media&&Object.keys(q.media).length){const m=document.createElement('p');m.className='muted';m.textContent='رسانه یا تصویر همراه سؤال در داده آزمون موجود است.';card.appendChild(m)}const ctl=document.createElement('div');ctl.innerHTML=renderAnswerControl(q,i);card.appendChild(ctl);const feedback=document.createElement('div');feedback.className='question-feedback';feedback.id='feedback_'+q.id;feedback.setAttribute('aria-live','polite');card.appendChild(feedback);body.appendChild(card)});document.getElementById('examActions').innerHTML=activeAttempt?.staffPractice?'<button class="btn pink" onclick="finishExam(false)">پایان آزمون</button>':'<button class="btn pink" onclick="finishExam(false)">پایان و ثبت پاسخ‌ها</button>'}
+function renderExamQuestions(){const body=document.getElementById('examBody');const panel=document.getElementById('examPanel');panel?.classList.toggle('academy-pairs-integrated',activeQuestions.some(q=>{if(q?.question_type!=='matching_pairs')return false;let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){o=null}}return !!o&&o.ui==='matching_pairs'}));body.innerHTML='';activeQuestions.forEach((q,i)=>{const card=document.createElement('article');card.className='exam-question';const title=document.createElement('h3');title.textContent=`سؤال ${fa(i+1)} · ${safeText(q.prompt)}`;card.appendChild(title);if(q.media&&q.media.image_data_uri){const img=document.createElement('img');img.className='academy-rainbow-image';img.src=q.media.image_data_uri;img.alt=q.media.image_alt||'تصویر آموزشی سؤال';img.loading='eager';card.appendChild(img);if(q.media.caption){const cap=document.createElement('p');cap.className='muted';cap.style.textAlign='center';cap.textContent=q.media.caption;card.appendChild(cap);}}else if(q.media&&Object.keys(q.media).length){const m=document.createElement('p');m.className='muted';m.textContent='رسانه یا تصویر همراه سؤال در داده آزمون موجود است.';card.appendChild(m)}const ctl=document.createElement('div');ctl.innerHTML=renderAnswerControl(q,i);card.appendChild(ctl);const feedback=document.createElement('div');feedback.className='question-feedback';feedback.id='feedback_'+q.id;feedback.setAttribute('aria-live','polite');card.appendChild(feedback);body.appendChild(card)});document.getElementById('examActions').innerHTML=activeAttempt?.staffPractice?'<button class="btn pink" onclick="finishExam(false)">پایان آزمون</button>':'<button class="btn pink" onclick="finishExam(false)">پایان و ثبت پاسخ‌ها</button>'}
 /* تایمر مرکزی آکادمی: همهٔ مسیرهای آزمون از startExamClock استفاده می‌کنند. */
 function startExamClock(){
  // فقط موتور زمان‌بندی و پایان خودکار آزمون فعال می‌ماند؛ نمایشگر بالایی حذف شده است.
@@ -1318,14 +1331,53 @@ function startExamClock(){
  }
 }
 window.academyStopExamClock=function(label='آزمون پایان یافت'){
+ if(window.__academyMatchingClockInterval){clearInterval(window.__academyMatchingClockInterval);window.__academyMatchingClockInterval=null;}
  if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null;}
  if(examTimer){clearInterval(examTimer);examTimer=null;}
  window.__academyExamClockTick=null;
  // نمایشگر بالایی حذف شده؛ موتور زمان‌سنج فقط نمایشگر داخلی جورچین را به‌روزرسانی می‌کند.
 };
 
-async function finishExam(auto){if(!activeAttempt)return;try{if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null}if(examTimer){clearInterval(examTimer);examTimer=null}examDeadline=null;if(activeAttempt.staffPractice){academyStaffPracticeResult(auto);return;}const wait=document.getElementById('examMeta');if(wait)wait.textContent='لطفا صبر کنید در حال آماده سازی کارنامه';const action=document.querySelector('#examActions button');if(action)action.disabled=true;await answerSaveQueue;const {data,error}=await db.rpc('finish_exam_attempt',{p_attempt_id:activeAttempt.attempt_id});if(error)throw error;const result=await db.rpc('get_student_exam_result',{p_attempt_id:activeAttempt.attempt_id});if(result.error)throw result.error;renderStudentResult(result.data,auto)}catch(e){toast('ثبت پایان آزمون انجام نشد: '+e.message);const action=document.querySelector('#examActions button');if(action)action.disabled=false}}
+async function finishExam(auto){if(!activeAttempt)return;try{if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null}if(examTimer){clearInterval(examTimer);examTimer=null}examDeadline=null;if(activeAttempt.staffPractice){academyStaffPracticeResult(auto);return;}const wait=document.getElementById('examMeta');if(wait)wait.textContent='لطفا صبر کنید در حال آماده سازی کارنامه';const action=document.querySelector('#examActions button');if(action)action.disabled=true;await answerSaveQueue;await (window.__academyMatchingPairsPenaltyQueue||Promise.resolve());const {data,error}=await db.rpc('finish_exam_attempt',{p_attempt_id:activeAttempt.attempt_id});if(error)throw error;const result=await db.rpc('get_student_exam_result',{p_attempt_id:activeAttempt.attempt_id});if(result.error)throw result.error;renderStudentResult(result.data,auto)}catch(e){toast('ثبت پایان آزمون انجام نشد: '+e.message);const action=document.querySelector('#examActions button');if(action)action.disabled=false}}
 function renderStudentResult(r,auto){
+ if(window.__academyMatchingClockInterval){clearInterval(window.__academyMatchingClockInterval);window.__academyMatchingClockInterval=null;}
+ // امتیاز وصل‌کردنی‌ها از روی تک‌تک اتصال‌ها محاسبه می‌شود؛ نتیجهٔ کلی RPC به‌تنهایی
+ // اتصال‌های درست/غلط جزئی و جریمهٔ تنظیم‌شده را پوشش نمی‌دهد.
+ let resultData=r&&typeof r==='object'?{...r}:{};
+ let resultAnswers=Array.isArray(resultData.answers)?resultData.answers.map(a=>({...a})):[];
+ let totalScore=Number(resultData.score)||0;
+ let totalMax=Number(resultData.max_score)||0;
+ const serverMaxExists=totalMax>0;
+ const matchingQs=(Array.isArray(activeQuestions)?activeQuestions:[]).filter(q=>{
+  const t=String(q?.question_type||'').toLowerCase();let o=q?.options;
+  if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){}}
+  return ['matching','matching_pairs','short_answer'].includes(t)&&o&&typeof o==='object'&&!Array.isArray(o)&&Array.isArray(o.pairs)&&o.ui==='matching';
+ });
+ for(const q of matchingQs){
+  const pairs=q.options.pairs||[],points=Math.max(0,Number(q.points)||0),settings=q.options.settings||{};
+  const correctness=window._academyRainbowCorrectness?.[q.id]||{};
+  const draft=window._academyRainbowDrafts?.[q.id]||{};
+  const connected=pairs.reduce((n,_,i)=>n+(Object.prototype.hasOwnProperty.call(draft,i)&&String(draft[i]??'')!==''?1:0),0);
+  if(!connected)continue;
+  const right=pairs.reduce((n,_,i)=>n+(correctness[i]===true?1:0),0);
+  const wrong=connected-right;
+  const penalty=settings.penalty_enabled?Math.max(0,Number(settings.penalty_per_wrong)||0):0;
+  const earned=Math.max(0,(pairs.length?points*right/pairs.length:0)-penalty*wrong);
+  const rowIndex=resultAnswers.findIndex(a=>String(a.question_id??a.id??'')===String(q.id));
+  const row=rowIndex>=0?resultAnswers[rowIndex]:null;
+  if(row){
+   // خنثی‌کردن بارم کامل احتمالی RPC و جایگزینی آن با امتیاز جزئیِ واقعی
+   const serverContribution=Number(row.awarded_points??row.points_awarded??(row.is_correct===true?points:0))||0;
+   totalScore-=serverContribution;
+   row.is_correct=connected===pairs.length&&right===pairs.length;
+   row.awarded_points=earned;
+  }
+  totalScore+=earned;
+ }
+ if(!serverMaxExists)totalMax=(Array.isArray(activeQuestions)?activeQuestions:[]).reduce((sum,q)=>sum+Math.max(0,Number(q?.points)||0),0);
+ const hasMatchingPairs=(Array.isArray(activeQuestions)?activeQuestions:[]).some(q=>String(q?.question_type||'').toLowerCase()==='matching_pairs');
+ resultData.answers=resultAnswers;resultData.score=hasMatchingPairs?Math.round(totalScore*100)/100:Math.max(0,Math.round(totalScore*100)/100);resultData.max_score=totalMax;
+ r=resultData;
  const answers=Array.isArray(r.answers)?r.answers:[];
  const score=Number(r.score)||0,maxScore=Number(r.max_score)||0;
  const correct=answers.filter(a=>a.is_correct===true).length;
@@ -1520,7 +1572,8 @@ function newQuestionFormV22(q={}){
   const rightText=rows.map(p=>(p.choices||[])[0]??'');
   const count=Math.max(2,leftText.length,rightText.length);
   const rowHtml=Array.from({length:count},(_,i)=>`<div class="academy-match-edit-row"><span class="academy-match-row-number">${i+1}</span><input class="academy-match-left-input" value="${escapeHtml(leftText[i]||'')}" placeholder="عبارت ستون اول" aria-label="عبارت ستون اول ردیف ${i+1}"><span class="academy-match-arrow">↔</span><input class="academy-match-right-input" value="${escapeHtml(rightText[i]||'')}" placeholder="عبارت مرتبط" aria-label="عبارت ستون دوم ردیف ${i+1}"><button type="button" class="academy-match-remove-row" onclick="academyMatchBuilderRemoveRow(this)" aria-label="حذف ردیف">×</button></div>`).join('');
-  specific=`<section class="academy-match-builder"><div class="academy-match-builder-title"><b>ساخت جفت‌های مرتبط</b><span>هر ردیف یک جفت صحیح است</span></div><div class="academy-match-edit-head"><span>ردیف</span><span>ستون اول</span><span></span><span>ستون دوم</span><span></span></div><div id="academyMatchEditRows">${rowHtml}</div><button type="button" class="academy-match-add-row" onclick="academyMatchBuilderAddRow()">＋ افزودن جفت جدید</button><p class="muted">در آزمون، ترتیب ستون دوم به‌صورت تصادفی تغییر می‌کند. دانش‌آموز باید هر مورد از ستون اول را به پاسخ درست در ستون دوم وصل کند.</p></section><input type="hidden" id="v22QOptions" value=""><input type="hidden" id="v22QKey" value="">`;
+  const matchSettings=matchingData?.settings||{};
+  specific=`<section class="academy-match-builder"><div class="academy-match-builder-title"><b>ساخت سؤال وصل‌کردنی</b><span>هر ردیف، یک جفت صحیح است</span></div><div class="academy-match-edit-head"><span>ردیف</span><span>ستون اول</span><span></span><span>ستون دوم</span><span></span></div><div id="academyMatchEditRows">${rowHtml}</div><button type="button" class="academy-match-add-row" onclick="academyMatchBuilderAddRow()">＋ افزودن جفت جدید</button><p class="muted">در آزمون، دانش‌آموز با کشیدن خط از هر مورد ستون اول به پاسخ ستون دوم وصل می‌کند.</p><div class="academy-match-settings"><label><input type="checkbox" id="v22MatchPenaltyEnabled" ${matchSettings.penalty_enabled?'checked':''}> کسر نمره بابت هر اتصال اشتباه</label><label class="field">مقدار کسر نمره برای هر اشتباه<input id="v22MatchPenaltyPoints" type="number" min="0" step="0.01" value="${escapeHtml(matchSettings.penalty_per_wrong??0.25)}"></label><label><input type="checkbox" id="v22MatchHintEnabled" ${matchSettings.hint_enabled?'checked':''}> فعال‌سازی راهنما برای دانش‌آموز</label><label class="field">متن راهنما<textarea id="v22MatchHintText" rows="2" placeholder="راهنمای این سؤال را بنویسید">${escapeHtml(matchSettings.hint_text||'')}</textarea></label></div></section><input type="hidden" id="v22QOptions" value=""><input type="hidden" id="v22QKey" value="">`;
  }
  else if(type==='fill_blank') specific=`<label class="field">متن سؤال با جای خالی<textarea id="v22QOptions" rows="4" placeholder="پایتخت ایران .......... است.">${escapeHtml(optionsText||q.prompt||'')}</textarea></label><label class="field">پاسخ صحیح جای خالی<input id="v22QKey" value="${escapeHtml(key)}" placeholder="تهران"></label><p class="muted">در متن، محل پاسخ را با .......... مشخص کنید.</p>`;
  else if(type==='short_answer') specific=`<label class="field">پاسخ مورد انتظار<input id="v22QKey" value="${escapeHtml(key)}" placeholder="پاسخ کوتاه و دقیق"></label><p class="muted">دانش‌آموز پاسخ را به‌صورت متن کوتاه وارد می‌کند؛ کلید پاسخ برای تصحیح ثبت می‌شود.</p><input type="hidden" id="v22QOptions" value="">`;
@@ -1559,8 +1612,9 @@ async function saveQuestionV22(id,button){
    if(pairs.length<2||pairs.some(a=>a.length!==2||!a[0]||!a[1]))throw Error('حداقل دو جفت کامل وارد کنید.');
    const lefts=pairs.map(a=>a[0]),rights=pairs.map(a=>a[1]);
    if(new Set(lefts).size!==lefts.length||new Set(rights).size!==rights.length)throw Error('موارد هر ستون باید یکتا باشند.');
-   options={ui:'matching',pairs:pairs.map(a=>({left:a[0],choices:[a[1]]}))};
-   answer_key=pairs;
+   const matchingSettings={penalty_enabled:!!document.getElementById('v22MatchPenaltyEnabled')?.checked,penalty_per_wrong:Math.max(0,Number(document.getElementById('v22MatchPenaltyPoints')?.value)||0),hint_enabled:!!document.getElementById('v22MatchHintEnabled')?.checked,hint_text:String(document.getElementById('v22MatchHintText')?.value||'').trim()};
+   options={ui:'matching',pairs:pairs.map(a=>({left:a[0],choices:[a[1]]})),settings:matchingSettings};
+   answer_key=pairs.map(a=>[a[0],a[1]]);
   }else if(question_type==='fill_blank'){
    if(!raw||!/(\.{3,}|…+|_{2,})/.test(raw))throw Error('متن جای خالی باید محل پاسخ مشخص‌شده با نقطه‌چین یا زیرخط داشته باشد.');
    if(!key)throw Error('پاسخ صحیح جای خالی را وارد کنید.');
@@ -3803,8 +3857,7 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
     const attemptId = String(activeAttempt.attempt_id);
     finishingV27 = true;
     try {
-      // لایه ثبت پاسخ نسخه ۲۲، پاسخ‌های انتخاب‌شده را در صف سرور ذخیره می‌کند.
-      await answerSaveQueue;
+      // نسخه ۲۲ پیش از نهایی‌سازی، صف پاسخ‌ها را بررسی و ذخیره‌های لازم را انجام می‌دهد.
       if(!activeAttempt || String(activeAttempt.attempt_id)!==attemptId) return;
       // حتی وقتی activeAnswers خالی است، تابع پایان آزمون فراخوانی می‌شود؛
       // محاسبه نمره صفر و وضعیت تکمیل باید در تابع پایگاه داده ثبت شود.
@@ -6567,7 +6620,7 @@ body.academy-student-session #academyStudentAdventureV124{
  }
  async function refresh(){if(!window.db&&!db)throw Error('اتصال آکادمی آماده نیست.');const {data,error}=await db.rpc('get_my_academy_wheel_status');if(error)throw error;renderStatus(data);return data;}
  async function init(){if(!student||teacher)return;const root=$('academyWheelStudentV1');if(root)root.style.display='block';try{await refresh();}catch(e){setMessage(wheelError(e),true);}}
- async function spin(){if(busy||!student||teacher)return;const button=$('academyWheelSpinButtonV1'),disc=$('academyWheelDiscV1');let finalMessage='',finalIsError=false;showWheelResult('');const wheelAudioReady=prepareWheelSound();busy=true;if(button){button.disabled=true;button.textContent='در حال چرخش...';}setMessage('چرخ در حال چرخیدن است...');try{const {data,error}=await db.rpc('spin_academy_wheel');if(error)throw error;const segments=Array.isArray(data.segments)?data.segments:(lastStatus?.segments||[]);buildDisc(segments);const count=Math.max(1,segments.length);const visualMap=JSON.parse(disc?.dataset.visualIndexMap||'[]');const actualIndex=Number(data.segment_index);const visualIndex=Number.isInteger(visualMap[actualIndex])?visualMap[actualIndex]:actualIndex;const target=(Number(disc?.dataset.rotation||0)+360*6+(360-(visualIndex+.5)*360/count));await wheelAudioReady;if(disc){void disc.offsetWidth;startWheelSound();disc.style.transform=`rotate(${target}deg)`;disc.dataset.rotation=String(target);}await new Promise(resolve=>setTimeout(resolve,3300));stopWheelSound();let message=data.result_type==='coins'?`آفرین! ${data.label} برنده شدی و ${faNum(data.coins_awarded??data.coins??0)} سکه به کیف پولت اضافه شد.`:data.result_type==='points'?`آفرین! ${data.label} برنده شدی و ${faNum(data.points_awarded)} امتیاز به امتیازت اضافه شد.`:data.result_type==='retry' ?(data.spin_kind==='free'?'یک فرصت دوباره رایگان به دست آوردی!':'نتیجه چرخش اضافی: یک فرصت دوباره؛ این چرخش در سهمیه اضافی حساب شد.'):'این بار پوچ شد؛ امتیازی کم یا زیاد نشد.';if(Number(data.points_charged)>0)message+=` ${faNum(data.points_charged)} امتیاز بابت این چرخش کسر شد.`;await refresh();finalMessage=message;if(typeof loadAcademyLeaderboard==='function')Promise.resolve().then(()=>loadAcademyLeaderboard()).catch(()=>{});}catch(e){finalMessage=wheelError(e);finalIsError=true;try{await refresh();}catch{}}finally{stopWheelSound();busy=false;if(lastStatus)renderStatus(lastStatus);if(finalMessage){setMessage(finalMessage,finalIsError);showWheelResult(finalMessage,finalIsError);}}}
+ async function spin(){if(busy||!student||teacher)return;const button=$('academyWheelSpinButtonV1'),disc=$('academyWheelDiscV1');let finalMessage='',finalIsError=false;showWheelResult('');const wheelAudioReady=prepareWheelSound();busy=true;if(button){button.disabled=true;button.textContent='در حال چرخش...';}setMessage('چرخ در حال چرخیدن است...');try{const {data,error}=await db.rpc('spin_academy_wheel');if(error)throw error;const segments=Array.isArray(data.segments)?data.segments:(lastStatus?.segments||[]);buildDisc(segments);const count=Math.max(1,segments.length);const visualMap=JSON.parse(disc?.dataset.visualIndexMap||'[]');const actualIndex=Number(data.segment_index);const visualIndex=Number.isInteger(visualMap[actualIndex])?visualMap[actualIndex]:actualIndex;const target=(Number(disc?.dataset.rotation||0)+360*6+(360-(visualIndex+.5)*360/count));await wheelAudioReady;if(disc){void disc.offsetWidth;startWheelSound();disc.style.transform=`rotate(${target}deg)`;disc.dataset.rotation=String(target);}await new Promise(resolve=>setTimeout(resolve,3300));stopWheelSound();let message=data.result_type==='coins'?`آفرین! ${data.label} برنده شدی و ${faNum(data.coins_awarded??data.coins??0)} سکه به کیف پولت اضافه شد.`:data.result_type==='points'?`آفرین! ${data.label} برنده شدی و ${faNum(data.points_awarded)} امتیاز به امتیازت اضافه شد.`:data.result_type==='retry' ?(data.spin_kind==='free'?'یک فرصت دوباره رایگان به دست آوردی!':'نتیجه چرخش اضافی: یک فرصت دوباره؛ این چرخش در سهمیه اضافی حساب شد.'):'این بار پوچ شد؛ امتیازی کم یا زیاد نشد.';if(Number(data.points_charged)>0)message+=` ${faNum(data.points_charged)} امتیاز بابت این چرخش کسر شد.`;await refresh();if(data.result_type==='coins'&&Number(data.coins_awarded??data.coins??0)>0&&typeof refreshStudentCoinBalance==='function'){try{await refreshStudentCoinBalance();}catch(walletError){console.warn('به‌روزرسانی موجودی کیف پول پس از جایزه چرخ ناموفق بود:',walletError);}}finalMessage=message;if(typeof loadAcademyLeaderboard==='function')Promise.resolve().then(()=>loadAcademyLeaderboard()).catch(()=>{});}catch(e){finalMessage=wheelError(e);finalIsError=true;try{await refresh();}catch{}}finally{stopWheelSound();busy=false;if(lastStatus)renderStatus(lastStatus);if(finalMessage){setMessage(finalMessage,finalIsError);showWheelResult(finalMessage,finalIsError);}}}
  async function loadTeacherReport(){
   const status=$('academyWheelTeacherReportStatusV1'),root=$('academyWheelTeacherReportTableV1');
   if(!status||!root)return;
@@ -6580,15 +6633,18 @@ body.academy-student-session #academyStudentAdventureV124{
     let rows=Array.isArray(data)?data:(Array.isArray(data?.rows)?data.rows:(Array.isArray(data?.data)?data.data:[]));
     if(typeof data==='string'){try{const parsed=JSON.parse(data);rows=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.rows)?parsed.rows:[]);}catch(_){}}
     if(!rows.length){status.textContent=period==='all'?'هنوز هیچ چرخشی در سوابق ثبت‌شده پیدا نشد.':'در هفته جاری هنوز چرخشی ثبت نشده است. برای سوابق قدیمی، «همه سوابق» را انتخاب کنید.';return;}
-    // هر دانش‌آموز فقط یک ردیف دارد؛ امتیاز نهایی = مجموع جایزه‌ها منهای مجموع هزینه چرخش‌ها.
+    // گزارش، امتیاز و سکه را جداگانه جمع می‌کند؛ هزینه چرخش فقط از امتیاز کسر می‌شود.
     const participants=new Map();
     for(const r of rows){
       const name=String(r.student_name||'').trim()||'نام ثبت نشده';
       const grade=String(r.grade??'');
       const key=name+'|'+grade;
       let p=participants.get(key);
-      if(!p){p={name,net:0,lastDate:null,spins:0};participants.set(key,p);}
-      p.net+=Number(r.points_awarded||0)-Number(r.points_charged||0);
+      if(!p){p={name,netPoints:0,coins:0,coinWins:0,lastDate:null,spins:0};participants.set(key,p);}
+      p.netPoints+=Number(r.points_awarded||0)-Number(r.points_charged||0);
+      const wonCoins=Number(r.coins_awarded||0);
+      p.coins+=wonCoins;
+      if(wonCoins>0)p.coinWins++;
       p.spins++;
       const d=r.created_at?new Date(r.created_at):null;
       if(d&&!Number.isNaN(d.getTime())&&(!p.lastDate||d>p.lastDate))p.lastDate=d;
@@ -6596,16 +6652,17 @@ body.academy-student-session #academyStudentAdventureV124{
     const list=[...participants.values()].sort((a,b)=>(b.lastDate?.getTime()||0)-(a.lastDate?.getTime()||0));
     const dateFormat=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'short',timeZone:'Asia/Tehran'});
     const table=document.createElement('div');table.className='wheel-report-scroll';
-    table.innerHTML=`<table><thead><tr><th>نام و نام خانوادگی</th><th>امتیاز نهایی</th><th>تاریخ</th></tr></thead><tbody>${list.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td class="${p.net>0?'wheel-positive':p.net<0?'wheel-negative':''}">${p.net>0?'+':''}${faNum(Number(p.net.toFixed(2)))}</td><td>${p.lastDate?dateFormat.format(p.lastDate):'—'}</td></tr>`).join('')}</tbody></table>`;
+    table.innerHTML=`<table><thead><tr><th>نام و نام خانوادگی</th><th>امتیاز خالص</th><th>سکه برنده‌شده</th><th>تعداد برد سکه</th><th>تاریخ آخرین چرخش</th></tr></thead><tbody>${list.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td class="${p.netPoints>0?'wheel-positive':p.netPoints<0?'wheel-negative':''}">${p.netPoints>0?'+':''}${faNum(Number(p.netPoints.toFixed(2)))}</td><td class="${p.coins>0?'wheel-positive':''}">${p.coins>0?'🪙 +':''}${faNum(p.coins)}</td><td>${faNum(p.coinWins)}</td><td>${p.lastDate?dateFormat.format(p.lastDate):'—'}</td></tr>`).join('')}</tbody></table>`;
     root.appendChild(table);
     const spinCount=rows.length;
-    status.textContent=`تعداد شرکت‌کنندگان: ${faNum(list.length)} · تعداد دفعات چرخش ثبت‌شده: ${faNum(spinCount)} · امتیاز نهایی با کسر هزینه‌ها محاسبه شده است.`;
+    const totalCoins=list.reduce((sum,p)=>sum+p.coins,0);
+    status.textContent=`شرکت‌کنندگان: ${faNum(list.length)} · دفعات چرخش: ${faNum(spinCount)} · مجموع سکه‌های برده‌شده: ${faNum(totalCoins)} · امتیاز خالص پس از کسر هزینه‌ها محاسبه شده است.`;
   }catch(e){status.textContent='خطا در دریافت گزارش: '+wheelError(e);}
  }
  function adminMarkup(){return `<div class="builder-box academy-wheel-admin-v1"><h2>تنظیمات چرخ شانس</h2><p class="muted">این بخش فقط برای مدیر اصلی نمایش داده می‌شود. تنظیمات را از طریق فرم‌های ساده تغییر بده.</p><label class="wheel-admin-check"><input id="academyWheelEnabledAdminV1" type="checkbox"> فعال بودن چرخ شانس</label><div class="admin-grid"><label>فرصت‌های رایگان در هفته<input id="academyWheelFreeAdminV1" type="number" min="0" max="20"></label><label>حداکثر فرصت دوباره رایگان<input id="academyWheelRetryAdminV1" type="number" min="0" max="20"></label><label>تعداد چرخش‌های اضافی<input id="academyWheelExtraAdminV1" type="number" min="0" max="20"></label></div><h3 class="wheel-section-title">هزینه چرخش‌های اضافی</h3><p class="wheel-help">هزینه هر چرخش را جداگانه وارد کن؛ تعداد کادرها با تعداد چرخش‌های اضافی هماهنگ می‌شود.</p><div id="academyWheelCostsListAdminV1" class="wheel-cost-list"></div><h3 class="wheel-section-title">خانه‌های چرخ</h3><p class="wheel-help">برای هر خانه نوع جایزه و عنوان را انتخاب کن. برای جایزه امتیازی، مقدار امتیاز را هم وارد کن.</p><div id="academyWheelSegmentsAdminV1" class="wheel-segment-list"></div><button type="button" class="soft wheel-add-btn" id="academyWheelAddSegmentAdminV1">＋ افزودن خانه جدید</button><div><button type="button" class="btn blue" id="academyWheelSaveAdminV1">ذخیره تنظیمات چرخ</button> <button type="button" class="soft" id="academyWheelReloadAdminV1">بارگذاری دوباره</button></div><p id="academyWheelAdminStatusV1" class="muted" role="status"></p></div>`;}
  function renderSegmentRows(segments){const root=$('academyWheelSegmentsAdminV1');if(!root)return;root.innerHTML='';(Array.isArray(segments)?segments:[]).forEach((item,index)=>{const row=document.createElement('div');row.className='wheel-segment-row';row.dataset.index=String(index);const type=item?.type==='retry'?'retry':item?.type==='empty'?'empty':item?.type==='coins'?'coins':'points';row.innerHTML=`<label>نوع جایزه<select class="wheel-segment-type"><option value="points" ${type==='points'?'selected':''}>امتیاز</option><option value="coins" ${type==='coins'?'selected':''}>سکه</option><option value="retry" ${type==='retry'?'selected':''}>فرصت دوباره</option><option value="empty" ${type==='empty'?'selected':''}>پوچ</option></select></label><label>عنوان خانه<input class="wheel-segment-label" type="text" maxlength="60" value="${escapeHtml(item?.label||'')}" placeholder="مثلاً ۱۰ سکه"></label><label>مقدار جایزه<input class="wheel-segment-points" type="number" min="0" max="100000" value="${type==='coins'?Number(item?.coins||item?.points||0):type==='points'?Number(item?.points||0):0}" ${type!=='points'&&type!=='coins'?'disabled':''}></label><div class="wheel-row-actions"><button type="button" class="soft wheel-remove-btn" data-remove-segment="${index}">حذف خانه</button></div>`;root.appendChild(row);});}
  function renderCostInputs(costs){const root=$('academyWheelCostsListAdminV1');if(!root)return;const count=Math.max(0,Math.min(20,Number($('academyWheelExtraAdminV1')?.value||0)));const values=Array.isArray(costs)?costs:[];root.innerHTML='';for(let i=0;i<count;i++){const label=document.createElement('label');label.className='wheel-cost-item';label.textContent=`هزینه چرخش ${faNum(i+1)} (امتیاز)`;const input=document.createElement('input');input.type='number';input.min='0';input.max='100000';input.className='wheel-extra-cost';input.value=Number(values[i]??([10,20,30][i]??0));input.dataset.index=String(i);label.appendChild(input);root.appendChild(label);}}
- function readSegmentRows(){const root=$('academyWheelSegmentsAdminV1');const rows=[...root.querySelectorAll('.wheel-segment-row')];if(!rows.length)throw Error('حداقل یک خانه برای چرخ لازم است.');return rows.map((row,index)=>{const type=row.querySelector('.wheel-segment-type').value;const label=row.querySelector('.wheel-segment-label').value.trim();const points=(type==='points'||type==='coins')?Number(row.querySelector('.wheel-segment-points').value):0;if(!label)throw Error(`عنوان خانه ${faNum(index+1)} را وارد کن.`);if((type==='points'||type==='coins')&&(!Number.isInteger(points)||points<0))throw Error(`مقدار جایزه خانه ${faNum(index+1)} معتبر نیست.`);return type==='coins'?{type,label,coins:points}:{type,label,points};});}
+ function readSegmentRows(){const root=$('academyWheelSegmentsAdminV1');const rows=[...root.querySelectorAll('.wheel-segment-row')];if(!rows.length)throw Error('حداقل یک خانه برای چرخ لازم است.');return rows.map((row,index)=>{const type=row.querySelector('.wheel-segment-type').value;const label=row.querySelector('.wheel-segment-label').value.trim();const points=(type==='points'||type==='coins')?Number(row.querySelector('.wheel-segment-points').value):0;if(!label)throw Error(`عنوان خانه ${faNum(index+1)} را وارد کن.`);if(type==='coins'&&(!Number.isSafeInteger(points)||points<1||points>100000))throw Error(`مقدار سکه خانه ${faNum(index+1)} باید عدد صحیح بین ۱ تا ۱۰۰۰۰۰ باشد.`);if(type==='points'&&(!Number.isFinite(points)||points<=0||points>10000))throw Error(`مقدار امتیاز خانه ${faNum(index+1)} باید بیشتر از صفر و حداکثر ۱۰۰۰۰ باشد.`);return type==='coins'?{type,label,coins:points}:{type,label,points};});}
  async function loadAdminConfig(){const status=$('academyWheelAdminStatusV1');if(status)status.textContent='در حال دریافت تنظیمات...';try{const {data,error}=await db.rpc('get_academy_wheel_config_admin');if(error)throw error;$('academyWheelEnabledAdminV1').checked=!!data.is_enabled;$('academyWheelFreeAdminV1').value=data.free_spins_per_week;$('academyWheelRetryAdminV1').value=data.free_retry_limit;$('academyWheelExtraAdminV1').value=data.extra_spin_limit;renderCostInputs(data.extra_spin_costs);renderSegmentRows(data.segments);if(status)status.textContent='تنظیمات دریافت شد.';}catch(e){if(status)status.textContent=wheelError(e);}}
  async function saveAdminConfig(){const button=$('academyWheelSaveAdminV1'),status=$('academyWheelAdminStatusV1');if(button)button.disabled=true;if(status)status.textContent='در حال اعتبارسنجی و ذخیره...';try{const segments=readSegmentRows();const extraCount=Number($('academyWheelExtraAdminV1').value);const costs=[...document.querySelectorAll('#academyWheelCostsListAdminV1 .wheel-extra-cost')].map(x=>Number(x.value));if(!Number.isInteger(extraCount)||extraCount<0||extraCount>20)throw Error('تعداد چرخش‌های اضافی باید بین صفر تا ۲۰ باشد.');if(costs.length!==extraCount||costs.some(x=>!Number.isInteger(x)||x<0))throw Error('هزینه همه چرخش‌های اضافی را به‌درستی وارد کن.');const free=Number($('academyWheelFreeAdminV1').value),retry=Number($('academyWheelRetryAdminV1').value);if(!Number.isInteger(free)||free<0||free>20||!Number.isInteger(retry)||retry<0||retry>20)throw Error('تعداد فرصت‌های رایگان و فرصت دوباره باید بین صفر تا ۲۰ باشد.');const args={p_segments:segments,p_is_enabled:$('academyWheelEnabledAdminV1').checked,p_free_spins_per_week:free,p_free_retry_limit:retry,p_extra_spin_limit:extraCount,p_extra_spin_costs:costs};const {data,error}=await db.rpc('update_academy_wheel_config',args);if(error)throw error;if(status)status.textContent='تنظیمات با موفقیت ذخیره شد.';await loadAdminConfig();}catch(e){if(status)status.textContent=wheelError(e);}finally{if(button)button.disabled=false;}}
  function ensureAdminPane(){if(!teacher?.is_admin)return;const nav=$('teacherAdminNavV84'),content=$('teacherAdminContentV84');if(!nav||!content)return;let button=nav.querySelector('[data-section="wheel"]'),pane=$('teacherAdminPaneV84_wheel');if(!button){button=document.createElement('button');button.type='button';button.dataset.section='wheel';button.textContent='🎡 تنظیمات چرخ شانس';nav.appendChild(button);}if(!pane){pane=document.createElement('section');pane.className='admin-pane-v84';pane.id='teacherAdminPaneV84_wheel';pane.innerHTML=adminMarkup();content.appendChild(pane);$('academyWheelSaveAdminV1').addEventListener('click',saveAdminConfig);$('academyWheelReloadAdminV1').addEventListener('click',loadAdminConfig);$('academyWheelAddSegmentAdminV1').addEventListener('click',()=>{const rows=$('academyWheelSegmentsAdminV1').querySelectorAll('.wheel-segment-row');if(rows.length>=50){$('academyWheelAdminStatusV1').textContent='حداکثر ۵۰ خانه می‌توانی اضافه کنی.';return;}const current=[...rows].map(row=>({type:row.querySelector('.wheel-segment-type').value,label:row.querySelector('.wheel-segment-label').value,points:Number(row.querySelector('.wheel-segment-points').value)||0,coins:Number(row.querySelector('.wheel-segment-points').value)||0}));current.push({type:'points',label:'۵ امتیاز',points:5});renderSegmentRows(current);});$('academyWheelSegmentsAdminV1').addEventListener('click',event=>{const btn=event.target.closest('[data-remove-segment]');if(!btn)return;const rows=[...$('academyWheelSegmentsAdminV1').querySelectorAll('.wheel-segment-row')];const current=rows.map(row=>({type:row.querySelector('.wheel-segment-type').value,label:row.querySelector('.wheel-segment-label').value,points:Number(row.querySelector('.wheel-segment-points').value)||0,coins:Number(row.querySelector('.wheel-segment-points').value)||0}));current.splice(Number(btn.dataset.removeSegment),1);renderSegmentRows(current);});$('academyWheelSegmentsAdminV1').addEventListener('change',event=>{if(!event.target.classList.contains('wheel-segment-type'))return;const row=event.target.closest('.wheel-segment-row'),points=row.querySelector('.wheel-segment-points');const hasAmount=['points','coins'].includes(event.target.value);points.disabled=!hasAmount;if(!hasAmount)points.value='0';else if(Number(points.value)<=0)points.value='5';});$('academyWheelExtraAdminV1').addEventListener('change',()=>renderCostInputs([...document.querySelectorAll('#academyWheelCostsListAdminV1 .wheel-extra-cost')].map(x=>Number(x.value))));}button.onclick=()=>{content.querySelectorAll('.admin-pane-v84').forEach(x=>x.classList.remove('active'));nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));pane.classList.add('active');button.classList.add('active');loadAdminConfig();};}
@@ -6961,7 +7018,21 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
  function handleClick(){
   if(!isStudent())return;
   if(busy||dialog?.classList.contains('show'))return;
-  // آزمون جفت‌کلمات باید پیش از مسیر iframe بررسی شود؛ ممکن است مرجع iframe
+  // در وصل‌کردنی معمولی، شخصیت همراه یک اتصال درست را در همان برد فعال انجام می‌دهد.
+  const matchingQuestion=Array.isArray(activeQuestions)?activeQuestions.find(q=>['matching','matching_pairs','short_answer'].includes(String(q.question_type||''))&&window._academyRainbowConfigs?.[q.id]?.ui==='matching'):null;
+  if(matchingQuestion){
+   const qid=String(matchingQuestion.id),cfg=window._academyRainbowConfigs[qid],draft=window._academyRainbowDrafts?.[qid]||{};
+   const index=(cfg.pairs||[]).findIndex((_,i)=>!Object.prototype.hasOwnProperty.call(draft,i)||!String(draft[i]??'').trim());
+   if(index<0){say('همهٔ اتصال‌ها انجام شده‌اند؛ پاسخ‌ها را بررسی کن.');return;}
+   const answer=(cfg.pairs[index]?.choices||[])[0];
+   if(answer===undefined){say('برای این مورد پاسخ راهنما ثبت نشده است.');return;}
+   const boardId='academy-match-'+encodeURIComponent(qid);
+   window.academyMatchChoose?.(boardId,'left',index);
+   window.academyMatchChoose?.(boardId,'right',String(answer));
+   say('یک اتصال درست را با هم انجام دادیم؛ ادامه بده!',4200);
+   return;
+  }
+  // آزمون جفت‌کلمات باید پیش از مسیر iframe بررسی شود؛ ممکن है مرجع iframe
   // از آزمون قبلی باقی مانده باشد و درخواست راهنما را به مسیر اشتباه بفرستد.
   const pairsPanel=document.getElementById('examPanel')?.classList.contains('academy-pairs-integrated');
   if(pairsPanel){
@@ -7038,6 +7109,85 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
 
 
 
+
+<!-- Final override: matching-question authoring form (must run after legacy form overrides) -->
+<script id="academy-matching-authoring-final-v2">
+(function(){
+  const originalNew = window.newQuestionFormV22;
+  const originalSave = window.saveQuestionV22;
+  const originalPreview = window.previewQuestionV31;
+  const esc = v => (typeof escapeHtml==='function' ? escapeHtml(String(v??'')) : String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+  function parseOpts(q){let o=q?.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){o=null}}return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}
+  function pairsOf(q){const o=parseOpts(q);let a=Array.isArray(o.pairs)?o.pairs:[];if(!a.length){let k=q?.answer_key;if(typeof k==='string'){try{k=JSON.parse(k)}catch(_){k=[]}}if(Array.isArray(k))a=k.map(x=>Array.isArray(x)?{left:x[0],choices:[x[1]]}:x)}return a.map(x=>({left:String(x.left??x[0]??''),right:String((x.choices||[])[0]??x.right??x[1]??'')}));}
+  function rowHtml(a,i){return `<div class="academy-match-edit-row"><span class="academy-match-row-number">${i+1}</span><input class="academy-match-left-input" value="${esc(a.left)}" placeholder="عبارت ستون اول" aria-label="عبارت ستون اول"><span class="academy-match-arrow">↔</span><input class="academy-match-right-input" value="${esc(a.right)}" placeholder="عبارت مرتبط" aria-label="عبارت ستون دوم"><button type="button" class="academy-match-remove-row" onclick="academyMatchBuilderRemoveRow(this)" aria-label="حذف ردیف">×</button></div>`;}
+  window.academyMatchBuilderAddRow=function(){const root=document.getElementById('academyMatchEditRows');if(!root)return;const n=root.querySelectorAll('.academy-match-edit-row').length;root.insertAdjacentHTML('beforeend',rowHtml({left:'',right:''},n));};
+  window.academyMatchBuilderRemoveRow=function(btn){const root=document.getElementById('academyMatchEditRows');btn?.closest('.academy-match-edit-row')?.remove();if(root){[...root.querySelectorAll('.academy-match-edit-row')].forEach((r,i)=>{const n=r.querySelector('.academy-match-row-number');if(n)n.textContent=i+1;});if(!root.children.length)window.academyMatchBuilderAddRow();}};
+  function renderMatch(q={}){
+    const form=document.getElementById('v22QuestionForm');if(!form)return;
+    const o=parseOpts(q),pairs=pairsOf(q);while(pairs.length<2)pairs.push({left:'',right:''});
+    const settings=o.settings||{};
+    const typeOptions=(typeof QUESTION_TYPES_V22!=='undefined'?QUESTION_TYPES_V22:[]).map(t=>`<option value="${esc(t[0])}" ${t[0]==='matching'?'selected':''}>${esc(t[1])}</option>`).join('');
+    form.innerHTML=`<div class="builder-box"><h4>${q.id?'ویرایش سؤال وصل‌کردنی':'ساخت سؤال وصل‌کردنی'}</h4><div class="builder-grid">
+      <label class="field">نوع سؤال<select id="v22QType">${typeOptions}</select></label>
+      <label class="field">شماره سؤال<input id="v22QPosition" type="number" min="1" value="${Number(q.position)||((window._v22Questions||[]).length+1)}"></label>
+      <label class="field">بارم سؤال<input id="v22QPoints" type="number" min="0" step="0.25" value="${Number(q.points??(builderExamV22?.score_per_question||10))}"></label>
+      <label class="field">متن سؤال<textarea id="v22QPrompt" placeholder="متن سؤال را بنویسید">${esc(q.prompt||'')}</textarea></label>
+    </div><section class="academy-match-builder"><div class="academy-match-builder-title"><b>جفت‌های صحیح</b><span>هر ردیف یک اتصال صحیح است</span></div><div class="academy-match-edit-head"><span>ردیف</span><span>ستون اول</span><span></span><span>ستون دوم</span><span></span></div><div id="academyMatchEditRows">${pairs.map(rowHtml).join('')}</div><button type="button" class="academy-match-add-row" onclick="academyMatchBuilderAddRow()">＋ افزودن جفت جدید</button><p class="muted">در آزمون، دانش‌آموز با کشیدن خط از هر مورد ستون اول به پاسخ درست در ستون دوم وصل می‌کند.</p>
+      <div class="academy-match-settings"><label><input type="checkbox" id="v22MatchPenaltyEnabled" ${settings.penalty_enabled?'checked':''}> کسر نمره بابت هر اتصال اشتباه</label><label class="field">مقدار کسر نمره برای هر اشتباه<input id="v22MatchPenaltyPoints" type="number" min="0" step="0.01" value="${esc(settings.penalty_per_wrong??0.25)}"></label><label><input type="checkbox" id="v22MatchHintEnabled" ${settings.hint_enabled?'checked':''}> فعال‌سازی راهنما برای دانش‌آموز</label><label class="field">متن راهنما<textarea id="v22MatchHintText" rows="2" placeholder="راهنمای این سؤال را بنویسید">${esc(settings.hint_text||'')}</textarea></label></div></section>
+      <div class="builder-actions"><button class="btn blue" onclick="saveQuestionV22('${esc(q.id||'')}')">ذخیره سؤال</button><button class="soft" onclick="previewQuestionV31()">پیش‌نمایش سؤال</button><button class="soft" onclick="document.getElementById('v22QuestionForm').innerHTML=''">لغو</button></div></div>`;
+    const sel=document.getElementById('v22QType');sel?.addEventListener('change',()=>{const keep={id:q.id,position:document.getElementById('v22QPosition')?.value,points:document.getElementById('v22QPoints')?.value,prompt:document.getElementById('v22QPrompt')?.value};if(sel.value==='matching')renderMatch({...q,...keep,question_type:'matching'});else originalNew?.({...q,...keep,question_type:sel.value});});
+  }
+  window.newQuestionFormV22=function(q={}){
+    // Existing matching questions (including legacy matching_pairs records) use the
+    // same line-matching editor; never expose the legacy JSON editor.
+    if(q?.question_type==='matching'||q?.question_type==='matching_pairs')
+      return renderMatch({...q,question_type:'matching'});
+    const result=originalNew?.apply(this,arguments);
+    // The legacy editor only refreshed its answer-key fields on type changes.
+    // Intercept the type selector so choosing "وصل‌کردنی" actually mounts this editor.
+    const sel=document.getElementById('v22QType');
+    if(sel&&!sel.dataset.academyMatchingEditorBound){
+      sel.dataset.academyMatchingEditorBound='1';
+      sel.addEventListener('change',()=>{
+        if(sel.value==='matching'||sel.value==='matching_pairs'){
+          const keep={
+            position:document.getElementById('v22QPosition')?.value,
+            points:document.getElementById('v22QPoints')?.value,
+            prompt:document.getElementById('v22QPrompt')?.value
+          };
+          renderMatch({...keep,question_type:'matching'});
+        }
+      });
+    }
+    return result;
+  };
+  window.saveQuestionV22=async function(id){
+    if(document.getElementById('v22QType')?.value!=='matching')return originalSave?.apply(this,arguments);
+    const button=document.querySelector('#v22QuestionForm .builder-actions .btn');const old=button?.textContent;
+    try{
+      if(!builderExamV22)throw Error('ابتدا آزمون را انتخاب کنید.');
+      const prompt=document.getElementById('v22QPrompt')?.value.trim()||'',position=Number(document.getElementById('v22QPosition')?.value),points=Number(document.getElementById('v22QPoints')?.value);
+      const rows=[...document.querySelectorAll('#academyMatchEditRows .academy-match-edit-row')].map(r=>[r.querySelector('.academy-match-left-input')?.value.trim()||'',r.querySelector('.academy-match-right-input')?.value.trim()||'']).filter(x=>x[0]||x[1]);
+      if(!prompt||!Number.isInteger(position)||position<1||!Number.isFinite(points)||points<0)throw Error('متن سؤال، شماره و بارم را بررسی کنید.');
+      if(rows.length<2||rows.some(x=>!x[0]||!x[1]))throw Error('حداقل دو جفت کامل وارد کنید.');
+      if(new Set(rows.map(x=>x[0])).size!==rows.length||new Set(rows.map(x=>x[1])).size!==rows.length)throw Error('عبارت‌های هر ستون باید یکتا باشند.');
+      const options={ui:'matching',pairs:rows.map(x=>({left:x[0],choices:[x[1]]})),settings:{penalty_enabled:!!document.getElementById('v22MatchPenaltyEnabled')?.checked,penalty_per_wrong:Math.max(0,Number(document.getElementById('v22MatchPenaltyPoints')?.value)||0),hint_enabled:!!document.getElementById('v22MatchHintEnabled')?.checked,hint_text:document.getElementById('v22MatchHintText')?.value.trim()||''}};
+      const payload={exam_id:builderExamV22.id,position,question_type:'matching',prompt,options,answer_key:rows,points,media:{},is_active:true};
+      const result=await callFunction('academy-admin',{action:'save_question',exam_id:builderExamV22.id,question_id:id||undefined,...payload});
+      if(!result?.ok)throw Error(result?.error||'ذخیره سؤال انجام نشد.');
+      toast('سؤال وصل‌کردنی ذخیره شد.');await selectBuilderExamV22(builderExamV22.id);
+    }catch(e){toast('ذخیره سؤال ناموفق بود: '+(e.message||'خطای نامشخص'));}
+    finally{if(button){button.disabled=false;button.textContent=old||'ذخیره سؤال';}}
+  };
+  window.previewQuestionV31=function(){
+    if(document.getElementById('v22QType')?.value!=='matching')return originalPreview?.apply(this,arguments);
+    const form=document.getElementById('v22QuestionForm'),prompt=document.getElementById('v22QPrompt')?.value||'';const rows=[...document.querySelectorAll('#academyMatchEditRows .academy-match-edit-row')].map(r=>[r.querySelector('.academy-match-left-input')?.value.trim()||'',r.querySelector('.academy-match-right-input')?.value.trim()||'']).filter(x=>x[0]&&x[1]);
+    if(rows.length<2){toast('برای پیش‌نمایش دست‌کم دو جفت کامل وارد کنید.');return;}
+    let box=form.querySelector('#v22QuestionPreview');if(!box){box=document.createElement('div');box.id='v22QuestionPreview';box.className='exam-question';form.appendChild(box);}const shuffled=[...rows.map(x=>x[1])].sort(()=>Math.random()-.5);
+    box.innerHTML=`<b>پیش‌نمایش · ${esc(prompt)}</b><div class="academy-match-preview"><div><b>ستون اول</b>${rows.map(x=>`<div class="academy-match-preview-item">${esc(x[0])}</div>`).join('')}</div><div><b>ستون دوم · ترتیب تصادفی</b>${shuffled.map(x=>`<div class="academy-match-preview-item">${esc(x)}</div>`).join('')}</div></div>`;box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+})();
+</script>
 </body>\n<!-- ACADEMY WHEEL REPORT DEDICATED ADMIN MENU V6 -->
 <script id="academy-wheel-report-dedicated-menu-v6">
 (function(){
@@ -7805,6 +7955,13 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
 (function(){
  'use strict';
  const TYPE='matching_pairs';
+ function recordMatchingPairsPenalty(qid,penaltyType){
+  const attemptId=activeAttempt?.attempt_id;
+  const previous=window.__academyMatchingPairsPenaltyQueue||Promise.resolve();
+  const request=previous.then(()=>db.rpc('record_word_puzzle_penalty',{p_attempt_id:attemptId,p_question_id:qid,p_penalty_type:penaltyType}));
+  window.__academyMatchingPairsPenaltyQueue=request.catch(()=>{});
+  return request;
+ }
  const esc=v=>typeof escapeHtml==='function'?escapeHtml(v):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const faNum=n=>typeof fa==='function'?fa(n):String(n);
  const parseOptions=q=>{let x=q?.options;if(typeof x==='string'){try{x=JSON.parse(x)}catch(_){x=null}}return x&&typeof x==='object'&&!Array.isArray(x)?x:{}};
@@ -7912,17 +8069,17 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
   });
   return st?{qid:String(st.qid),cost:Number(st.hintPenalty)||0}:null;
  };
- window.academyMatchingPairsHint=async function(qid){const st=games[String(qid)];if(!st||st.phase!=='playing'||st.hintBusy||Date.now()<st.revealUntil)return;st.hintBusy=true;updateBoard(st);try{if(!activeAttempt?.staffPractice){const {data,error}=await db.rpc('record_word_puzzle_penalty',{p_attempt_id:activeAttempt.attempt_id,p_question_id:qid,p_penalty_type:'hint'});if(error)throw error;st.hintCount=Number.isFinite(Number(data?.hint_count))?Number(data.hint_count):st.hintCount+1;}else st.hintCount++;if(st.phase!=='playing')return;revealTiles(st);setMessage(st,'راهنما فعال شد.');}catch(e){setMessage(st,'ثبت راهنما انجام نشد؛ دوباره تلاش کنید.');toast('ثبت جریمه راهنما ناموفق بود: '+(e.message||''));}finally{st.hintBusy=false;updateBoard(st);}};
- window.academyMatchingPairsFlip=async function(qid,index){const st=games[String(qid)];if(!st||st.phase!=='playing'||Date.now()<st.revealUntil||st.hintBusy||st.wrongBusy||st.matchedIndexes.has(index)||st.openIndexes.includes(index))return;st.openIndexes.push(index);updateBoard(st);if(st.openIndexes.length<2)return;const [a,b]=st.openIndexes;if(st.tiles[a].pair===st.tiles[b].pair&&st.tiles[a].side!==st.tiles[b].side){pairSound(true);st.matchedIndexes.add(a);st.matchedIndexes.add(b);st.matchedPairs.add(st.tiles[a].pair);st.openIndexes=[];updateBoard(st);if(st.matchedPairs.size===st.pairs.length)endGame(st,true);else setMessage(st,'جفت درست پیدا شد؛ ادامه بده.');}else{pairSound(false);st.wrongBusy=true;try{if(!activeAttempt?.staffPractice){const {data,error}=await db.rpc('record_word_puzzle_penalty',{p_attempt_id:activeAttempt.attempt_id,p_question_id:qid,p_penalty_type:'wrong'});if(error)throw error;st.wrongCount=Number.isFinite(Number(data?.wrong_attempts))?Number(data.wrong_attempts):st.wrongCount+1;}else st.wrongCount++;setMessage(st,`این جفت اشتباه است؛ ${faNum(st.wrongPenalty)} امتیاز کسر شد.`);}catch(e){setMessage(st,'ثبت جریمه اشتباه انجام نشد؛ اتصال را بررسی کنید.');toast('ثبت جریمه پاسخ اشتباه ناموفق بود: '+(e.message||''));}finally{st.wrongBusy=false;updateBoard(st);}st.flipTimer=setTimeout(()=>{st.openIndexes=[];updateBoard(st);},750);}};
+ window.academyMatchingPairsHint=async function(qid){const st=games[String(qid)];if(!st||st.phase!=='playing'||st.hintBusy||Date.now()<st.revealUntil)return;st.hintBusy=true;updateBoard(st);try{if(!activeAttempt?.staffPractice){const {data,error}=await recordMatchingPairsPenalty(qid,'hint');if(error)throw error;st.hintCount=Number.isFinite(Number(data?.hint_count))?Number(data.hint_count):st.hintCount+1;}else st.hintCount++;if(st.phase!=='playing')return;revealTiles(st);setMessage(st,'راهنما فعال شد.');}catch(e){setMessage(st,'ثبت راهنما انجام نشد؛ دوباره تلاش کنید.');toast('ثبت جریمه راهنما ناموفق بود: '+(e.message||''));}finally{st.hintBusy=false;updateBoard(st);}};
+ window.academyMatchingPairsFlip=async function(qid,index){const st=games[String(qid)];if(!st||st.phase!=='playing'||Date.now()<st.revealUntil||st.hintBusy||st.wrongBusy||st.matchedIndexes.has(index)||st.openIndexes.includes(index))return;st.openIndexes.push(index);updateBoard(st);if(st.openIndexes.length<2)return;const [a,b]=st.openIndexes;if(st.tiles[a].pair===st.tiles[b].pair&&st.tiles[a].side!==st.tiles[b].side){pairSound(true);st.matchedIndexes.add(a);st.matchedIndexes.add(b);st.matchedPairs.add(st.tiles[a].pair);st.openIndexes=[];updateBoard(st);if(st.matchedPairs.size===st.pairs.length)endGame(st,true);else setMessage(st,'جفت درست پیدا شد؛ ادامه بده.');}else{pairSound(false);st.wrongBusy=true;try{if(!activeAttempt?.staffPractice){const {data,error}=await recordMatchingPairsPenalty(qid,'wrong');if(error)throw error;st.wrongCount=Number.isFinite(Number(data?.wrong_attempts))?Number(data.wrong_attempts):st.wrongCount+1;}else st.wrongCount++;setMessage(st,`این جفت اشتباه است؛ ${faNum(st.wrongPenalty)} امتیاز کسر شد.`);}catch(e){setMessage(st,'ثبت جریمه اشتباه انجام نشد؛ اتصال را بررسی کنید.');toast('ثبت جریمه پاسخ اشتباه ناموفق بود: '+(e.message||''));}finally{st.wrongBusy=false;updateBoard(st);}st.flipTimer=setTimeout(()=>{st.openIndexes=[];updateBoard(st);},750);}};
  function initBoard(board){if(board.dataset.initialized==='1')return;const qid=String(board.dataset.qid||''),q=activeQuestions.find(x=>String(x.id)===qid);if(!q)return;const cfg=parseOptions(q),pairs=Array.isArray(cfg.pairs)?cfg.pairs.map(x=>({word:String(x.word||''),meaning:String(x.meaning||'')})):[];if(pairs.length<2)return;board.dataset.initialized='1';const tiles=shuffle(pairs.flatMap((x,pair)=>[{text:x.word,pair,side:'word'},{text:x.meaning,pair,side:'meaning'}]));const st=games[qid]={qid,pairs,tiles,matchedPairs:new Set(),matchedIndexes:new Set(),openIndexes:[],phase:'ready',previewSeconds:Number(cfg.preview_seconds)||5,gameMinutes:Number(cfg.game_minutes)||Math.max(1,Math.ceil(Number(cfg.game_seconds||60)/60)),wrongPenalty:Number.isFinite(Number(cfg.wrong_penalty))?Number(cfg.wrong_penalty):10,hintPenalty:Number.isFinite(Number(cfg.hint_penalty))?Number(cfg.hint_penalty):20,wrongCount:0,hintCount:0,hintBusy:false,wrongBusy:false,interval:null,flipTimer:null,hintTimer:null};
   const intro=String(cfg.intro_text||'در این بازی، کارت‌های کلمه و معنی را پیدا و جفت‌های درست را انتخاب کن.');
   board.innerHTML=`<div class="academy-pairs-intro"><h4>پیش از شروع آزمون</h4><div>${esc(intro)}</div><p class="academy-pairs-penalty">هر پاسخ اشتباه: ${faNum(st.wrongPenalty)} امتیاز منفی · هر راهنما: ${faNum(st.hintPenalty)} امتیاز منفی</p><button type="button" class="academy-pairs-start" onclick="academyMatchingPairsStart('${esc(qid)}')">شروع آزمون</button></div><div class="academy-pairs-head"><span class="academy-pairs-stat" data-pairs-time>آماده شروع</span><span class="academy-pairs-stat" data-pairs-count>جفت‌ها: ۰ از ${faNum(pairs.length)}</span></div><div class="academy-pairs-grid" style="--pairs-cols:${Number(cfg.columns)||4}">${tiles.map((t,i)=>`<button type="button" class="academy-pairs-tile is-hidden" data-pair-index="${i}" onclick="academyMatchingPairsFlip('${esc(qid)}',${i})" disabled aria-label="کارت پنهان"> </button>`).join('')}</div><div class="academy-pairs-actions"><button type="button" class="academy-pairs-hint" onclick="academyMatchingPairsHint('${esc(qid)}')" disabled>راهنما · ${faNum(st.hintPenalty)} امتیاز</button><span class="academy-pairs-penalty" data-pairs-penalty hidden></span></div><div class="academy-pairs-hint-card" data-pairs-hint-card hidden role="status" aria-live="polite"><div class="hint-icon">💡</div><strong>راهنمای جورچین</strong><span>کارت‌ها برای چند ثانیه آشکار شده‌اند؛ جای واژه‌ها و معنی‌های درست را به خاطر بسپار.</span></div><p class="academy-pairs-message" id="pairs-msg-${esc(qid)}" aria-live="polite">پس از خواندن توضیحات، شروع آزمون را بزن.</p>`;
   updateBoard(st);
  }
  window.academyMatchingPairsInit=function(root=document){root.querySelectorAll?.('.academy-pairs-game').forEach(initBoard);};
- const observer=new MutationObserver(()=>window.academyMatchingPairsInit(document.getElementById('examBody')||document));
+ const observer=new MutationObserver(records=>{for(const record of records){for(const node of record.addedNodes){if(node.nodeType!==1)continue;if(node.matches?.('.academy-pairs-game'))initBoard(node);node.querySelectorAll?.('.academy-pairs-game').forEach(initBoard);}}});
  observer.observe(document.getElementById('examBody')||document.body,{childList:true,subtree:true});
- window.renderAnswerControl=function(q,index){if(q?.question_type!==TYPE)return baseRender.apply(this,arguments);const cfg=parseOptions(q);return `<section class="academy-pairs-game" id="pairs-board-${esc(q.id)}" data-qid="${esc(q.id)}"><h4>${esc(q.prompt||'بازی جفت‌کلمات')}</h4><p class="muted">هر کلمه را به معنی درست آن وصل کن. زمان مرور اولیه: ${faNum(cfg.preview_seconds||5)} ثانیه.</p></section>`;};
+ window.renderAnswerControl=function(q,index){if(q?.question_type!==TYPE)return baseRender.apply(this,arguments);const cfg=parseOptions(q);if(cfg.ui!==TYPE)return baseRender.apply(this,arguments);return `<section class="academy-pairs-game" id="pairs-board-${esc(q.id)}" data-qid="${esc(q.id)}"><h4>${esc(q.prompt||'بازی جفت‌کلمات')}</h4><p class="muted">هر کلمه را به معنی درست آن وصل کن. زمان مرور اولیه: ${faNum(cfg.preview_seconds||5)} ثانیه.</p></section>`;};
  const oldFinish=window.finishExam;if(typeof oldFinish==='function')window.finishExam=function(){Object.values(games).forEach(stopGame);return oldFinish.apply(this,arguments);};
  const oldLeave=window.leaveExam;if(typeof oldLeave==='function')window.leaveExam=function(){Object.values(games).forEach(stopGame);return oldLeave.apply(this,arguments);};
  window.addEventListener('pagehide',()=>Object.values(games).forEach(stopGame));
@@ -8008,10 +8165,21 @@ body.academy-student-session #academyProfessorDanaConfirmV1.show{display:flex!im
  // panel is re-rendered by the app after the original observer was attached.
  if(!window._academyMatchGlobalClickV2){window._academyMatchGlobalClickV2=true;document.addEventListener('click',function(e){
   const left=e.target.closest('.academy-match-left-point'),right=e.target.closest('.academy-match-right-point');
-  if(!left&&!right)return;const board=e.target.closest('.academy-match-board');if(!board)return;
+  if(!left&&!right)return;const board=e.target.closest('.academy-match-board');if(!board)return;if(board.dataset.dragHandled==='1')return;
   if(typeof window.academyMatchChoose==='function')window.academyMatchChoose(board.id,left?'left':'right',left?left.dataset.index:right.dataset.value);
   e.stopImmediatePropagation();
  },true);}
+ // اتصال واقعی با کشیدن خط (ماوس و لمس)؛ فقط برای سؤال‌های matching.
+ function bindDrag(board){if(board.dataset.dragBound==='1')return;board.dataset.dragBound='1';let start=null,preview=null;const svg=board.querySelector('.academy-match-lines');
+  const point=(e)=>{const r=board.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
+  const pathNode=()=>{if(!preview){preview=document.createElementNS('http://www.w3.org/2000/svg','path');preview.classList.add('academy-match-drag-preview');svg.appendChild(preview);}return preview;};
+  board.addEventListener('pointerdown',e=>{const left=e.target.closest('.academy-match-left-point');if(!left)return;e.preventDefault();start={index:Number(left.dataset.index),pointerId:e.pointerId};try{left.setPointerCapture(e.pointerId)}catch(_){}const p=point(e);const r=left.getBoundingClientRect();const x=r.left+r.width/2-board.getBoundingClientRect().left,y=r.top+r.height/2-board.getBoundingClientRect().top;pathNode().setAttribute('d',`M ${x} ${y} L ${p.x} ${p.y}`);left.classList.add('dragging');});
+  board.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.pointerId)return;const left=board.querySelector('.academy-match-left-point[data-index="'+start.index+'"]');if(!left)return;const r=left.getBoundingClientRect(),b=board.getBoundingClientRect(),p=point(e);pathNode().setAttribute('d',`M ${r.left+r.width/2-b.left} ${r.top+r.height/2-b.top} L ${p.x} ${p.y}`);});
+  const finish=e=>{if(!start||e.pointerId!==start.pointerId)return;const leftIndex=start.index;start=null;const left=board.querySelector('.academy-match-left-point[data-index="'+leftIndex+'"]');left?.classList.remove('dragging');preview?.remove();preview=null;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.academy-match-right-point');if(target&&board.contains(target)){board.dataset.dragHandled='1';window.academyMatchChoose(board.id,'left',leftIndex);window.academyMatchChoose(board.id,'right',target.dataset.value);setTimeout(()=>{delete board.dataset.dragHandled},80);}else{const status=document.getElementById(board.id+'-status');if(status)status.textContent='خط را روی یکی از پاسخ‌های ستون دوم رها کن.';}};
+  board.addEventListener('pointerup',finish);board.addEventListener('pointercancel',()=>{start=null;preview?.remove();preview=null;});
+ }
+ document.querySelectorAll('.academy-match-board').forEach(bindDrag);
+ const matchObserver=new MutationObserver(records=>{for(const record of records){for(const node of record.addedNodes){if(node.nodeType!==1)continue;if(node.matches?.('.academy-match-board'))bindDrag(node);node.querySelectorAll?.('.academy-match-board').forEach(bindDrag);}}});matchObserver.observe(document.body,{childList:true,subtree:true});
  const redraw=()=>document.querySelectorAll('.academy-match-board').forEach(b=>window.academyMatchDraw?.(b.id));
  window.addEventListener('resize',redraw);window.addEventListener('orientationchange',()=>setTimeout(redraw,100));
  if(window.ResizeObserver&&!window._academyMatchResizeV2){window._academyMatchResizeV2=new ResizeObserver(redraw);document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('.academy-match-board').forEach(b=>window._academyMatchResizeV2.observe(b)));}
@@ -8363,3 +8531,98 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
  display:block!important;visibility:visible!important;
 }
 </style>
+
+<style id="academy-matching-drag-hint-settings-v1">
+.academy-match-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding:12px;border:1px solid #dbe5f3;border-radius:13px;background:#fff}.academy-match-settings>label:first-child,.academy-match-settings>label:nth-child(3){display:flex;align-items:center;gap:8px;font-weight:800}.academy-match-settings input[type=checkbox]{width:18px;height:18px;accent-color:#527bd0}.academy-match-settings .field{display:flex;flex-direction:column;gap:5px}.academy-match-settings input[type=number],.academy-match-settings textarea{width:100%;border:1px solid #d5deed;border-radius:10px;padding:9px;font:inherit}.academy-match-hint{margin:10px 0;padding:10px 12px;border:1px solid #f0d48a;border-radius:12px;background:#fff9e8;color:#75520d}.academy-match-hint summary{cursor:pointer;font-weight:900}.academy-match-hint p{margin:8px 0 0;line-height:1.9}.academy-match-drag-preview{fill:none;stroke:#477ed2;stroke-width:3;stroke-linecap:round;stroke-dasharray:7 5}.academy-match-point.dragging{outline:3px solid #75a8ed;outline-offset:2px;touch-action:none}@media(max-width:600px){.academy-match-settings{grid-template-columns:1fr}}
+</style>
+
+<style id="academy-matching-student-polish-v4">
+#examPanel.academy-matching-active{background:linear-gradient(145deg,#f4f8ff 0%,#f8f5ff 52%,#fff8f1 100%);border-color:#dce8fa}
+#examPanel.academy-matching-active .academy-match-board{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,5vw,72px);padding:16px 8px 10px;max-width:1050px;margin:12px auto;touch-action:pan-y}
+#examPanel.academy-matching-active .academy-match-column{gap:12px}
+#examPanel.academy-matching-active .academy-match-heading{padding:10px 12px;border-radius:14px;background:linear-gradient(120deg,#eaf2ff,#f2edff);color:#344c7c;font-size:14px}
+#examPanel.academy-matching-active .academy-match-point{min-height:62px;border:2px solid #dce6f4;border-radius:17px;background:#fff;color:#263b61;font-size:clamp(14px,1.5vw,17px);font-weight:850;box-shadow:0 5px 14px #354b7510;transition:border-color .16s,background .16s,transform .16s,box-shadow .16s;touch-action:none;user-select:none;-webkit-user-select:none}
+#examPanel.academy-matching-active .academy-match-point:active{transform:scale(.985)}
+#examPanel.academy-matching-active .academy-match-point.selected,#examPanel.academy-matching-active .academy-match-point.dragging{border-color:#7b78e8;background:#f1efff;box-shadow:0 0 0 4px #8c83ed20}
+#examPanel.academy-matching-active .academy-match-point.connected{border-color:#40ae87;background:#eafaf2}
+#examPanel.academy-matching-active .academy-match-lines path{stroke:#36a181;stroke-width:4;filter:drop-shadow(0 2px 2px #2d8d7028)}
+#examPanel.academy-matching-active .academy-match-status{margin:12px auto 2px;max-width:1050px;padding:10px 14px;border-radius:14px;background:#eef5ff;color:#49618b;font-size:13px;font-weight:750}
+#examPanel .academy-matching-progress{margin:0 0 14px;padding:12px 15px;border:1px solid #dce6f7;border-radius:16px;background:#fff;box-shadow:0 5px 16px #40557b0d}
+#examPanel .academy-matching-progress-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;color:#425780;font-weight:900;font-size:13px}
+#examPanel .academy-matching-progress-track{height:11px;border-radius:99px;background:#e9eef9;overflow:hidden}
+#examPanel .academy-matching-progress-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#54c6a1,#6aa9ee,#9b86e8);transition:width .25s ease}
+#examPanel .academy-matching-clock{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:10px;padding:9px 14px;border:1px solid #f0dfb7;border-radius:14px;background:linear-gradient(100deg,#fff8e6,#fff1f4);color:#76572a;font-size:13px;font-weight:850}
+#examPanel .academy-matching-clock strong{direction:ltr;display:inline-block;min-width:64px;text-align:center;font-size:19px;color:#b43d70;font-variant-numeric:tabular-nums}
+@media(max-width:600px){#examPanel.academy-matching-active .academy-match-board{gap:12px;padding:10px 0}#examPanel.academy-matching-active .academy-match-point{min-height:64px;padding:8px 5px;border-radius:13px;font-size:13px}#examPanel .academy-matching-progress{padding:10px}}
+</style>
+<script id="academy-matching-student-runtime-v4">
+(function(){
+ 'use strict';
+ const isMatch=q=>{
+  if(!q)return false;
+  let o=q.options;
+  if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){}}
+  return ['matching','matching_pairs','short_answer'].includes(String(q.question_type||'')) && !!(o&&typeof o==='object'&&Array.isArray(o.pairs));
+ };
+ const getPairs=q=>{let o=q?.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){}}return Array.isArray(o?.pairs)?o.pairs:[]};
+ const parseAnswer=v=>{if(Array.isArray(v))return v;if(typeof v==='string'){try{const x=JSON.parse(v);return Array.isArray(x)?x:[]}catch(_){}}return [];};
+ function progressData(){
+  const qs=Array.isArray(activeQuestions)?activeQuestions:[];let total=0,done=0;
+  qs.forEach(q=>{
+   if(isMatch(q)){
+    const pairs=getPairs(q),draft=window._academyRainbowDrafts?.[q.id]||{};
+    total+=pairs.length;
+    pairs.forEach((_,i)=>{
+     if(Object.prototype.hasOwnProperty.call(draft,i)&&String(draft[i]??'').trim())done++;
+    });
+   }else{
+    total++;const v=activeAnswers?.[q.id];if(v!==undefined&&v!==null&&String(v).trim()!=='')done++;
+   }
+  });
+  if(!total){document.querySelectorAll('#examBody .academy-match-board').forEach(board=>{const qid=board.dataset.qid,draft=window._academyRainbowDrafts?.[qid]||{};const count=board.querySelectorAll('.academy-match-left-point').length;total+=count;done+=Object.values(draft).filter(v=>String(v||'').trim()).length;});}
+  return {total,done};
+ }
+ window.academyMatchingProgressUpdate=updateProgress;
+ function updateProgress(){
+  const box=document.querySelector('#examBody .academy-matching-progress');if(!box)return;
+  const {total,done}=progressData();const label=box.querySelector('[data-progress-label]'),fill=box.querySelector('[data-progress-fill]');
+  if(label)label.textContent=`${faNum(done)} از ${faNum(total)} اتصال / سؤال`;
+  if(fill)fill.style.width=(total?Math.min(100,done/total*100):0)+'%';
+ }
+ function ensureProgress(){
+  const body=document.getElementById('examBody');if(!body)return;
+  const hasMatch=(Array.isArray(activeQuestions)&&activeQuestions.some(isMatch))||body.querySelector('.academy-match-board');if(!hasMatch)return;
+  body.querySelector('.academy-kid-progress')?.remove();
+  document.getElementById('examPanel')?.classList.add('academy-matching-active');
+  let box=body.querySelector('.academy-matching-progress');
+  if(!box){box=document.createElement('section');box.className='academy-matching-progress';box.innerHTML='<div class="academy-matching-progress-head"><span>🌟 پیشرفت آزمون</span><span data-progress-label>۰ از ۰ اتصال / سؤال</span></div><div class="academy-matching-progress-track"><div class="academy-matching-progress-fill" data-progress-fill></div></div>';body.prepend(box);}
+  updateProgress();
+ }
+ const baseRender=window.renderExamQuestions;
+ if(typeof baseRender==='function')window.renderExamQuestions=function(){const r=baseRender.apply(this,arguments);ensureProgress();if(Array.isArray(activeQuestions)&&activeQuestions.some(isMatch)){startMatchingClock();setTimeout(()=>{ensureProgress();document.querySelectorAll('.academy-match-board').forEach(b=>window.academyMatchDraw?.(b.id));},0);}return r;};
+ const baseSet=window.setAnswer;
+ if(typeof baseSet==='function')window.setAnswer=function(){const r=baseSet.apply(this,arguments);updateProgress();return r;};
+ function startMatchingClock(){
+  const panel=document.getElementById('examPanel');if(!panel||!Array.isArray(activeQuestions)||!activeQuestions.some(isMatch))return;
+  const top=panel.querySelector('.exam-topbar');if(!top)return;
+  let clock=top.querySelector('.academy-matching-clock');
+  if(!clock){clock=document.createElement('div');clock.className='academy-matching-clock';clock.innerHTML='<span>⏱ زمان آزمون</span><strong data-clock-value>۰۰:۰۰</strong><span data-clock-caption>زمان سپری‌شده</span>';top.appendChild(clock);}
+  if(window.__academyMatchingClockInterval)clearInterval(window.__academyMatchingClockInterval);
+  const started=Date.parse(activeAttempt?.started_at)||Date.now();
+  const duration=Math.max(0,Number(activeAttempt?.duration_seconds)||Number(activeExam?.duration_seconds)||0);
+  const knownDeadline=Number(examDeadline)>0?Number(examDeadline):(duration>0?started+duration*1000:0);
+  const tick=()=>{
+   if(!document.body.contains(clock)){clearInterval(window.__academyMatchingClockInterval);window.__academyMatchingClockInterval=null;return;}
+   const now=Date.now(),secs=knownDeadline?Math.max(0,Math.ceil((knownDeadline-now)/1000)):Math.max(0,Math.floor((now-started)/1000));
+   const mm=String(Math.floor(secs/60)).padStart(2,'0'),ss=String(secs%60).padStart(2,'0');
+   const value=clock.querySelector('[data-clock-value]'),caption=clock.querySelector('[data-clock-caption]');
+   if(value)value.textContent=faNum(mm)+':'+faNum(ss);
+   if(caption)caption.textContent=knownDeadline?'زمان باقی‌مانده':'زمان سپری‌شده';
+  };
+  tick();window.__academyMatchingClockInterval=setInterval(tick,1000);
+ }
+ if(window.MutationObserver){const observer=new MutationObserver(records=>{let addedMatchBoard=false;for(const record of records){for(const node of record.addedNodes){if(node.nodeType!==1)continue;if(node.matches?.('.academy-match-board')||node.querySelector?.('.academy-match-board')){addedMatchBoard=true;break;}}if(addedMatchBoard)break;}if(addedMatchBoard){ensureProgress();}});observer.observe(document.getElementById('examPanel')||document.body,{childList:true,subtree:true});}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateProgress();});
+ window.addEventListener('beforeunload',()=>{if(window.__academyMatchingClockInterval)clearInterval(window.__academyMatchingClockInterval);});
+})();
+</script>
