@@ -5155,8 +5155,8 @@ const gifts=["دسته گلی از آسمان", "تنها او", "بانویی �
  let avatarNoticeTimer=null;
  function showAvatarInsufficientCoinsNotice(){let notice=document.getElementById('v124AvatarInsufficientCoinsToast');if(!notice){notice=document.createElement('div');notice.id='v124AvatarInsufficientCoinsToast';notice.className='v124-avatar-insufficient-toast';notice.setAttribute('role','alert');notice.setAttribute('aria-live','assertive');notice.textContent='سکهٔ کافی ندارید.';document.body.appendChild(notice);}if(avatarNoticeTimer)clearTimeout(avatarNoticeTimer);notice.classList.remove('show');void notice.offsetWidth;notice.classList.add('show');avatarNoticeTimer=setTimeout(()=>{notice.classList.remove('show');},2600);}
  window.academyShowInsufficientCoinsNoticeV1=showAvatarInsufficientCoinsNotice;
- function openPicker(){ensureUi();const picker=document.getElementById('academyAvatarPickerV124');picker.querySelectorAll('[data-avatar-index]').forEach(btn=>btn.classList.toggle('selected',Number(btn.dataset.avatarIndex)===currentAvatar));picker.classList.add('open')}
- function closePicker(){document.getElementById('academyAvatarPickerV124')?.classList.remove('open')}
+ function openPicker(){document.body.classList.add('academy-companion-temporarily-hidden');ensureUi();const picker=document.getElementById('academyAvatarPickerV124');picker.querySelectorAll('[data-avatar-index]').forEach(btn=>btn.classList.toggle('selected',Number(btn.dataset.avatarIndex)===currentAvatar));picker.classList.add('open')}
+ function closePicker(){document.getElementById('academyAvatarPickerV124')?.classList.remove('open');document.body.classList.remove('academy-companion-temporarily-hidden');window.academyProfessorDanaForceSyncV8?.()}
  async function onStudentLogin(){if(!student||teacher)return;avatarLoaded=false;ensureUi();ensureProfileControl();await loadAvatar();render();ensureProfileControl();}
  function onLogout(){closePicker();const root=document.getElementById('academyStudentAdventureV124');if(root){root.classList.remove('is-visible');root.style.setProperty('display','none','important');root.replaceChildren()}const scoreBox=document.getElementById('academyStudentTotalScoreV28');if(scoreBox)scoreBox.remove();const hero=document.querySelector('main.wrap > .hero');if(hero)hero.style.display='';const loginBox=document.getElementById('studentLoginBox');if(loginBox)loginBox.style.display='';const learning=document.getElementById('learningPanel');if(learning)learning.classList.remove('show');const gradeBrowser=document.getElementById('gradeBrowser');if(gradeBrowser)gradeBrowser.style.display='';window.scrollTo({top:0,behavior:'auto'});}
  function updateScoreUi(){if(student&&!teacher){render()}}
@@ -7085,9 +7085,9 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
 <style id="academy-professor-dana-v5-layout">
 /* پیام راهنمای آکادمی جمع‌وجور نمایش داده می‌شود. */
 #academyProfessorDanaV1{left:max(12px,env(safe-area-inset-left))!important;bottom:max(12px,env(safe-area-inset-bottom))!important;width:clamp(88px,18vw,116px)!important;max-height:24vh!important;z-index:9998!important}
-#academyProfessorDanaMessageV1{left:clamp(92px,22vw,132px)!important;bottom:clamp(118px,25vh,170px)!important;right:auto!important;transform:none!important;width:max-content!important;max-width:min(178px,54vw)!important;padding:5px 8px!important;border-radius:10px!important;font-size:10.5px!important;line-height:1.4!important;box-shadow:0 4px 12px #26345b20!important}
+#academyProfessorDanaMessageV1{left:clamp(84px,19vw,120px)!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 22vh + 10px)!important;right:auto!important;transform:none!important;width:max-content!important;max-width:min(178px,54vw)!important;padding:5px 8px!important;border-radius:10px!important;font-size:10.5px!important;line-height:1.4!important;box-shadow:0 4px 12px #26345b20!important}
 #academyProfessorDanaMessageV1:after{left:16px!important;width:8px!important;height:8px!important;bottom:-5px!important}
-@media(max-width:480px){#academyProfessorDanaV1{width:82px!important}#academyProfessorDanaMessageV1{left:88px!important;bottom:112px!important;max-width:min(164px,52vw)!important;font-size:10px!important;padding:5px 7px!important}}
+@media(max-width:480px){#academyProfessorDanaV1{width:74px!important}#academyProfessorDanaMessageV1{left:80px!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 22vh + 10px)!important;max-width:min(164px,52vw)!important;font-size:10px!important;padding:5px 7px!important}}
 </style>
 <script id="academy-professor-dana-v5-reliability">
 (function(){
@@ -7201,7 +7201,7 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
 <style id="academy-sarabandi-greeting-above-head-v1">
 #academyProfessorDanaMessageV1{
   left:10px!important; right:auto!important;
-  bottom:calc(env(safe-area-inset-bottom, 0px) + 32vh + 18px)!important;
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 22vh + 10px)!important;
   transform:none!important; width:max-content!important;
   max-width:min(280px,80vw)!important;
   z-index:1000000!important;
@@ -7210,7 +7210,7 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
   #academyProfessorDanaMessageV1{
     left:10px!important;
     max-width:min(260px,78vw)!important;
-    bottom:calc(env(safe-area-inset-bottom, 0px) + 32vh + 18px)!important;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 22vh + 10px)!important;
   }
 }
 </style>
@@ -8295,21 +8295,22 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
   if(contactButton){contactButton.style.setProperty('display',home?'grid':'none','important');contactButton.style.setProperty('place-items','center');}
   const m=mascot(),b=bubble();
   if(m){
-   m.style.setProperty('display',ok?'block':'none','important');
-   m.style.setProperty('visibility',ok?'visible':'hidden','important');
+   const companionVisible=ok&&!document.body.classList.contains('academy-companion-temporarily-hidden');
+   m.style.setProperty('display',companionVisible?'block':'none','important');
+   m.style.setProperty('visibility',companionVisible?'visible':'hidden','important');
    m.style.setProperty('position','fixed','important');
    m.style.setProperty('left','10px','important');
    m.style.setProperty('bottom','calc(env(safe-area-inset-bottom, 0px) + 10px)','important');
-   m.style.setProperty('width','clamp(104px, 15vw, 142px)','important');
-   m.style.setProperty('max-height','32vh','important');
-   m.style.setProperty('height','32vh','important');
+   m.style.setProperty('width','clamp(94px, 13.5vw, 128px)','important');
+   m.style.setProperty('max-height','29vh','important');
+   m.style.setProperty('height','29vh','important');
    m.style.setProperty('z-index','999999','important');
   }
   if(b){
-   b.style.setProperty('display',ok&&b.classList.contains('show')?'block':'none','important');
+   b.style.setProperty('display',ok&&!document.body.classList.contains('academy-companion-temporarily-hidden')&&b.classList.contains('show')?'block':'none','important');
    b.style.setProperty('left','10px','important');
    b.style.setProperty('right','auto','important');
-   b.style.setProperty('bottom','calc(env(safe-area-inset-bottom, 0px) + 32vh + 18px)','important');
+   b.style.setProperty('bottom','calc(env(safe-area-inset-bottom, 0px) + 29vh + 8px)','important');
    b.style.setProperty('transform','none','important');
    b.style.setProperty('width','max-content','important');
    b.style.setProperty('max-width','min(190px, 68vw)','important');
@@ -8454,8 +8455,8 @@ window.academyRequestReportExit = function(){
 
 <!-- ACADEMY ASSISTANT CHARACTER GALLERY V1 -->
 <style id="academy-assistant-character-gallery-style-v1">
-#academyProfessorDanaV1{object-fit:contain!important;width:clamp(88px,18vw,116px)!important;height:24vh!important;max-height:24vh!important;min-height:0!important;}
-@media(max-width:480px){#academyProfessorDanaV1{width:82px!important;height:24vh!important;max-height:24vh!important}}
+#academyProfessorDanaV1{object-fit:contain!important;width:clamp(80px,16vw,104px)!important;height:22vh!important;max-height:22vh!important;min-height:0!important;}
+@media(max-width:480px){#academyProfessorDanaV1{width:74px!important;height:22vh!important;max-height:22vh!important}}
 #academyAssistantCharacterChangeV1{position:fixed;left:clamp(100px,calc(18vw + 8px),142px);bottom:18px;z-index:9999;border:1px solid #d8c18b;border-radius:999px;padding:7px 11px;background:linear-gradient(135deg,#fff9e9,#f7e2a8);color:#684b10;font:900 11px system-ui,sans-serif;box-shadow:0 4px 14px #17255425;cursor:pointer}
 @media(max-width:480px){#academyAssistantCharacterChangeV1{left:91px;bottom:15px;padding:6px 9px;font-size:10px}}
 #academyAssistantCharacterGalleryV1{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(9,16,38,.78);backdrop-filter:blur(7px)}
@@ -8506,8 +8507,8 @@ window.academyRequestReportExit = function(){
   refreshCards();
  }
  function refreshCards(){const modal=document.getElementById('academyAssistantCharacterGalleryV1');if(!modal)return;modal.querySelectorAll('[data-character]').forEach(b=>{const id=b.dataset.character;b.classList.toggle('selected',id===selected);const c=find(id);const ownedLabel=b.querySelector('.aac-owned');if(ownedLabel)ownedLabel.remove();if(owned.has(id)){const tag=document.createElement('small');tag.className='aac-owned';tag.style.cssText='font-size:10px;color:#9fe6bf;font-weight:900';tag.textContent=id===selected?'انتخاب‌شده':'خریداری‌شده';b.appendChild(tag)}})}
- function open(){if(!isStudent())return;ensureUi();document.getElementById('academyAssistantCharacterGalleryV1').classList.add('open')}
- function close(){document.getElementById('academyAssistantCharacterGalleryV1')?.classList.remove('open')}
+ function open(){if(!isStudent())return;document.body.classList.add('academy-companion-temporarily-hidden');ensureUi();document.getElementById('academyAssistantCharacterGalleryV1').classList.add('open')}
+ function close(){document.getElementById('academyAssistantCharacterGalleryV1')?.classList.remove('open');document.body.classList.remove('academy-companion-temporarily-hidden');window.academyProfessorDanaForceSyncV8?.()}
  async function loadRemote(){
   if(!isStudent()||!db)return;assistantReady=false;document.body.classList.remove('academy-assistant-ready');sync();
   try{const {data,error}=await db.from(PREFS).select('assistant_character_id').eq('student_id',getStudentKey()).maybeSingle();if(error)throw error;const {data:purchases,error:purchaseError}=await db.from('student_assistant_character_purchases').select('character_id').eq('student_id',getStudentKey());if(purchaseError)throw purchaseError;owned=new Set(['ustad_sarabandi',...(purchases||[]).map(x=>x.character_id).filter(id=>characters.some(c=>c.id===id))]);
