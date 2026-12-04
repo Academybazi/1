@@ -1170,13 +1170,13 @@ function renderAnswerControl(q,index){
  if((type==='short_answer'||type==='matching'||type==='matching_pairs')&&opts&&typeof opts==='object'&&!Array.isArray(opts)&&['matching','ordering','categorize'].includes(opts.ui)){
   window._academyRainbowConfigs=window._academyRainbowConfigs||{};window._academyRainbowDrafts=window._academyRainbowDrafts||{};
   window._academyRainbowConfigs[q.id]=opts;
-  let draft={};try{const parsed=typeof value==='string'?JSON.parse(value):null;if(opts.ui==='ordering'&&Array.isArray(parsed))draft=parsed;else if(Array.isArray(parsed)){parsed.forEach((pair,i)=>{if(Array.isArray(pair))draft[i]=pair[1]||'';});}}catch(_){draft={};}
+  let draft={};try{let parsed=Array.isArray(value)?value:(typeof value==='string'?JSON.parse(value):null);if(opts.ui==='ordering'&&Array.isArray(parsed))draft=parsed;else if(Array.isArray(parsed)){parsed.forEach((pair,i)=>{if(Array.isArray(pair))draft[i]=pair[1]||'';});}}catch(_){draft={};}
   window._academyRainbowDrafts[q.id]=draft;
   const qid=String(q.id);
   if(opts.ui==='matching'){
    const pairs=opts.pairs||[],rightItems=[...new Set(pairs.flatMap(p=>p.choices||[]).map(x=>String(x)))];rightItems.sort(()=>Math.random()-.5);
    const boardId='academy-match-'+encodeURIComponent(qid);
-   const matchSettings=opts.settings||{};const hintHtml=matchSettings.hint_enabled&&matchSettings.hint_text?'<details class="academy-match-hint"><summary>نمایش راهنما</summary><p>'+escapeHtml(matchSettings.hint_text)+'</p></details>':'';
+   const matchSettings=opts.settings||{};const hintHtml=matchSettings.hint_enabled?'<div class="academy-match-hint"><button type="button" class="academy-match-hint-button" onclick="window.academyMatchingRequestHint(\''+qid+'\')">💡 دریافت راهنما · '+escapeHtml(matchSettings.hint_cost??10)+' امتیاز</button><p class="academy-match-hint-text" id="academy-match-hint-text-'+escapeHtml(qid)+'" hidden></p></div>':'';
    return hintHtml+'<p class="academy-rainbow-help">برای وصل‌کردن، از دایره کنار هر مورد در ستون اول خط بکش و آن را به دایره پاسخ درست در ستون دوم برسان.</p><div class="academy-match-board" id="'+boardId+'" data-qid="'+escapeHtml(qid)+'"><svg class="academy-match-lines" aria-hidden="true"></svg><div class="academy-match-column academy-match-left"><div class="academy-match-heading">ستون اول</div>'+pairs.map((p,i)=>'<button type="button" class="academy-match-point academy-match-left-point '+(draft[i]?'connected':'')+'" data-index="'+i+'" aria-label="'+escapeHtml(p.left)+'">'+escapeHtml(p.left)+'</button>').join('')+'</div><div class="academy-match-column academy-match-right"><div class="academy-match-heading">ستون دوم</div>'+rightItems.map((item,i)=>'<button type="button" class="academy-match-point academy-match-right-point '+(Object.values(draft).includes(item)?'connected':'')+'" data-value="'+escapeHtml(item)+'">'+escapeHtml(item)+'</button>').join('')+'</div></div><div class="academy-match-status" id="'+boardId+'-status">'+(Object.values(draft).filter(Boolean).length?'اتصال‌های ثبت‌شده با خط مشخص شده‌اند.':'از ستون اول به ستون دوم خط بکش.')+'</div>';
   }
   if(opts.ui==='ordering'){
@@ -1194,12 +1194,33 @@ window.academyRainbowUpdate=function(qid,kind,index,value){
  const cfg=window._academyRainbowConfigs?.[qid];if(!cfg)return;
  const draft=window._academyRainbowDrafts[qid]||(window._academyRainbowDrafts[qid]={});draft[index]=value;
  let canonical='';
- if(kind==='matching')canonical=JSON.stringify((cfg.pairs||[]).map((p,i)=>[p.left,draft[i]||'']));
+ if(kind==='matching')canonical=(cfg.pairs||[]).map((p,i)=>[String(p.left??''),String(draft[i]||'')]);
  else if(kind==='ordering')canonical=JSON.stringify((cfg.items||[]).map((_,i)=>draft[i]||''));
  else canonical=JSON.stringify((cfg.items||[]).map((item,i)=>[item,draft[i]||'']));
  setAnswer(qid,canonical);
 };
 window._academyMatchSelected=window._academyMatchSelected||{};
+window._academyMatchingPenaltyState=window._academyMatchingPenaltyState||{};
+window.__academyMatchingPenaltyQueue=window.__academyMatchingPenaltyQueue||Promise.resolve();
+window.academyMatchingRecordPenalty=function(qid,type){
+ const attemptId=activeAttempt?.attempt_id;if(!attemptId||activeAttempt?.staffPractice)return Promise.resolve(null);
+ const state=window._academyMatchingPenaltyState[String(qid)]||(window._academyMatchingPenaltyState[String(qid)]={wrong_attempts:0,hint_count:0});
+ const previous=(window.__academyMatchingPenaltyQueue||Promise.resolve()).catch(()=>{});
+ const request=previous.then(async()=>{const {data,error}=await db.rpc('record_word_puzzle_penalty',{p_attempt_id:attemptId,p_question_id:qid,p_penalty_type:type});if(error)throw error;const result=data||{};state.wrong_attempts=Number(result.wrong_attempts)||state.wrong_attempts;state.hint_count=Number(result.hint_count)||state.hint_count;return result;});
+ window.__academyMatchingPenaltyQueue=request.catch(e=>{toast('ثبت جریمه وصل‌کردنی ناموفق بود: '+(e.message||''));throw e;});
+ return window.__academyMatchingPenaltyQueue;
+};
+window.academyMatchingRequestHint=function(qid){
+ const cfg=window._academyRainbowConfigs?.[String(qid)],settings=cfg?.settings||{};
+ if(!settings.hint_enabled||!String(settings.hint_text||'').trim())return false;
+ const cost=Math.max(0,Number(settings.hint_cost??10)||0);
+ return window.academyProfessorDanaRequestHint?.(cost,async()=>{
+  await window.academyMatchingRecordPenalty(qid,'hint');
+  const hint=document.getElementById('academy-match-hint-text-'+qid);
+  if(hint){hint.textContent=String(settings.hint_text);hint.hidden=false;}
+  const button=hint?.parentElement?.querySelector('button');if(button)button.disabled=true;
+ })||false;
+};
 window.academyMatchChoose=function(boardId,side,indexOrValue){
  const board=document.getElementById(boardId);if(!board)return;
  const qid=board.dataset.qid,selected=window._academyMatchSelected[qid]||{left:null};let justConnectedIndex=null;
@@ -1214,6 +1235,7 @@ window.academyMatchChoose=function(boardId,side,indexOrValue){
   const cfg=window._academyRainbowConfigs?.[qid],pair=cfg?.pairs?.[left];
   const correctValues=(Array.isArray(pair?.choices)?pair.choices:[pair?.right??pair?.answer??pair?.correct]).filter(v=>v!==undefined&&v!==null).map(String);
   const correct=correctValues.includes(right);
+  if(!correct&&cfg?.settings?.penalty_enabled)window.academyMatchingRecordPenalty?.(qid,'wrong');
   window._academyRainbowCorrectness=window._academyRainbowCorrectness||{};
   (window._academyRainbowCorrectness[qid]||(window._academyRainbowCorrectness[qid]={}))[left]=correct;
   // فقط پس از انتخاب همهٔ ستون‌ها پاسخ کامل به سرور ارسال می‌شود.
@@ -1256,7 +1278,7 @@ window.addEventListener('resize',()=>document.querySelectorAll('.academy-match-b
 if(!window._academyMatchObserver){window._academyMatchObserver=new MutationObserver(records=>{let addedMatchBoard=false;for(const record of records){for(const node of record.addedNodes){if(node.nodeType!==1)continue;if(node.matches?.('.academy-match-board')||node.querySelector?.('.academy-match-board')){addedMatchBoard=true;break;}}if(addedMatchBoard)break;}if(addedMatchBoard)window.academyMatchInit(document.getElementById('examBody')||document);});window._academyMatchObserver.observe(document.getElementById('examPanel')||document.body,{childList:true,subtree:true});}
 function setAnswer(id,value){const q=activeQuestions.find(item=>String(item.id)===String(id));const single=!!q&&['single_choice','true_false','yes_no'].includes(q.question_type);if(single&&!activeAttempt?.staffPractice&&Object.prototype.hasOwnProperty.call(activeAnswers,id))return;activeAnswers[id]=value;if(single&&!activeAttempt?.staffPractice){const feedback=document.getElementById('feedback_'+id);const card=feedback?.closest('.exam-question');card?.querySelectorAll('input[type=radio]').forEach(input=>input.disabled=true);card?.classList.add('answer-locked')}saveOneAnswer(id,value)}function toggleMultiAnswer(id,value,checked){let a=Array.isArray(activeAnswers[id])?[...activeAnswers[id]]:[];if(checked&&!a.some(x=>JSON.stringify(x)===JSON.stringify(value)))a.push(value);if(!checked)a=a.filter(x=>JSON.stringify(x)!==JSON.stringify(value));activeAnswers[id]=a;saveOneAnswer(id,a)}
 let answerSaveQueue=Promise.resolve();function saveOneAnswer(questionId,answer){if(!activeAttempt||activeAttempt.preview)return;const feedback=document.getElementById('feedback_'+questionId);if(feedback){feedback.textContent='در حال بررسی پاسخ...';feedback.className='question-feedback pending'}const attemptId=activeAttempt.attempt_id;answerSaveQueue=answerSaveQueue.then(async()=>{const {data,error}=await db.rpc('save_exam_answer_with_feedback',{p_attempt_id:attemptId,p_question_id:questionId,p_answer:answer});if(error)throw error;const result=Array.isArray(data)?data[0]:data;if(String(activeAttempt?.attempt_id||'')!==String(attemptId)||JSON.stringify(activeAnswers[questionId])!==JSON.stringify(answer))return;if(feedback){const correctText=result?.is_correct===false&&result?.correct_answer?` پاسخ صحیح: ${result.correct_answer}`:'';feedback.textContent=(result?.feedback||'پاسخ ثبت شد.')+correctText;feedback.className='question-feedback '+(result?.is_correct===true?'correct':result?.is_correct===false?'incorrect':'neutral');}}).catch(e=>{if(feedback){feedback.textContent='ذخیره یا بررسی پاسخ انجام نشد. اتصال را بررسی کنید.';feedback.className='question-feedback incorrect'}toast('ذخیره پاسخ انجام نشد: '+(e.message||'خطای نامشخص'))});}
-async function beginExam(exam){if(!student){toast('ابتدا وارد حساب دانش‌آموز شوید.');return}try{const {data,error}=await db.rpc('start_exam_attempt',{p_exam_id:exam.id});if(error)throw error;window.academyAssertAttemptStarted?.(data);activeExam=exam;activeAttempt=data;activeQuestions=data.questions||[];activeAnswers={};showExamPanel(exam.title,`آزمون ${exam.subject} · درس ${fa(exam.lesson_number)} · تلاش شماره ${fa(data.attempt_number)}`);renderExamQuestions();if(activeQuestions.some(q=>q?.question_type==='matching_pairs')){requestAnimationFrame(()=>window.scrollBy({top:85,left:0,behavior:'smooth'}));}examDeadline=null;startExamClock();}catch(e){if(e?.code==='RETAKE_NOT_AUTHORIZED'){try{await window.academyShowFinishedAttemptResult(exam,e);return;}catch(resultError){toast('آزمون قبلی نهایی شد، اما دریافت کارنامه ناموفق بود: '+(resultError.message||''));return;}}const message=String(e?.message||'');if(/retake not authorized/i.test(message))window.academyShowTopAttemptNotice?.('ورود به آزمون انجام نشد.');toast(/retake not authorized/i.test(message)?'ورود به آزمون انجام نشد.':(message||'شروع آزمون امکان‌پذیر نیست.'))}}
+async function beginExam(exam){if(!student){toast('ابتدا وارد حساب دانش‌آموز شوید.');return}try{const {data,error}=await db.rpc('start_exam_attempt',{p_exam_id:exam.id});if(error)throw error;window.academyAssertAttemptStarted?.(data);activeExam=exam;activeAttempt=data;activeQuestions=data.questions||[];activeAnswers={};window._academyMatchingPenaltyState={};window._academyRainbowCorrectness={};window._academyRainbowDrafts={};window._academyRainbowConfigs={};window.__academyMatchingPenaltyQueue=Promise.resolve();showExamPanel(exam.title,`آزمون ${exam.subject} · درس ${fa(exam.lesson_number)} · تلاش شماره ${fa(data.attempt_number)}`);renderExamQuestions();if(activeQuestions.some(q=>q?.question_type==='matching_pairs')){requestAnimationFrame(()=>window.scrollBy({top:85,left:0,behavior:'smooth'}));}examDeadline=null;startExamClock();}catch(e){if(e?.code==='RETAKE_NOT_AUTHORIZED'){try{await window.academyShowFinishedAttemptResult(exam,e);return;}catch(resultError){toast('آزمون قبلی نهایی شد، اما دریافت کارنامه ناموفق بود: '+(resultError.message||''));return;}}const message=String(e?.message||'');if(/retake not authorized/i.test(message))window.academyShowTopAttemptNotice?.('ورود به آزمون انجام نشد.');toast(/retake not authorized/i.test(message)?'ورود به آزمون انجام نشد.':(message||'شروع آزمون امکان‌پذیر نیست.'))}}
 async function beginAdminExamPreview(exam){
  if(!teacher||!teacherCanAccessExam(exam)){toast('به این آزمون دسترسی ندارید.');return;}
  try{
@@ -1268,20 +1290,21 @@ async function beginAdminExamPreview(exam){
   if(!data.length)throw Error('برای این آزمون سؤالی ثبت نشده است.');
   activeExam=exam;
   activeAttempt={staffPractice:true,started_at:new Date().toISOString(),duration_seconds:Math.max(0,Number(exam.duration_seconds)||0)};
-  activeQuestions=data;activeAnswers={};answerSaveQueue=Promise.resolve();
+  activeQuestions=data;activeAnswers={};window._academyMatchingPenaltyState={};window._academyRainbowCorrectness={};window._academyRainbowDrafts={};window._academyRainbowConfigs={};window.__academyMatchingPenaltyQueue=Promise.resolve();answerSaveQueue=Promise.resolve();
   showExamPanel(exam.title,'حالت تمرین مدیر/معلم · بدون محدودیت دفعات · بدون ثبت در کارنامه دانش‌آموزان');
   renderExamQuestions();examDeadline=null;startExamClock();
  }catch(e){toast('ورود به آزمون انجام نشد: '+(e.message||'خطای نامشخص'));}
 }
 function academyStaffNormalizeAnswer(v){if(Array.isArray(v)){if(v.every(x=>Array.isArray(x)&&x.length>=2))return JSON.stringify(v.map(x=>[String(x[0]).trim(),String(x[1]).trim()]).sort((a,b)=>a[0].localeCompare(b[0],'fa')));return JSON.stringify(v.map(x=>String(x).trim()).sort());}if(v&&typeof v==='object')return JSON.stringify(v);return String(v??'').trim().replace(/\s+/g,' ');}
 function academyStaffIsCorrect(q,answer){let key=q.answer_key;if(key&&typeof key==='object'&&!Array.isArray(key)){key=key.value??key.answer??key.correct??key;}return academyStaffNormalizeAnswer(answer)===academyStaffNormalizeAnswer(key);}
+function academyIsOrdinaryMatchingQuestion(q){if(q?.question_type==='matching')return true;let o=q?.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){return false}}return !!(q?.question_type==='short_answer'&&o&&typeof o==='object'&&!Array.isArray(o)&&o.ui==='matching');}
 function academyStaffPracticeResult(auto){
  const body=document.getElementById('examBody');let score=0,max=0;body.innerHTML='';
- activeQuestions.forEach((q,i)=>{const pts=Number(q.points)||0;max+=pts;const ok=academyStaffIsCorrect(q,activeAnswers[q.id]);if(ok)score+=pts;const card=document.createElement('article');card.className='exam-question';const answer=q.answer_key&&typeof q.answer_key==='object'?(q.answer_key.value??q.answer_key.answer??q.answer_key.correct??q.answer_key):q.answer_key;card.innerHTML=`<h3>سؤال ${fa(i+1)} · ${escapeHtml(safeText(q.prompt))}</h3><p>پاسخ شما: ${escapeHtml(safeText(activeAnswers[q.id]??'بدون پاسخ'))}</p><p><b>${ok?'پاسخ درست':'پاسخ نادرست'}</b> · ${ok?'آفرین!':'پاسخ صحیح: '+escapeHtml(safeText(answer??'در کلید پاسخ ثبت نشده است.'))}</p><p class="muted">امتیاز این سؤال: ${fa(ok?pts:0)} از ${fa(pts)}</p>`;body.appendChild(card)});
+ activeQuestions.forEach((q,i)=>{const pts=Number(q.points)||0;max+=pts;const ok=academyStaffIsCorrect(q,activeAnswers[q.id]);if(ok)score+=pts;const card=document.createElement('article');card.className='exam-question';const title=`<h3>سؤال ${fa(i+1)} · ${escapeHtml(safeText(q.prompt))}</h3>`;if(academyIsOrdinaryMatchingQuestion(q)){card.innerHTML=title;}else{const answer=q.answer_key&&typeof q.answer_key==='object'?(q.answer_key.value??q.answer_key.answer??q.answer_key.correct??q.answer_key):q.answer_key;card.innerHTML=title+`<p>پاسخ شما: ${escapeHtml(safeText(activeAnswers[q.id]??'بدون پاسخ'))}</p><p><b>${ok?'پاسخ درست':'پاسخ نادرست'}</b> · ${ok?'آفرین!':'پاسخ صحیح: '+escapeHtml(safeText(answer??'در کلید پاسخ ثبت نشده است.'))}</p><p class="muted">امتیاز این سؤال: ${fa(ok?pts:0)} از ${fa(pts)}</p>`;}body.appendChild(card)});
  document.getElementById('examHeading').textContent='نتیجه تمرین مدیر/معلم';document.getElementById('examMeta').textContent=`امتیاز تمرین: ${fa(score)} از ${fa(max)} · مدت: ${fa(Math.max(0,Math.floor((Date.now()-new Date(activeAttempt.started_at).getTime())/1000)))} ثانیه`+(auto?' · زمان به پایان رسید.':'')+' · این نتیجه در رتبه‌بندی دانش‌آموزان ثبت نشده است.';
  document.getElementById('examActions').replaceChildren();activeAttempt=null;
 }
-function renderExamQuestions(){const body=document.getElementById('examBody');const panel=document.getElementById('examPanel');panel?.classList.toggle('academy-pairs-integrated',activeQuestions.some(q=>{if(q?.question_type!=='matching_pairs')return false;let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){o=null}}return !!o&&o.ui==='matching_pairs'}));body.innerHTML='';activeQuestions.forEach((q,i)=>{const card=document.createElement('article');card.className='exam-question';const title=document.createElement('h3');title.textContent=`سؤال ${fa(i+1)} · ${safeText(q.prompt)}`;card.appendChild(title);if(q.media&&q.media.image_data_uri){const img=document.createElement('img');img.className='academy-rainbow-image';img.src=q.media.image_data_uri;img.alt=q.media.image_alt||'تصویر آموزشی سؤال';img.loading='eager';card.appendChild(img);if(q.media.caption){const cap=document.createElement('p');cap.className='muted';cap.style.textAlign='center';cap.textContent=q.media.caption;card.appendChild(cap);}}else if(q.media&&Object.keys(q.media).length){const m=document.createElement('p');m.className='muted';m.textContent='رسانه یا تصویر همراه سؤال در داده آزمون موجود است.';card.appendChild(m)}const ctl=document.createElement('div');ctl.innerHTML=renderAnswerControl(q,i);card.appendChild(ctl);const feedback=document.createElement('div');feedback.className='question-feedback';feedback.id='feedback_'+q.id;feedback.setAttribute('aria-live','polite');card.appendChild(feedback);body.appendChild(card)});document.getElementById('examActions').innerHTML=(activeAttempt?.staffPractice?'<button class="soft" type="button" onclick="leaveExam()">بازگشت به صفحه قبل</button> ':'')+(activeAttempt?.staffPractice?'<button class="btn pink" onclick="finishExam(false)">پایان آزمون</button>':'<button class="btn pink" onclick="finishExam(false)">پایان و ثبت پاسخ‌ها</button>')}
+function renderExamQuestions(){const body=document.getElementById('examBody');const panel=document.getElementById('examPanel');panel?.classList.toggle('academy-pairs-integrated',activeQuestions.some(q=>{if(q?.question_type!=='matching_pairs')return false;let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){o=null}}return !!o&&o.ui==='matching_pairs'}));body.innerHTML='';activeQuestions.forEach((q,i)=>{const card=document.createElement('article');card.className='exam-question';const title=document.createElement('h3');title.textContent=`سؤال ${fa(i+1)} · ${safeText(q.prompt)}`;card.appendChild(title);if(q.media&&q.media.image_data_uri){const img=document.createElement('img');img.className='academy-rainbow-image';img.src=q.media.image_data_uri;img.alt=q.media.image_alt||'تصویر آموزشی سؤال';img.loading='eager';card.appendChild(img);if(q.media.caption){const cap=document.createElement('p');cap.className='muted';cap.style.textAlign='center';cap.textContent=q.media.caption;card.appendChild(cap);}}else if(q.media&&Object.keys(q.media).length){const m=document.createElement('p');m.className='muted';m.textContent='رسانه یا تصویر همراه سؤال در داده آزمون موجود است.';card.appendChild(m)}const ctl=document.createElement('div');ctl.innerHTML=renderAnswerControl(q,i);card.appendChild(ctl);const feedback=document.createElement('div');feedback.className='question-feedback';feedback.id='feedback_'+q.id;feedback.setAttribute('aria-live','polite');feedback.hidden=academyIsOrdinaryMatchingQuestion(q);card.appendChild(feedback);body.appendChild(card)});document.getElementById('examActions').innerHTML=(activeAttempt?.staffPractice?'<button class="soft" type="button" onclick="leaveExam()">بازگشت به صفحه قبل</button> ':'')+(activeAttempt?.staffPractice?'<button class="btn pink" onclick="finishExam(false)">پایان آزمون</button>':'<button class="btn pink" onclick="finishExam(false)">پایان و ثبت پاسخ‌ها</button>')}
 /* تایمر مرکزی آکادمی: همهٔ مسیرهای آزمون از startExamClock استفاده می‌کنند. */
 function startExamClock(){
  // فقط موتور زمان‌بندی و پایان خودکار آزمون فعال می‌ماند؛ نمایشگر بالایی حذف شده است.
@@ -1345,7 +1368,7 @@ window.academyStopExamClock=function(label='آزمون پایان یافت'){
  // نمایشگر بالایی حذف شده؛ موتور زمان‌سنج فقط نمایشگر داخلی جورچین را به‌روزرسانی می‌کند.
 };
 
-async function finishExam(auto){if(!activeAttempt)return;try{if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null}if(examTimer){clearInterval(examTimer);examTimer=null}examDeadline=null;if(activeAttempt.staffPractice){academyStaffPracticeResult(auto);return;}const wait=document.getElementById('examMeta');if(wait)wait.textContent='لطفا صبر کنید در حال آماده سازی کارنامه';const action=document.querySelector('#examActions button');if(action)action.disabled=true;await answerSaveQueue;await (window.__academyMatchingPairsPenaltyQueue||Promise.resolve());const {data,error}=await db.rpc('finish_exam_attempt',{p_attempt_id:activeAttempt.attempt_id});if(error)throw error;const result=await db.rpc('get_student_exam_result',{p_attempt_id:activeAttempt.attempt_id});if(result.error)throw result.error;renderStudentResult(result.data,auto)}catch(e){toast('ثبت پایان آزمون انجام نشد: '+e.message);const action=document.querySelector('#examActions button');if(action)action.disabled=false}}
+async function finishExam(auto){if(!activeAttempt)return;try{if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null}if(examTimer){clearInterval(examTimer);examTimer=null}examDeadline=null;if(activeAttempt.staffPractice){academyStaffPracticeResult(auto);return;}const wait=document.getElementById('examMeta');if(wait)wait.textContent='لطفا صبر کنید در حال آماده سازی کارنامه';const action=document.querySelector('#examActions button');if(action)action.disabled=true;await answerSaveQueue;await (window.__academyMatchingPenaltyQueue||Promise.resolve());await (window.__academyMatchingPairsPenaltyQueue||Promise.resolve());const {data,error}=await db.rpc('finish_exam_attempt',{p_attempt_id:activeAttempt.attempt_id});if(error)throw error;const result=await db.rpc('get_student_exam_result',{p_attempt_id:activeAttempt.attempt_id});if(result.error)throw result.error;renderStudentResult(result.data,auto)}catch(e){toast('ثبت پایان آزمون انجام نشد: '+e.message);const action=document.querySelector('#examActions button');if(action)action.disabled=false}}
 function renderStudentResult(r,auto){
  if(window.__academyMatchingClockInterval){clearInterval(window.__academyMatchingClockInterval);window.__academyMatchingClockInterval=null;}
  // امتیاز وصل‌کردنی‌ها از روی تک‌تک اتصال‌ها محاسبه می‌شود؛ نتیجهٔ کلی RPC به‌تنهایی
@@ -1368,31 +1391,57 @@ function renderStudentResult(r,auto){
   if(!connected)continue;
   const right=pairs.reduce((n,_,i)=>n+(correctness[i]===true?1:0),0);
   const wrong=connected-right;
-  const penalty=settings.penalty_enabled?Math.max(0,Number(settings.penalty_per_wrong)||0):0;
-  const earned=Math.max(0,(pairs.length?points*right/pairs.length:0)-penalty*wrong);
+  const earned=(pairs.length?points*right/pairs.length:0);
   const rowIndex=resultAnswers.findIndex(a=>String(a.question_id??a.id??'')===String(q.id));
   const row=rowIndex>=0?resultAnswers[rowIndex]:null;
   if(row){
    // خنثی‌کردن بارم کامل احتمالی RPC و جایگزینی آن با امتیاز جزئیِ واقعی
    const serverContribution=Number(row.awarded_points??row.points_awarded??(row.is_correct===true?points:0))||0;
-   totalScore-=serverContribution;
    row.is_correct=connected===pairs.length&&right===pairs.length;
    row.awarded_points=earned;
   }
-  totalScore+=earned;
  }
  if(!serverMaxExists)totalMax=(Array.isArray(activeQuestions)?activeQuestions:[]).reduce((sum,q)=>sum+Math.max(0,Number(q?.points)||0),0);
- const hasMatchingPairs=(Array.isArray(activeQuestions)?activeQuestions:[]).some(q=>String(q?.question_type||'').toLowerCase()==='matching_pairs');
- resultData.answers=resultAnswers;resultData.score=hasMatchingPairs?Math.round(totalScore*100)/100:Math.max(0,Math.round(totalScore*100)/100);resultData.max_score=totalMax;
+ const hasPenaltyMatching=(Array.isArray(activeQuestions)?activeQuestions:[]).some(q=>['matching','matching_pairs'].includes(String(q?.question_type||'').toLowerCase()));
+ resultData.answers=resultAnswers;resultData.score=hasPenaltyMatching?Math.round(totalScore*100)/100:Math.max(0,Math.round(totalScore*100)/100);resultData.max_score=totalMax;
  r=resultData;
  const answers=Array.isArray(r.answers)?r.answers:[];
  const score=Number(r.score)||0,maxScore=Number(r.max_score)||0;
- const correct=answers.filter(a=>a.is_correct===true).length;
- const wrong=answers.filter(a=>a.is_correct===false).length;
- const total=activeQuestions.length||Number(r.question_count)||answers.length;
- const unanswered=Math.max(0,total-answers.length);
- // فقط در کارنامهٔ بازی جفت‌کلمات، ردیف‌های «پاسخ نادرست» و «بی‌پاسخ» نمایش داده نمی‌شوند.
+ // در آزمون «وصل‌کردنی»، هر ردیف اتصال یک سؤال مستقل در آمار کارنامه است.
+ // سؤال‌های دیگر همچنان به‌صورت یک سؤال معمولی شمرده می‌شوند.
+ let correct=0,wrong=0,unanswered=0,total=0;
+ const ordinaryMatchingIds=new Set();
+ const ordinaryMatchingQuestions=(Array.isArray(activeQuestions)?activeQuestions:[]).filter(q=>{
+  if(String(q?.question_type||'').toLowerCase()!=='matching')return false;
+  let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){}}
+  if(!o||typeof o!=='object'||!Array.isArray(o.pairs)||o.ui!=='matching')return false;
+  ordinaryMatchingIds.add(String(q.id));return true;
+ });
+ const normalQuestions=(Array.isArray(activeQuestions)?activeQuestions:[]).filter(q=>!ordinaryMatchingIds.has(String(q.id)));
+ const normalAnswers=answers.filter(a=>!ordinaryMatchingIds.has(String(a.question_id??a.id??'')));
+ correct+=normalAnswers.filter(a=>a.is_correct===true).length;
+ wrong+=normalAnswers.filter(a=>a.is_correct===false).length;
+ total+=Array.isArray(activeQuestions)?normalQuestions.length:Math.max(0,Number(r.question_count)||0);
+ unanswered+=Math.max(0,(Array.isArray(activeQuestions)?normalQuestions.length:Math.max(0,Number(r.question_count)||0))-normalAnswers.length);
+ for(const q of ordinaryMatchingQuestions){
+  let opts=q.options;if(typeof opts==='string'){try{opts=JSON.parse(opts)}catch(_){opts={}}}
+  const pairs=Array.isArray(opts?.pairs)?opts.pairs:[];
+  const draft=window._academyRainbowDrafts?.[q.id]||{};
+  const correctness=window._academyRainbowCorrectness?.[q.id]||{};
+  let connected=0,right=0,wrongRows=0;
+  pairs.forEach((pair,i)=>{
+   const has=Object.prototype.hasOwnProperty.call(draft,i)&&String(draft[i]??'').trim()!=='';
+   if(!has)return;
+   connected++;
+   if(correctness[i]===true)right++;
+   else if(correctness[i]===false)wrongRows++;
+  });
+  correct+=right;wrong+=wrongRows;unanswered+=Math.max(0,pairs.length-connected);total+=pairs.length;
+ }
+ // در کارنامهٔ بازی جفت‌کلمات، فقط شمارندهٔ پاسخ درست نمایش داده می‌شود.
  const isMatchingPairsResult=activeQuestions.some(q=>q.question_type==='matching_pairs')||answers.some(a=>a.question_type==='matching_pairs');
+ const matchingPenaltyValues=[...new Set(ordinaryMatchingQuestions.filter(q=>{let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){}}return o?.settings?.penalty_enabled;}).map(q=>{let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){}}return Math.max(0,Number(o?.settings?.penalty_per_wrong)||0)}))];
+ const matchingPenaltyNote=matchingPenaltyValues.length?`هر ردیف اشتباه: ${matchingPenaltyValues.map(v=>fa(v)).join(' / ')} امتیاز کسر می‌شود.`:'';
  const resultStats=isMatchingPairsResult
   ? `<div style="flex:1 1 110px;max-width:170px;padding:13px 8px;border-radius:18px;background:#e7f8ec;color:#176b3a"><div style="font-size:13px;font-weight:800">پاسخ درست</div><b style="font-size:25px">${fa(correct)}</b></div>`
   : `<div style="flex:1 1 110px;max-width:170px;padding:13px 8px;border-radius:18px;background:#e7f8ec;color:#176b3a"><div style="font-size:13px;font-weight:800">پاسخ درست</div><b style="font-size:25px">${fa(correct)}</b></div>
@@ -1416,6 +1465,7 @@ function renderStudentResult(r,auto){
   <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:4px 0 20px">
    ${resultStats}
   </div>
+  ${matchingPenaltyNote?`<p style="font-size:14px;font-weight:900;color:#a33d36;line-height:1.9;margin:0 auto 12px">${escapeHtml(matchingPenaltyNote)}</p>`:''}
   <p style="font-size:clamp(15px,2.5vw,18px);font-weight:900;color:#51489b;line-height:2;margin:12px auto 0;max-width:560px">${escapeHtml(encouragement)}</p>
   <div style="font-size:25px;margin-top:12px" aria-hidden="true">🎈 🌟 🎉</div>`;
  body.appendChild(summary);
@@ -5363,10 +5413,11 @@ const gifts=["دسته گلی از آسمان", "تنها او", "بانویی �
  // صفحه اصلی پس از دریافت پیام، وضعیت و نمره را مستقیماً از Supabase دوباره می‌خواند.
  window.addEventListener('message',function(event){
   if(event.origin!==location.origin || event.source===window || !event.data || event.data.type!=='ACADEMY_V131_RESULT_SAVED')return;
-  if(!student || teacher || typeof window.academyRefreshLessonAttemptCardsV13!=='function')return;
+  if(!student || teacher)return;
   [0,650,1500].forEach(delay=>window.setTimeout(()=>{
    if(!student || teacher)return;
-   Promise.resolve(window.academyRefreshLessonAttemptCardsV13()).catch(error=>console.warn('به‌روزرسانی کارت درس پس از کارنامه انجام نشد:',error));
+   if(typeof window.academyRefreshLessonAttemptCardsV13==='function')Promise.resolve(window.academyRefreshLessonAttemptCardsV13()).catch(error=>console.warn('به‌روزرسانی کارت درس پس از کارنامه انجام نشد:',error));
+   if(typeof window.academyRefreshStudentTotalScoreV28==='function')Promise.resolve(window.academyRefreshStudentTotalScoreV28()).catch(error=>console.warn('به‌روزرسانی امتیاز کل پس از کارنامه انجام نشد:',error));
   },delay));
  });
 })();
@@ -7030,15 +7081,22 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
   // در وصل‌کردنی معمولی، شخصیت همراه یک اتصال درست را در همان برد فعال انجام می‌دهد.
   const matchingQuestion=Array.isArray(activeQuestions)?activeQuestions.find(q=>['matching','matching_pairs','short_answer'].includes(String(q.question_type||''))&&window._academyRainbowConfigs?.[q.id]?.ui==='matching'):null;
   if(matchingQuestion){
-   const qid=String(matchingQuestion.id),cfg=window._academyRainbowConfigs[qid],draft=window._academyRainbowDrafts?.[qid]||{};
-   const index=(cfg.pairs||[]).findIndex((_,i)=>!Object.prototype.hasOwnProperty.call(draft,i)||!String(draft[i]??'').trim());
-   if(index<0){say('همهٔ اتصال‌ها انجام شده‌اند؛ پاسخ‌ها را بررسی کن.');return;}
-   const answer=(cfg.pairs[index]?.choices||[])[0];
-   if(answer===undefined){say('برای این مورد پاسخ راهنما ثبت نشده است.');return;}
-   const boardId='academy-match-'+encodeURIComponent(qid);
-   window.academyMatchChoose?.(boardId,'left',index);
-   window.academyMatchChoose?.(boardId,'right',String(answer));
-   say('یک اتصال درست را با هم انجام دادیم؛ ادامه بده!',4200);
+   const qid=String(matchingQuestion.id),cfg=window._academyRainbowConfigs[qid],settings=cfg?.settings||{};
+   if(!settings.hint_enabled){say('راهنمای این سؤال توسط آموزگار فعال نشده است.');return;}
+   const cost=Math.max(0,Number(settings.hint_cost??10)||0);
+   const opened=window.academyProfessorDanaRequestHint?.(cost,async()=>{
+    await window.academyMatchingRecordPenalty(qid,'hint');
+    const draft=window._academyRainbowDrafts?.[qid]||{};
+    const index=(cfg.pairs||[]).findIndex((_,i)=>!Object.prototype.hasOwnProperty.call(draft,i)||!String(draft[i]??'').trim());
+    if(index<0){say('همهٔ اتصال‌ها انجام شده‌اند؛ پاسخ‌ها را بررسی کن.');return;}
+    const answer=(cfg.pairs[index]?.choices||[])[0];
+    if(answer===undefined)throw Error('برای این مورد پاسخ راهنما ثبت نشده است.');
+    const boardId='academy-match-'+encodeURIComponent(qid);
+    window.academyMatchChoose?.(boardId,'left',index);
+    window.academyMatchChoose?.(boardId,'right',String(answer));
+    say('یک اتصال درست را با هم انجام دادیم؛ هزینه راهنما ثبت شد.',4200);
+   });
+   if(!opened)say('فعلاً راهنما آماده نیست؛ چند لحظه دیگر دوباره امتحان کن.');
    return;
   }
   // آزمون جفت‌کلمات باید پیش از مسیر iframe بررسی شود؛ ممکن है مرجع iframe
@@ -7142,7 +7200,7 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
       <label class="field">بارم سؤال<input id="v22QPoints" type="number" min="0" step="0.25" value="${Number(q.points??(builderExamV22?.score_per_question||10))}"></label>
       <label class="field">متن سؤال<textarea id="v22QPrompt" placeholder="متن سؤال را بنویسید">${esc(q.prompt||'')}</textarea></label>
     </div><section class="academy-match-builder"><div class="academy-match-builder-title"><b>جفت‌های صحیح</b><span>هر ردیف یک اتصال صحیح است</span></div><div class="academy-match-edit-head"><span>ردیف</span><span>ستون اول</span><span></span><span>ستون دوم</span><span></span></div><div id="academyMatchEditRows">${pairs.map(rowHtml).join('')}</div><button type="button" class="academy-match-add-row" onclick="academyMatchBuilderAddRow()">＋ افزودن جفت جدید</button><p class="muted">در آزمون، دانش‌آموز با کشیدن خط از هر مورد ستون اول به پاسخ درست در ستون دوم وصل می‌کند.</p>
-      <div class="academy-match-settings"><label><input type="checkbox" id="v22MatchPenaltyEnabled" ${settings.penalty_enabled?'checked':''}> کسر نمره بابت هر اتصال اشتباه</label><label class="field">مقدار کسر نمره برای هر اشتباه<input id="v22MatchPenaltyPoints" type="number" min="0" step="0.01" value="${esc(settings.penalty_per_wrong??0.25)}"></label><label><input type="checkbox" id="v22MatchHintEnabled" ${settings.hint_enabled?'checked':''}> فعال‌سازی راهنما برای دانش‌آموز</label><label class="field">متن راهنما<textarea id="v22MatchHintText" rows="2" placeholder="راهنمای این سؤال را بنویسید">${esc(settings.hint_text||'')}</textarea></label></div></section>
+      <div class="academy-match-settings"><label><input type="checkbox" id="v22MatchPenaltyEnabled" ${settings.penalty_enabled?'checked':''}> کسر نمره بابت هر اتصال اشتباه</label><label class="field">مقدار کسر نمره برای هر اشتباه<input id="v22MatchPenaltyPoints" type="number" min="0" step="0.01" value="${esc(settings.penalty_per_wrong??0.25)}"></label><label><input type="checkbox" id="v22MatchHintEnabled" ${settings.hint_enabled?'checked':''}> فعال‌سازی راهنما برای دانش‌آموز</label><label class="field">هزینه استفاده از راهنما (امتیاز)<input id="v22MatchHintCost" type="number" min="0" step="0.01" value="${esc(settings.hint_cost??10)}"></label><label class="field">متن راهنما<textarea id="v22MatchHintText" rows="2" placeholder="راهنمای این سؤال را بنویسید">${esc(settings.hint_text||'')}</textarea></label></div></section>
       <div class="builder-actions"><button class="btn blue" onclick="saveQuestionV22('${esc(q.id||'')}')">ذخیره سؤال</button><button class="soft" onclick="previewQuestionV31()">پیش‌نمایش سؤال</button><button class="soft" onclick="document.getElementById('v22QuestionForm').innerHTML=''">لغو</button></div></div>`;
     const sel=document.getElementById('v22QType');sel?.addEventListener('change',()=>{const keep={id:q.id,position:document.getElementById('v22QPosition')?.value,points:document.getElementById('v22QPoints')?.value,prompt:document.getElementById('v22QPrompt')?.value};if(sel.value==='matching')renderMatch({...q,...keep,question_type:'matching'});else originalNew?.({...q,...keep,question_type:sel.value});});
   }
@@ -7180,7 +7238,7 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
       if(!prompt||!Number.isInteger(position)||position<1||!Number.isFinite(points)||points<0)throw Error('متن سؤال، شماره و بارم را بررسی کنید.');
       if(rows.length<2||rows.some(x=>!x[0]||!x[1]))throw Error('حداقل دو جفت کامل وارد کنید.');
       if(new Set(rows.map(x=>x[0])).size!==rows.length||new Set(rows.map(x=>x[1])).size!==rows.length)throw Error('عبارت‌های هر ستون باید یکتا باشند.');
-      const options={ui:'matching',pairs:rows.map(x=>({left:x[0],choices:[x[1]]})),settings:{penalty_enabled:!!document.getElementById('v22MatchPenaltyEnabled')?.checked,penalty_per_wrong:Math.max(0,Number(document.getElementById('v22MatchPenaltyPoints')?.value)||0),hint_enabled:!!document.getElementById('v22MatchHintEnabled')?.checked,hint_text:document.getElementById('v22MatchHintText')?.value.trim()||''}};
+      const options={ui:'matching',pairs:rows.map(x=>({left:x[0],choices:[x[1]]})),settings:{penalty_enabled:!!document.getElementById('v22MatchPenaltyEnabled')?.checked,penalty_per_wrong:Math.max(0,Number(document.getElementById('v22MatchPenaltyPoints')?.value)||0),hint_enabled:!!document.getElementById('v22MatchHintEnabled')?.checked,hint_cost:Math.max(0,Number(document.getElementById('v22MatchHintCost')?.value??10)||0),hint_text:document.getElementById('v22MatchHintText')?.value.trim()||''}};
       const payload={exam_id:builderExamV22.id,position,question_type:'matching',prompt,options,answer_key:rows,points,media:{},is_active:true};
       const result=await callFunction('academy-admin',{action:'save_question',exam_id:builderExamV22.id,question_id:id||undefined,...payload});
       if(!result?.ok)throw Error(result?.error||'ذخیره سؤال انجام نشد.');
@@ -8599,7 +8657,7 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
 </style>
 
 <style id="academy-matching-drag-hint-settings-v1">
-.academy-match-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding:12px;border:1px solid #dbe5f3;border-radius:13px;background:#fff}.academy-match-settings>label:first-child,.academy-match-settings>label:nth-child(3){display:flex;align-items:center;gap:8px;font-weight:800}.academy-match-settings input[type=checkbox]{width:18px;height:18px;accent-color:#527bd0}.academy-match-settings .field{display:flex;flex-direction:column;gap:5px}.academy-match-settings input[type=number],.academy-match-settings textarea{width:100%;border:1px solid #d5deed;border-radius:10px;padding:9px;font:inherit}.academy-match-hint{margin:10px 0;padding:10px 12px;border:1px solid #f0d48a;border-radius:12px;background:#fff9e8;color:#75520d}.academy-match-hint summary{cursor:pointer;font-weight:900}.academy-match-hint p{margin:8px 0 0;line-height:1.9}.academy-match-drag-preview{fill:none;stroke:#477ed2;stroke-width:3;stroke-linecap:round;stroke-dasharray:7 5}.academy-match-point.dragging{outline:3px solid #75a8ed;outline-offset:2px;touch-action:none}@media(max-width:600px){.academy-match-settings{grid-template-columns:1fr}}
+.academy-match-hint-button{border:1px solid #e4c76e;border-radius:10px;background:#fff4c9;color:#75520d;padding:9px 13px;font:inherit;font-weight:900;cursor:pointer}.academy-match-hint-button:disabled{opacity:.55;cursor:default}.academy-match-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding:12px;border:1px solid #dbe5f3;border-radius:13px;background:#fff}.academy-match-settings>label:first-child,.academy-match-settings>label:nth-child(3){display:flex;align-items:center;gap:8px;font-weight:800}.academy-match-settings input[type=checkbox]{width:18px;height:18px;accent-color:#527bd0}.academy-match-settings .field{display:flex;flex-direction:column;gap:5px}.academy-match-settings input[type=number],.academy-match-settings textarea{width:100%;border:1px solid #d5deed;border-radius:10px;padding:9px;font:inherit}.academy-match-hint{margin:10px 0;padding:10px 12px;border:1px solid #f0d48a;border-radius:12px;background:#fff9e8;color:#75520d}.academy-match-hint summary{cursor:pointer;font-weight:900}.academy-match-hint p{margin:8px 0 0;line-height:1.9}.academy-match-drag-preview{fill:none;stroke:#477ed2;stroke-width:3;stroke-linecap:round;stroke-dasharray:7 5}.academy-match-point.dragging{outline:3px solid #75a8ed;outline-offset:2px;touch-action:none}@media(max-width:600px){.academy-match-settings{grid-template-columns:1fr}}
 </style>
 
 <style id="academy-matching-student-polish-v4">
@@ -8702,3 +8760,145 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   overscroll-behavior-y:contain!important;
 }
 </style>
+
+<!-- UNIFIED MATCHING FIX: single report, score display and feedback audio -->
+<script id="academy-unified-matching-fix-v2">
+(function(){
+  'use strict';
+  const previous=window.renderExamQuestions;
+  const previousResult=window.renderStudentResult;
+  const numberText=value=>typeof window.fa==='function'?window.fa(value):String(value);
+  const clean=value=>String(value??'').trim().replace(/\s+/g,' ');
+  const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const asObject=value=>{if(typeof value==='string'){try{return JSON.parse(value)}catch(_){return null}}return value&&typeof value==='object'?value:null};
+  function readQuestions(){try{return typeof activeQuestions!=='undefined'&&Array.isArray(activeQuestions)?activeQuestions:[]}catch(_){return []}}
+  function readAnswers(){try{return typeof activeAnswers!=='undefined'&&activeAnswers&&typeof activeAnswers==='object'?activeAnswers:{}}catch(_){return {}}}
+  function matchingOptions(question){
+    let options=asObject(question?.options);
+    if(Array.isArray(options)&&options.length&&options.every(item=>Array.isArray(item)&&item.length>=2))options={pairs:options.map(item=>({left:item[0],choices:Array.isArray(item[1])?item[1]:[item[1]]}))};
+    if(Array.isArray(options)&&options.length&&options.every(item=>item&&typeof item==='object'&&'left'in item))options={pairs:options};
+    return options&&Array.isArray(options.pairs)?options:null;
+  }
+  function submittedMap(questionId){
+    const map={};
+    const draft=window._academyRainbowDrafts?.[String(questionId)];
+    if(draft&&typeof draft==='object'&&!Array.isArray(draft))Object.keys(draft).forEach(key=>{map[key]=draft[key]});
+    let parsed=readAnswers()[questionId]??readAnswers()[String(questionId)];
+    if(typeof parsed==='string'){try{parsed=JSON.parse(parsed)}catch(_){parsed=null}}
+    if(Array.isArray(parsed))parsed.forEach((pair,index)=>{if(Array.isArray(pair)&&pair.length>1&&(map[index]===undefined||map[index]===null||map[index]===''))map[index]=pair[1]});
+    return map;
+  }
+  function rowsFor(question){
+    const opts=matchingOptions(question);if(!opts)return [];
+    const draft=submittedMap(question.id),prior=window._academyRainbowCorrectness?.[String(question.id)]||{};
+    return opts.pairs.map((pair,index)=>{
+      const chosen=clean(draft[index]);
+      let keys=Array.isArray(pair?.choices)?pair.choices:[pair?.right??pair?.answer??pair?.correct??pair?.[1]];
+      keys=keys.filter(value=>value!==undefined&&value!==null).map(clean).filter(Boolean);
+      const correct=!chosen?null:(typeof prior[index]==='boolean'?prior[index]:(keys.length?keys.includes(chosen):null));
+      const attempts=Number(window._academyMatchingWrongByRow?.[String(question.id)]?.[index]||0);
+      return {index,left:clean(pair?.left??pair?.[0]),chosen,keys,correct,attempts};
+    });
+  }
+  function updateExamMaximum(){
+    const questions=readQuestions();if(!questions.length)return;
+    try{const attemptId=String(activeAttempt?.attempt_id||'');if(attemptId&&window.__academyMatchingWrongAttemptId!==attemptId){window.__academyMatchingWrongAttemptId=attemptId;window._academyMatchingWrongByRow={};window._academyMatchingPenaltyState={};}}catch(_){}
+    const hasPoints=questions.some(q=>q?.points!==undefined&&q?.points!==null&&Number.isFinite(Number(q.points)));
+    let maximum=hasPoints?questions.reduce((sum,q)=>sum+Math.max(0,Number(q?.points)||0),0):0;
+    if(!hasPoints){try{if(typeof activeExam!=='undefined'&&Number.isFinite(Number(activeExam?.score_per_question)))maximum=Math.max(0,Number(activeExam.score_per_question))*questions.length}catch(_){}}
+    const meta=document.getElementById('examMeta');
+    if(meta){const base=(meta.textContent||'').replace(/\s*[·|]\s*بارم کل آزمون\s*:\s*.*$/,'').trim();meta.textContent=(base?base+' · ':'')+'بارم کل آزمون: '+numberText(maximum)+' نمره';meta.dataset.academyMaxScore=String(maximum)}
+  }
+  if(typeof previous==='function'&&!previous.__academyUnifiedMatchingPatch){
+    const wrapped=function(){const result=previous.apply(this,arguments);try{updateExamMaximum()}catch(error){console.warn('نمایش بارم کل آزمون:',error)}return result};
+    wrapped.__academyUnifiedMatchingPatch=true;window.renderExamQuestions=wrapped;
+  }
+  if(typeof previousResult==='function'&&!previousResult.__academyUnifiedMatchingPatch){
+    const wrappedResult=function(result,auto){
+      const questions=readQuestions().filter(q=>String(q?.question_type||'').toLowerCase()==='matching');
+      const rendered=previousResult.apply(this,arguments);
+      try{
+        if(!questions.length)return rendered;
+        const answers=Array.isArray(result?.answers)?result.answers:[];
+        const answerFor=q=>answers.find(a=>String(a?.question_id??a?.id??'')===String(q.id))||{};
+        const groups=questions.map(q=>{
+          const rows=rowsFor(q),opts=matchingOptions(q)||{},server=answerFor(q);
+          const localWrong=rows.reduce((sum,row)=>sum+row.attempts,0);
+          const serverWrong=Math.max(0,Number(server.wrong_attempts??server.wrongAttempts)||0);
+          const wrongAttempts=Math.max(localWrong,serverWrong);
+          const hints=Math.max(0,Number(server.hint_count??server.hintCount??window._academyMatchingPenaltyState?.[String(q.id)]?.hint_count)||0);
+          const settings=opts.settings||{};
+          const wrongCost=Math.max(0,Number(settings.penalty_per_wrong)||0);
+          const hintCost=Math.max(0,Number(settings.hint_cost??10)||0);
+          const penaltyEnabled=settings.penalty_enabled===true||settings.penalty_enabled==='true';
+          return {q,rows,server,wrongAttempts,hints,wrongCost,hintCost,penaltyEnabled,localWrong};
+        });
+        const allRows=groups.flatMap(group=>group.rows.map(row=>({...row,questionId:String(group.q.id)})));
+        const correct=allRows.filter(row=>row.correct===true).length;
+        const wrong=allRows.filter(row=>row.correct===false).length;
+        const unanswered=allRows.filter(row=>!row.chosen).length;
+        const totalWrongAttempts=groups.reduce((sum,g)=>sum+g.wrongAttempts,0);
+        const totalHints=groups.reduce((sum,g)=>sum+g.hints,0);
+        const summary=document.querySelector('#examBody .academy-result-summary');if(!summary)return rendered;
+        const counters={'پاسخ درست':correct,'پاسخ نادرست':wrong,'بی‌پاسخ':unanswered};
+        Array.from(summary.querySelectorAll('div')).forEach(card=>{
+          const label=clean(card.firstElementChild?.textContent);if(!(label in counters))return;
+          const value=card.querySelector('b');if(value)value.textContent=numberText(counters[label]);
+        });
+        summary.querySelector('.academy-unified-matching-details')?.remove();
+        summary.querySelector('.academy-unified-matching-attempts')?.remove();
+        const attemptStats=document.createElement('div');attemptStats.className='academy-unified-matching-attempts';
+        attemptStats.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0 14px';
+        const stat=(label,value,color,bg)=>'<div style="flex:1 1 125px;max-width:190px;padding:10px 12px;border-radius:14px;background:'+bg+';color:'+color+'"><div style="font-size:13px;font-weight:800">'+label+'</div><b style="font-size:22px">'+numberText(value)+'</b></div>';
+        attemptStats.innerHTML=stat('تلاش اشتباه',totalWrongAttempts,'#a33232','#fff0ed')+stat('استفاده از راهنما',totalHints,'#6950a1','#f2edff');
+        const baseStats=summary.querySelector('div[style*="display:flex"]');
+        if(baseStats)baseStats.insertAdjacentElement('afterend',attemptStats);else summary.appendChild(attemptStats);
+        const detail=document.createElement('section');detail.className='academy-unified-matching-details';
+        detail.style.cssText='margin:18px auto 0;max-width:700px;text-align:right;background:#fff;border:1px solid #e3e9f5;border-radius:16px;padding:13px;line-height:1.9';
+        detail.innerHTML='<h4 style="margin:0 0 10px;color:#344875">جزئیات ردیف‌های وصل‌کردنی</h4>'+groups.map((group,groupIndex)=>{
+          const title='<div style="margin-top:12px;padding-top:9px;border-top:2px solid #e5e9f2;font-weight:900;color:#344875">'+escapeHtml(clean(group.q.prompt)||('سؤال وصل‌کردنی '+numberText(groupIndex+1)))+'</div>';
+          const rows=group.rows.map((row,index)=>{
+            const status=row.correct===true?'درست':row.correct===false?'نادرست':'بی‌پاسخ';
+            const color=row.correct===true?'#16834d':row.correct===false?'#b83232':'#667085';
+            const answer=row.keys.length?'<div style="font-size:12px;color:#65718a">پاسخ صحیح: '+row.keys.map(escapeHtml).join(' / ')+'</div>':'';
+            const attempt=row.attempts?'<div style="color:#b83232;font-weight:900">تلاش اشتباه این ردیف: '+numberText(row.attempts)+' بار · کسر ثبت‌شده: '+numberText(group.penaltyEnabled?row.attempts*group.wrongCost:0)+' امتیاز</div>':'';
+            return '<div style="padding:8px 4px;border-top:1px solid #edf0f7"><b>ردیف '+numberText(index+1)+':</b> '+escapeHtml(row.left)+' ← '+escapeHtml(row.chosen||'بی‌پاسخ')+' <b style="color:'+color+'">'+status+'</b>'+answer+attempt+'</div>';
+          }).join('');
+          const aggregate=group.wrongAttempts>group.localWrong?'<div style="color:#a33232;font-weight:800">تلاش اشتباه ثبت‌شده در سرور برای این سؤال: '+numberText(group.wrongAttempts)+' بار (تخصیص ردیفی در این نشست در دسترس نیست)</div>':'';
+          const hint=group.hints?'<div style="color:#6950a1;font-weight:800">راهنما: '+numberText(group.hints)+' بار · کسر نمره: '+numberText(group.hints*group.hintCost)+' امتیاز</div>':'';
+          const wrongSummary=group.wrongAttempts?'<div style="color:#a33232;font-weight:800">مجموع تلاش‌های اشتباه: '+numberText(group.wrongAttempts)+' بار · جریمه: '+numberText(group.penaltyEnabled?group.wrongAttempts*group.wrongCost:0)+' امتیاز</div>':'';
+          return title+rows+aggregate+wrongSummary+hint;
+        }).join('');
+        const totalWrongCost=groups.reduce((sum,g)=>sum+(g.penaltyEnabled?g.wrongAttempts*g.wrongCost:0),0);
+        const totalHintCost=groups.reduce((sum,g)=>sum+g.hints*g.hintCost,0);
+        detail.insertAdjacentHTML('beforeend','<div style="margin-top:12px;padding-top:10px;border-top:2px solid #e5e9f2;color:#a33232;font-weight:900">مجموع جریمه تلاش‌های اشتباه: '+numberText(totalWrongCost)+' امتیاز</div><div style="color:#6950a1;font-weight:900">مجموع هزینه راهنما: '+numberText(totalHintCost)+' امتیاز</div><div style="font-weight:900;color:#344875">مجموع کسر امتیاز وصل‌کردنی: '+numberText(totalWrongCost+totalHintCost)+' امتیاز</div>');
+        summary.appendChild(detail);
+      }catch(error){console.warn('گزارش یکپارچه وصل‌کردنی:',error)}
+      return rendered;
+    };
+    wrappedResult.__academyUnifiedMatchingPatch=true;window.renderStudentResult=wrappedResult;
+  }
+  if(!window.__academyUnifiedMatchingAudio){
+    window.__academyUnifiedMatchingAudio={context:null};
+    window.academyMatchingPlayFeedbackSound=function(isCorrect){
+      try{
+        const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;
+        const state=window.__academyUnifiedMatchingAudio,context=state.context||(state.context=new AudioContextClass());
+        const play=()=>{const now=context.currentTime,master=context.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.13,now+.015);master.connect(context.destination);const notes=isCorrect?[{frequency:660,offset:0,duration:.11},{frequency:880,offset:.10,duration:.17}]:[{frequency:230,offset:0,duration:.15},{frequency:145,offset:.12,duration:.20}];notes.forEach(note=>{const oscillator=context.createOscillator(),gain=context.createGain();oscillator.type=isCorrect?'sine':'triangle';oscillator.frequency.setValueAtTime(note.frequency,now+note.offset);gain.gain.setValueAtTime(.0001,now+note.offset);gain.gain.exponentialRampToValueAtTime(.65,now+note.offset+.01);gain.gain.exponentialRampToValueAtTime(.0001,now+note.offset+note.duration);oscillator.connect(gain);gain.connect(master);oscillator.start(now+note.offset);oscillator.stop(now+note.offset+note.duration+.02)})};
+        if(context.state==='suspended')context.resume().then(play).catch(()=>{});else play();
+      }catch(error){console.warn('صدای بازخورد وصل‌کردنی در دسترس نیست:',error)}
+    };
+    const originalChoose=window.academyMatchChoose;
+    if(typeof originalChoose==='function'){
+      const chooseWithSound=function(boardId,side,value){
+        const board=document.getElementById(boardId),qid=board?.dataset?.qid;let selectedIndex=null;
+        if(side==='right'&&qid!==undefined){const selected=window._academyMatchSelected?.[qid];if(selected&&selected.left!==null&&selected.left!==undefined)selectedIndex=Number(selected.left)}
+        const output=originalChoose.apply(this,arguments);
+        if(selectedIndex!==null){const after=window._academyRainbowCorrectness?.[String(qid)]?.[selectedIndex];if(typeof after==='boolean'){const q=readQuestions().find(item=>String(item.id)===String(qid));if(String(q?.question_type||'').toLowerCase()==='matching'){window.academyMatchingPlayFeedbackSound(after);if(!after){window._academyMatchingWrongByRow=window._academyMatchingWrongByRow||{};const bucket=window._academyMatchingWrongByRow[String(qid)]||(window._academyMatchingWrongByRow[String(qid)]={});bucket[selectedIndex]=(Number(bucket[selectedIndex])||0)+1;}}}}
+        return output;
+      };
+      chooseWithSound.__academyUnifiedMatchingAudio=true;window.academyMatchChoose=chooseWithSound;
+    }
+  }
+})();
+</script>
