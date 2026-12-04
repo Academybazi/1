@@ -1833,7 +1833,7 @@ async function loadAcademyLeaderboard(){
   root.className='leaderboard-loading';
   root.innerHTML=`<div class="grade-leaderboard-grid">${[5,4,1,2,3,6].map(g=>{
    const list=rows.filter(r=>Number(r.grade)===g).sort((a,b)=>Number(a.rank||999999)-Number(b.rank||999999)).slice(0,10);
-   const content=list.length?`<div class="grade-leaderboard-scroll" tabindex="0" aria-label="رتبه‌بندی ده دانش‌آموز برتر پایه ${gradeNames[g]}"><table class="grade-leaderboard-table"><thead><tr><th>رتبه</th><th>نام و نام خانوادگی دانش‌آموز</th><th>مجموع امتیاز</th></tr></thead><tbody>${list.map((r,i)=>{const avatarIndex=avatarByStudentId[String(r.student_id||'').trim()];const face=typeof window.academyGetAvatarHtmlV124==='function'&&Number.isInteger(avatarIndex)?window.academyGetAvatarHtmlV124(avatarIndex):'👤';return `<tr><td><span class="rank-medal">${i===0?'🥇':i===1?'🥈':i===2?'🥉':fa(i+1)}</span></td><td><span class="leaderboard-name-wrap"><span class="leaderboard-avatar" role="img" aria-label="${Number.isInteger(avatarIndex)?'آواتار انتخاب‌شدهٔ دانش‌آموز':'آواتار انتخاب نشده'}">${face}</span><span class="leaderboard-student-name">${escapeHtml(r.student_name||'—')}</span></span></td><td><b>${fa(Number(r.total_score||0))}</b></td></tr>`}).join('')}</tbody></table></div>`:'';
+   const content=list.length?`<div class="grade-leaderboard-scroll" tabindex="0" aria-label="رتبه‌بندی ده دانش‌آموز برتر پایه ${gradeNames[g]}"><table class="grade-leaderboard-table"><thead><tr><th>رتبه</th><th>نام و نام خانوادگی دانش‌آموز</th><th>آزمون</th><th>مجموع امتیاز</th></tr></thead><tbody>${list.map((r,i)=>{const avatarIndex=avatarByStudentId[String(r.student_id||'').trim()];const face=typeof window.academyGetAvatarHtmlV124==='function'&&Number.isInteger(avatarIndex)?window.academyGetAvatarHtmlV124(avatarIndex):'👤';return `<tr><td><span class="rank-medal">${i===0?'🥇':i===1?'🥈':i===2?'🥉':fa(i+1)}</span></td><td><span class="leaderboard-name-wrap"><span class="leaderboard-avatar" role="img" aria-label="${Number.isInteger(avatarIndex)?'آواتار انتخاب‌شدهٔ دانش‌آموز':'آواتار انتخاب نشده'}">${face}</span><span class="leaderboard-student-name">${escapeHtml(r.student_name||'—')}</span></span></td><td>${fa(Number(r.completed_exams||0))}</td><td><b>${fa(Number(r.total_score||0))}</b></td></tr>`}).join('')}</tbody></table></div>`:'';
    return `<section class="grade-leaderboard-card${list.length?'':' grade-leaderboard-card-empty'}" style="--grade-tint:${palettes[g]}"><h3>🏅 پایه ${gradeNames[g]}</h3>${content}</section>`;
   }).join('')}</div>`;
  }catch(e){root.innerHTML='<div class="notice">دریافت رتبه‌بندی ناموفق بود: '+escapeHtml(e.message)+'</div>';}
@@ -8902,3 +8902,40 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   }
 })();
 </script>
+
+<style id="academy-leaderboard-mobile-layout-fix-v1">
+/* اصلاح جدول ۱۰ نفر برتر در نمایشگرهای کوچک: جلوگیری از فشرده‌شدن ستون‌ها */
+.grade-leaderboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+.grade-leaderboard-card,.grade-leaderboard-scroll{min-width:0;max-width:100%;box-sizing:border-box;}
+.grade-leaderboard-scroll{overflow-x:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.grade-leaderboard-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;}
+.grade-leaderboard-table th,.grade-leaderboard-table td{box-sizing:border-box;vertical-align:middle;overflow-wrap:break-word;word-break:normal;}
+.grade-leaderboard-table th:nth-child(1),.grade-leaderboard-table td:nth-child(1){width:12%;}
+.grade-leaderboard-table th:nth-child(2),.grade-leaderboard-table td:nth-child(2){width:45%;min-width:0;}
+.grade-leaderboard-table th:nth-child(3),.grade-leaderboard-table td:nth-child(3){width:15%;}
+.grade-leaderboard-table th:nth-child(4),.grade-leaderboard-table td:nth-child(4){width:28%;}
+.leaderboard-name-wrap{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;width:100%;}
+.leaderboard-avatar{flex:0 0 31px;}
+.leaderboard-student-name{flex:1 1 auto;min-width:0;line-height:1.65!important;overflow-wrap:anywhere!important;}
+@media(max-width:700px){
+ .grade-leaderboard-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important;}
+ .grade-leaderboard-card{width:100%!important;padding:11px!important;overflow:hidden!important;}
+ .grade-leaderboard-scroll{width:100%!important;max-height:390px;height:auto!important;}
+ .grade-leaderboard-table{font-size:13px!important;}
+ .grade-leaderboard-table th,.grade-leaderboard-table td{padding:8px 4px!important;line-height:1.65!important;}
+ .grade-leaderboard-table th:nth-child(2){font-size:12px!important;}
+ .leaderboard-avatar{width:29px!important;height:29px!important;min-width:29px!important;font-size:17px!important;}
+ .leaderboard-name-wrap{gap:4px!important;}
+ .leaderboard-student-name{font-size:12px!important;}
+}
+@media(max-width:380px){
+ .grade-leaderboard-table{font-size:11px!important;}
+ .grade-leaderboard-table th,.grade-leaderboard-table td{padding:7px 3px!important;}
+ .grade-leaderboard-table th:nth-child(1),.grade-leaderboard-table td:nth-child(1){width:11%;}
+ .grade-leaderboard-table th:nth-child(2),.grade-leaderboard-table td:nth-child(2){width:46%;}
+ .grade-leaderboard-table th:nth-child(3),.grade-leaderboard-table td:nth-child(3){width:15%;}
+ .grade-leaderboard-table th:nth-child(4),.grade-leaderboard-table td:nth-child(4){width:28%;}
+ .leaderboard-avatar{width:25px!important;height:25px!important;min-width:25px!important;font-size:15px!important;}
+ .leaderboard-student-name{font-size:11px!important;}
+}
+</style>
