@@ -7898,6 +7898,53 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
 
 
 
+
+<script>
+/* ثبت تلاش آزمون در لحظه بستن/ترک صفحه؛ بدون تغییر چیدمان یا افزودن لایهٔ رابط کاربری. */
+(function(){
+  let sentAttemptId = null;
+  window.addEventListener('pagehide', function(){
+    try {
+      const attempt = window.activeAttempt || (typeof activeAttempt !== 'undefined' ? activeAttempt : null);
+      if (!attempt || attempt.staffPractice || !attempt.attempt_id) return;
+      const attemptId = String(attempt.attempt_id);
+      if (sentAttemptId === attemptId) return;
+      sentAttemptId = attemptId;
+
+      // نشست احراز هویت Supabase از localStorage خوانده می‌شود تا درخواست
+      // هنگام بسته‌شدن تب بدون انتظار برای دریافت مجدد نشست ارسال شود.
+      let accessToken = null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.endsWith('-auth-token')) continue;
+        try {
+          const stored = JSON.parse(localStorage.getItem(key) || '{}');
+          accessToken = stored.access_token || stored.currentSession?.access_token || stored.session?.access_token || null;
+        } catch (_) {}
+        if (accessToken) break;
+      }
+      if (!accessToken) return;
+
+      fetch(SUPABASE_URL + '/rest/v1/rpc/finish_exam_attempt', {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': 'Bearer ' + accessToken,
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({ p_attempt_id: attemptId })
+      }).catch(function(error){
+        console.warn('ارسال نهایی‌سازی آزمون هنگام بستن صفحه ناموفق بود:', error);
+      });
+    } catch (error) {
+      console.warn('نهایی‌سازی تلاش هنگام بستن صفحه انجام نشد:', error);
+    }
+  });
+})();
+</script>
+
 </body>\n<!-- ACADEMY WHEEL REPORT DEDICATED ADMIN MENU V6 -->
 <script id="academy-wheel-report-dedicated-menu-v6">
 (function(){
@@ -10050,10 +10097,10 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
            const a=completed.attempt,ex=completed.exam;
            const scoreOk=a.score!==null&&a.score!==undefined&&String(a.score).trim()!==''&&Number.isFinite(Number(a.score));
            const max=Number(a.max_score)||((Number(ex.question_count)||0)*(Number(ex.score_per_question)||10));
-           state.textContent='✓ بررسی آزمون · نمره: '+faNum(scoreOk?Number(a.score):0)+(max>0?' از '+faNum(max):'');
+           state.textContent='✓ نمره: '+faNum(scoreOk?Number(a.score):0)+(max>0?' از '+faNum(max):'');
          }else state.textContent='✓ آزمون تحویل شده است';
-         const reviewButton=card.querySelector('.card-bottom .play');
-         if(reviewButton){reviewButton.disabled=false;reviewButton.textContent='بررسی آزمون';reviewButton.style.opacity='';reviewButton.style.cursor='';}
+         const completedEntryButton=card.querySelector('.card-bottom .play');
+         if(completedEntryButton) completedEntryButton.remove();
        }else if(n===sequence.lessonNumber&&sequence.exam){
          card.classList.add('academy-lesson-not-attempted-v15');state.classList.add('is-not-taken');
          state.textContent='▶ آزمون آمادهٔ شرکت است: '+String(sequence.exam.title||'آزمون');
@@ -10122,5 +10169,87 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
  }
  document.addEventListener('DOMContentLoaded',()=>{if(student&&!teacher)setTimeout(refreshMissedExamsSequential,250);});
  window.addEventListener('load',()=>{if(student&&!teacher)setTimeout(refreshMissedExamsSequential,350);});
+})();
+</script>
+
+
+<script id="academy-recover-abandoned-attempts-zero-v1">
+/* بازیابی تلاش‌های رهاشده: اگر تب آزمون بسته شده باشد، در ورود بعدی همان تلاش
+   از طریق RPC اصلی سرور نهایی می‌شود؛ نمرهٔ بدون پاسخ طبق منطق finish_exam_attempt صفر است.
+   هیچ تغییری در ظاهر یا ساختار صفحه ایجاد نمی‌شود. */
+(function(){
+  'use strict';
+  const ACTIVE_STATUSES = ['started','in_progress','in-progress','pending','active','created','running','processing'];
+  let recoveryPromise = null;
+
+  async function recoverAbandonedAttempts(){
+    if(!student || teacher || !db || !student.id) return true;
+    if(recoveryPromise) return recoveryPromise;
+    recoveryPromise = (async function(){
+      const {data: rows, error: readError} = await db
+        .from('exam_attempts')
+        .select('id,status')
+        .eq('student_id', student.id)
+        .in('status', ACTIVE_STATUSES);
+      if(readError) throw readError;
+
+      const pending = Array.isArray(rows) ? rows : [];
+      for(const attempt of pending){
+        if(!attempt?.id) continue;
+        const {error: finishError} = await db.rpc('finish_exam_attempt', {
+          p_attempt_id: attempt.id
+        });
+        if(finishError) throw finishError;
+      }
+      return pending.length;
+    })();
+    try {
+      return await recoveryPromise;
+    } finally {
+      recoveryPromise = null;
+    }
+  }
+
+  // پس از ورود، تلاش‌های مانده از نشست قبلی را تکمیل و سپس کارت‌ها را تازه‌سازی کن.
+  const loginBase = window.studentLogin;
+  if(typeof loginBase === 'function' && !loginBase.__academyAbandonedRecoveryV1){
+    const wrappedLogin = async function(){
+      const result = await loginBase.apply(this, arguments);
+      if(student && !teacher){
+        try {
+          await recoverAbandonedAttempts();
+          await window.academyRefreshLessonAttemptCardsV13?.();
+          await window.academyRefreshMissedExamsV77?.();
+        } catch(error) {
+          console.error('بازیابی آزمون‌های نیمه‌تمام ناموفق بود:', error);
+          toast('ثبت نمره صفر برای آزمون نیمه‌تمام انجام نشد. اتصال را بررسی کنید و دوباره وارد شوید.');
+        }
+      }
+      return result;
+    };
+    wrappedLogin.__academyAbandonedRecoveryV1 = true;
+    window.studentLogin = wrappedLogin;
+  }
+
+  // حتی اگر دانش‌آموز بدون خروج از حساب به صفحهٔ درس برگردد، قبل از بررسی قفل‌ها
+  // تلاش‌های رهاشده نهایی می‌شوند تا آزمون بعدی بر اساس وضعیت واقعی سرور باز شود.
+  const openBase = window.openCatalogLessonExam;
+  if(typeof openBase === 'function' && !openBase.__academyAbandonedRecoveryV1){
+    const wrappedOpen = async function(){
+      if(student && !teacher){
+        try {
+          await recoverAbandonedAttempts();
+          await window.academyRefreshLessonAttemptCardsV13?.();
+        } catch(error) {
+          console.error('بازیابی پیش از ورود به درس ناموفق بود:', error);
+          toast('وضعیت آزمون قبلی ثبت نشد؛ لطفاً اتصال را بررسی کنید.');
+          return;
+        }
+      }
+      return openBase.apply(this, arguments);
+    };
+    wrappedOpen.__academyAbandonedRecoveryV1 = true;
+    window.openCatalogLessonExam = wrappedOpen;
+  }
 })();
 </script>
