@@ -1991,10 +1991,11 @@ const QUESTION_TYPES_V22=[
  ['essay','تشریحی'],['fill_blank','جای خالی'],['short_answer','پاسخ کوتاه'],['matching','وصل‌کردنی']
 ];
 let builderExamV22=null,currentReportExamV22=null;
-function teacherCanBuildV22(ex){return !!teacher&&(teacher.is_admin||teacherHasSubjectAccess(ex.grade,ex.subject));}
+function normalizeExamSubjectV1(x){return String(x??'').normalize('NFKC').replace(/[\u200c\u200d\s]/g,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک');}
+function teacherCanBuildV22(ex){if(!teacher)return false;if(teacher.is_admin||teacherHasSubjectAccess(ex.grade,ex.subject))return true;const target=normalizeExamSubjectV1(ex.subject);return target===normalizeExamSubjectV1('هدیه‌های آسمان')&&(teacher.permissions||[]).some(p=>Number(p.grade)===Number(ex.grade)&&normalizeExamSubjectV1(permissionSubjectName(p.subject))===target);}
 function supportedSubjectsForGrade(grade){const catalog=gradeLessonCatalog[({1:'اول',2:'دوم',3:'سوم',4:'چهارم',5:'پنجم',6:'ششم'})[Number(grade)]]||{};return Object.keys(catalog);}
 function allowedGradesForBuilderV37(){return teacher?.is_admin?[1,2,3,4,5,6]:[...new Set((teacher?.permissions||[]).map(p=>Number(p.grade)).filter(n=>n>=1&&n<=6))].sort((a,b)=>a-b);}
-function allowedSubjectsForBuilderV37(grade){const catalog=supportedSubjectsForGrade(grade);if(teacher?.is_admin)return catalog;const allowed=new Set((teacher?.permissions||[]).filter(p=>Number(p.grade)===Number(grade)).map(p=>permissionSubjectName(p.subject)));return catalog.filter(subject=>allowed.has(permissionSubjectName(subject)));}
+function allowedSubjectsForBuilderV37(grade){const catalog=supportedSubjectsForGrade(grade);if(teacher?.is_admin)return catalog;const allowed=new Set((teacher?.permissions||[]).filter(p=>Number(p.grade)===Number(grade)).map(p=>normalizeExamSubjectV1(permissionSubjectName(p.subject))));return catalog.filter(subject=>allowed.has(normalizeExamSubjectV1(permissionSubjectName(subject))));}
 function renderExamBuilderV22(){const root=document.getElementById('teacherReports');if(!root||!teacher)return;const grades=allowedGradesForBuilderV37();const gradeOptions=grades.map(n=>`<option value="${n}">پایه ${fa(n)}</option>`).join('');const allAllowedSubjects=[...new Set(grades.flatMap(g=>allowedSubjectsForBuilderV37(g)))];root.innerHTML=`<section class="builder-box"><h3>🧩 ساخت آزمون جدید</h3><div class="builder-grid">
 <label class="field">عنوان آزمون<input id="v22ExamTitle" placeholder="مثلاً مسابقه فصل اول"></label>
 <label class="field">پایه<select id="v22ExamGrade" onchange="refreshExamLessonChoicesV31()">${gradeOptions}</select></label>
@@ -2874,8 +2875,10 @@ async function createExamV22(){
   const duration_seconds=durationEnabled?durationMinutes*60:0,description=val('v22ExamDescription').trim();
   const question_count=Number(val('v62ExamQuestionCount')),score_per_question=Number(val('v62ExamScorePerQuestion'));
   const gradeName=({1:'اول',2:'دوم',3:'سوم',4:'چهارم',5:'پنجم',6:'ششم'})[grade];
-  const subjectName=Object.keys(gradeLessonCatalog[gradeName]||{}).find(x=>subjectDbName(x)===subject);
-  const lessonTitle=(gradeLessonCatalog[gradeName]||{})[subjectName]?.[lesson_number-1];
+  const examCatalog=gradeLessonCatalog[gradeName]||{};
+  const normalizeExamSubjectV1=x=>String(x??'').normalize('NFKC').replace(/[\u200c\u200d\s]/g,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک');
+  const subjectName=Object.keys(examCatalog).find(x=>subjectDbName(x)===subject)||Object.keys(examCatalog).find(x=>normalizeExamSubjectV1(subjectDbName(x))===normalizeExamSubjectV1(subject));
+  const lessonTitle=examCatalog[subjectName]?.[lesson_number-1];
   if(!title||!lesson_number||!lessonTitle||(durationEnabled&&(!Number.isFinite(duration_seconds)||duration_seconds<30||duration_seconds>14400))||!Number.isInteger(question_count)||question_count<1||question_count>200||!Number.isFinite(score_per_question)||score_per_question<=0||score_per_question>1000)throw Error('عنوان، پایه، درس، زمان، تعداد سؤال یا بارم پیش‌فرض را بررسی کنید.');
   if(!teacherCanBuildV22({grade,subject}))throw Error('برای این پایه و درس دسترسی ساخت آزمون ندارید.');
   const fullDescription=[description,`عنوان درس: ${lessonTitle}`,durationEnabled?'محدودیت زمانی فعال است.':'این آزمون بدون محدودیت زمانی برگزار می‌شود.'].filter(Boolean).join('\n');
@@ -3562,23 +3565,23 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
 
 
 <script>
-/* پاک‌سازی نسخه ۲۴: فقط اعتبارسنجی ثبت نمره و حذف اعلان قدیمی حفظ شده است. */
+/* اعتبارسنجی نتیجه: پاسخ خالی پس از موفقیت RPC پایان آزمون، نمره صفر می‌گیرد. */
 (function(){
  'use strict';
  const renderResultBase=renderStudentResult;
  renderStudentResult=function(result,auto){
-  const score=result?.score;
+  // این تابع فقط پس از موفقیت finish_exam_attempt فراخوانی می‌شود؛ بنابراین
+  // score تهی در این نقطه به معنی آزمون تحویل‌شده با نمره صفر است، نه خطای ثبت.
+  const normalized=result&&typeof result==='object'?{...result}:{};
+  const score=normalized.score;
   const scoreIsPresent=score!==null&&score!==undefined&&String(score).trim()!==''&&Number.isFinite(Number(score));
-  if(!scoreIsPresent){
-   const heading=document.getElementById('examHeading');
-   const meta=document.getElementById('examMeta');
-   const body=document.getElementById('examBody');
-   if(heading)heading.textContent='ثبت نمره تأیید نشد';
-   if(meta)meta.textContent='نمره در پایگاه داده تأیید نشد؛ وضعیت شرکت‌شده ثبت نمی‌شود. اتصال را بررسی کنید و دوباره پایان آزمون را بزنید.';
-   if(body){const note=document.createElement('div');note.className='notice';note.textContent='تا زمانی که نمره در پایگاه داده ثبت نشود، این آزمون شرکت‌شده محسوب نمی‌شود.';body.prepend(note);}
-   return;
+  if(!scoreIsPresent) normalized.score=0;
+  const max=normalized.max_score;
+  const maxIsPresent=max!==null&&max!==undefined&&String(max).trim()!==''&&Number.isFinite(Number(max));
+  if(!maxIsPresent){
+   normalized.max_score=(Array.isArray(activeQuestions)?activeQuestions:[]).reduce((sum,q)=>sum+Math.max(0,Number(q?.points)||0),0);
   }
-  return renderResultBase.apply(this,arguments);
+  return renderResultBase.call(this,normalized,auto);
  };
  document.querySelectorAll('#academy-attempts-bottom-notice,.academy-attempts-bottom-notice,[data-attempt-notice="bottom"]').forEach(el=>el.remove());
 })();
@@ -5422,12 +5425,7 @@ const gifts=["دسته گلی از آسمان", "تنها او", "بانویی �
   gradeLessonCatalog['چهارم']['مطالعات اجتماعی']=g4.map((t,i)=>'درس '+fa(i+1)+': '+t);
   gradeLessonCatalog['پنجم']['مطالعات اجتماعی']=g5.map((t,i)=>'درس '+fa(i+1)+': '+t);
   gradeLessonCatalog['پنجم']['هدیه‌های آسمان']=gifts.map((t,i)=>'درس '+fa(i+1)+': '+t);
-  // هدیه‌های آسمان فقط محتوای مرور است؛ هوش و خلاقیت از این نسخه یک درس آزمونی عادی است
-  // و دسترسی معلم به آن از همان جدول teacher_permissions کنترل می‌شود.
-  const teacherAccessBaseV101=teacherHasSubjectAccess;
-  teacherHasSubjectAccess=function(grade,subject){if(subject==='هدیه‌های آسمان')return !!teacher?.is_admin||teacherHasGradeAccess(grade);return teacherAccessBaseV101.apply(this,arguments);};
-  const permissionGridBaseV101=renderTeacherPermissionGrid;
-  renderTeacherPermissionGrid=function(){permissionGridBaseV101.apply(this,arguments);document.querySelectorAll('#teacherPermissionGrid input[data-subject=\"هدیه‌های آسمان\"]').forEach(x=>x.closest('tr')?.remove());};
+  // هدیه‌های آسمان از همان مسیر عمومی آزمون‌ها و مجوزهای درس استفاده می‌کند.
   // Themed navigation sections for Hediyeh Asmani: organizational groups, not official textbook chapter labels.
   const giftGroups=[
     {title:'بخش اول · خداشناسی و آشنایی با قرآن',from:0,to:3},
@@ -7891,6 +7889,15 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
 });
 </script>
 
+
+<style id="academy-profile-square-focus-ring-fix-v1">
+/* حذف فقط کادر مربعیِ فوکوس دور دکمهٔ پروفایل؛ حلقهٔ دایره‌ای اصلی حفظ می‌شود. */
+#studentBar .academy-real-profile-button:focus-visible{outline:none!important;outline-offset:0!important}
+</style>
+
+
+
+
 </body>\n<!-- ACADEMY WHEEL REPORT DEDICATED ADMIN MENU V6 -->
 <script id="academy-wheel-report-dedicated-menu-v6">
 (function(){
@@ -7996,6 +8003,11 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
 })();
 </script>
 
+
+<style id="academy-profile-wrapper-square-frame-fix-v1">
+/* قاب مربع از خود wrapper پروفایل می‌آمد؛ استایل نئونی عمومیِ فرزندان studentBar را فقط برای این wrapper خنثی می‌کنیم. */
+#studentBar .academy-real-profile{border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important;background:transparent!important}
+</style>
 </html>
 
 <script id="academy-word-puzzle-standard-route-v4-standard-report">
@@ -8052,7 +8064,7 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
     <button type="button" class="academy-puzzle-return" onclick="try{window.parent.leaveExam()}catch(e){}">بازگشت به آکادمی</button>
   </div>`;
   html=html.replace(/(<div class="title-box">[\s\S]*?<\/div>)/,m=>m.replace('</div>',integratedHeader+'</div>'));
-  html=html.replace('
+  html=html.replace(`
 <style id="academy-student-neon-frames-v1">
 /* قاب نئونی هماهنگ برای کادرهای پنل دانش‌آموز؛ فقط جلوه بصری */
 #studentBar > *,
@@ -8096,7 +8108,7 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
 }
 </style>
 
-</head>',`<style id="academy-puzzle-integrated-layout">
+</head>`, `<style id="academy-puzzle-integrated-layout">
     html,body{width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important}
     body{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;height:auto!important;overflow:visible!important;padding:clamp(8px,1.5vw,16px)!important;gap:10px!important}
     .title-box{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important;margin:0 auto 8px!important;padding:12px!important;border-radius:18px!important;box-shadow:0 5px 16px #344a7620!important}
@@ -8234,7 +8246,16 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
   bridge.result=async(attemptId)=>{const {data,error}=await db.rpc('get_student_exam_result',{p_attempt_id:attemptId});if(error)throw error;return data;};
  }
  const leaveBase=leaveExam;
- leaveExam=async function(){const attempt=activeAttempt;if(attempt&&!attempt.staffPractice&&attempt.attempt_id){try{await finishExam(false);}catch(e){console.warn('ثبت پاسخ‌های ذخیره‌شده هنگام خروج ناموفق بود:',e);}}return leaveBase.apply(this,arguments);};
+ leaveExam=async function(){
+  const attempt=activeAttempt;
+  if(attempt&&!attempt.staffPractice&&attempt.attempt_id){
+   try{await finishExam(false);}
+   catch(e){console.warn('ثبت پاسخ‌های ذخیره‌شده هنگام خروج ناموفق بود:',e);}
+   // تا وقتی ثبت نهایی در سرور موفق نشده، تلاش فعال را پاک نکن و از آزمون خارج نشو.
+   if(activeAttempt&&String(activeAttempt.attempt_id)===String(attempt.attempt_id))return;
+  }
+  return leaveBase.apply(this,arguments);
+ };
 })();
 </script>
 
@@ -9879,3 +9900,227 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
  #studentBar .lucky-chest-aura-v2,#studentBar .lucky-chest-spark-v2{animation:none!important}
 }
 </style>
+
+<style id="academy-profile-remove-inner-square-frame-v2">
+/* حذف قاب مربعی داخلیِ آواتار؛ حلقه و قاب دایره‌ای خود دکمه حفظ می‌شود. */
+#studentBar .academy-real-profile-button::before,
+#studentBar .academy-real-profile-button::after,
+#studentBar .academy-real-profile-face,
+#studentBar .academy-real-profile-face::before,
+#studentBar .academy-real-profile-face::after,
+#studentBar .academy-real-profile-face *,
+#studentBar .academy-real-profile-face *::before,
+#studentBar .academy-real-profile-face *::after,
+#studentBar .academy-real-profile-face .v124-avatar-art,
+#studentBar .academy-real-profile-face .v124-avatar-art::before,
+#studentBar .academy-real-profile-face .v124-avatar-art::after{
+  border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important;
+}
+#studentBar .academy-real-profile-face .v124-avatar-art{width:100%!important;height:100%!important;object-fit:cover!important}
+</style>
+<script id="academy-sequential-exam-unlock-v1">
+/* منطق توالی آزمون‌ها در مسیر موجود؛ بدون افزودن لایه یا تغییر سایر بخش‌ها. */
+(function(){
+ 'use strict';
+ const faNum = value => typeof window.faNum==='function' ? window.faNum(value) : String(value);
+ // تحویل آزمون با هر نمره‌ای (حتی صفر) آن را کامل می‌کند؛ مقدار نمره از وضعیت متنی مستقل است.
+ // بعضی مسیرهای ثبت نتیجه، score را ذخیره می‌کنند اما status را موقتاً in_progress باقی می‌گذارند.
+ const submitted = attempt => {
+   if(!attempt)return false;
+   const status=String(attempt.status||'').trim().toLowerCase();
+   const hasScore=attempt.score!==null&&attempt.score!==undefined&&String(attempt.score).trim()!==''&&Number.isFinite(Number(attempt.score));
+   const finalStatuses=['completed','submitted','finished','graded','evaluated','done','complete'];
+   const activeStatuses=['in_progress','in-progress','started','pending','active','created','running','processing'];
+   return finalStatuses.includes(status) || !!attempt.completed_at || hasScore || (!!status&&!activeStatuses.includes(status));
+ };
+ const sortExams = rows => [...(rows||[])].sort((a,b)=>{
+   const la=Number(a.lesson_number)||0, lb=Number(b.lesson_number)||0;
+   if(la!==lb)return la-lb;
+   const ta=Date.parse(a.created_at||'')||0, tb=Date.parse(b.created_at||'')||0;
+   return ta-tb || String(a.title||'').localeCompare(String(b.title||''),'fa') || String(a.id).localeCompare(String(b.id));
+ });
+ async function loadSubjectActiveExams(grade,subject){
+   const {data,error}=await db.from('exams')
+     .select('id,title,description,grade,subject,lesson_number,duration_seconds,question_count,score_per_question,is_active,created_at')
+     .eq('grade',Number(grade)).eq('subject',subject).eq('is_active',true);
+   if(error)throw error;
+   return sortExams(data||[]);
+ }
+ async function getAttemptMap(exams){
+   const ids=(exams||[]).map(x=>x.id).filter(Boolean);
+   if(!ids.length)return new Map();
+   const {data,error}=await db.from('exam_attempts')
+     .select('exam_id,status,score,max_score,completed_at,created_at')
+     .eq('student_id',student.id).in('exam_id',ids).order('created_at',{ascending:false});
+   if(error)throw error;
+   const map=new Map();
+   // اگر برای یک آزمون چند رکورد وجود داشت، رکورد تحویل‌شده بر تلاش ناتمام اولویت دارد.
+   (data||[]).forEach(a=>{
+     const k=String(a.exam_id),prior=map.get(k);
+     if(!prior || (!submitted(prior)&&submitted(a)))map.set(k,a);
+   });
+   return map;
+ }
+ function groupByLesson(exams){
+   const groups=new Map();
+   sortExams(exams).forEach(ex=>{
+     const n=Number(ex.lesson_number);
+     if(!Number.isInteger(n)||n<1)return;
+     if(!groups.has(n))groups.set(n,[]);
+     groups.get(n).push(ex);
+   });
+   return groups;
+ }
+ // تنها یک مسیر باز در هر درس/موضوع: آزمون‌های درس جاری، سپس درس بعدی.
+ function getLessonSequence(exams,attempts){
+   const groups=groupByLesson(exams);
+   const lessonNumbers=[...groups.keys()].sort((a,b)=>a-b);
+   for(const lessonNumber of lessonNumbers){
+     const lessonExams=groups.get(lessonNumber)||[];
+     for(const exam of lessonExams){
+       const attempt=attempts.get(String(exam.id));
+       if(!attempt)return {lessonNumber,exam,attempt:null,blocked:false,groups,lessonNumbers};
+       // تا وقتی نمره/وضعیت تحویل ثبت نشده، همین درس جاری می‌ماند؛ مفهوم «ادامه آزمون» نداریم.
+       if(!submitted(attempt))return {lessonNumber,exam,attempt,blocked:false,groups,lessonNumbers};
+     }
+   }
+   return {lessonNumber:null,exam:null,attempt:null,blocked:false,groups,lessonNumbers};
+ }
+ window.openCatalogLessonExam=async function(lessonNumber,lessonTitle){
+   const info=document.getElementById('lessonInfo');
+   if(info)info.replaceChildren();
+   const grade=gradeNumber(currentGrade),subject=subjectDbName(currentSubject),requested=Number(lessonNumber);
+   if(student&&!teacher&&typeof academyV52IsRestrictedLesson==='function'&&academyV52IsRestrictedLesson(grade, currentSubject, requested)){
+     if(typeof academyV52ShowLessonNotice==='function')academyV52ShowLessonNotice('شما مجاز به شرکت در این آزمون نیستید.');
+     else toast('شما مجاز به شرکت در این آزمون نیستید.');
+     return;
+   }
+   if(teacher&&!teacherHasSubjectAccess(grade,currentSubject)){toast('به این درس دسترسی ندارید.');return;}
+   if(!teacher&&!student){toast('برای ورود به آزمون ابتدا وارد حساب شوید.');return;}
+   try{
+     const exams=await loadSubjectActiveExams(grade,subject);
+     const lessonExams=groupByLesson(exams).get(requested)||[];
+     if(!lessonExams.length){if(typeof setLessonNotice==='function')setLessonNotice('هنوز آزمونی برای این درس فعال نشده است.');else toast('هنوز آزمونی برای این درس فعال نشده است.');return;}
+     if(teacher){await beginAdminExamPreview(lessonExams[0]);return;}
+     const attempts=await getAttemptMap(exams);
+     const sequence=getLessonSequence(exams,attempts);
+     // درس‌های قبلاً تحویل‌شده همچنان برای مشاهدهٔ کارنامه قابل انتخاب‌اند.
+     // beginExam در صورت وجود تلاش نهایی، مسیر استاندارد نمایش نتیجه را اجرا می‌کند.
+     if(sequence.lessonNumber===null||requested<sequence.lessonNumber){
+       const completedExam=[...(groupByLesson(exams).get(requested)||[])]
+         .filter(ex=>submitted(attempts.get(String(ex.id))))
+         .sort((a,b)=>{
+           const aa=attempts.get(String(a.id)),bb=attempts.get(String(b.id));
+           return (Date.parse(bb?.completed_at||bb?.created_at||'')||0)-(Date.parse(aa?.completed_at||aa?.created_at||'')||0);
+         })[0];
+       if(completedExam){window.academyLastLessonSelection={lessonNumber:requested,lessonTitle:String(lessonTitle||'')};await beginExam(completedExam);return;}
+       if(sequence.lessonNumber===null){if(typeof setLessonNotice==='function')setLessonNotice('برای این درس سابقهٔ آزمون تحویل‌شده پیدا نشد.');else toast('برای این درس سابقهٔ آزمون تحویل‌شده پیدا نشد.');return;}
+     }
+     if(sequence.lessonNumber!==null&&requested>sequence.lessonNumber){
+       const message='ابتدا آزمون‌های درس '+faNum(sequence.lessonNumber)+' را تحویل دهید؛ سپس درس بعدی باز می‌شود.';
+       if(typeof setLessonNotice==='function')setLessonNotice(message);else toast(message);
+       return;
+     }
+     window.academyLastLessonSelection={lessonNumber:requested,lessonTitle:String(lessonTitle||'')};
+     // ورود به آزمون فقط از مسیر معمول انجام می‌شود؛ برچسب/مسیر جداگانه‌ای برای ادامه نداریم.
+     await beginExam(sequence.exam);
+   }catch(e){console.error('Sequential lesson exam access failed:',e);toast('ورود به آزمون انجام نشد: '+(e?.message||'خطای نامشخص'));}
+ };
+ window.academyRefreshLessonAttemptCardsV13=async function(){
+   if(!student||teacher||!db||!currentGrade||!currentSubject)return;
+   const root=document.getElementById('lessons');if(!root)return;
+   try{
+     const exams=await loadSubjectActiveExams(gradeNumber(currentGrade),subjectDbName(currentSubject));
+     const attempts=await getAttemptMap(exams);
+     const sequence=getLessonSequence(exams,attempts);
+     const groups=sequence.groups;
+     [...root.querySelectorAll('.lesson-card')].forEach((card,index)=>{
+       const n=index+1,lessonExams=groups.get(n)||[];
+       let state=card.querySelector('.academy-lesson-attempt-state-v13');
+       if(!state){state=document.createElement('div');state.className='academy-lesson-attempt-state-v13';const bottom=card.querySelector('.card-bottom');if(bottom)card.insertBefore(state,bottom);else card.appendChild(state);}
+       card.classList.remove('academy-lesson-attempted-v13','academy-lesson-not-attempted-v15','academy-lesson-locked-sequence-v1');
+       state.classList.remove('is-taken','is-not-taken');
+       if(!lessonExams.length){state.remove();return;}
+       if(sequence.lessonNumber===null||n<sequence.lessonNumber){
+         card.classList.add('academy-lesson-attempted-v13');state.classList.add('is-taken');
+         const completed=lessonExams.map(ex=>({exam:ex,attempt:attempts.get(String(ex.id))}))
+           .filter(item=>submitted(item.attempt))
+           .sort((a,b)=>(Date.parse(b.attempt?.completed_at||b.attempt?.created_at||'')||0)-(Date.parse(a.attempt?.completed_at||a.attempt?.created_at||'')||0))[0];
+         if(completed){
+           const a=completed.attempt,ex=completed.exam;
+           const scoreOk=a.score!==null&&a.score!==undefined&&String(a.score).trim()!==''&&Number.isFinite(Number(a.score));
+           const max=Number(a.max_score)||((Number(ex.question_count)||0)*(Number(ex.score_per_question)||10));
+           state.textContent='✓ بررسی آزمون · نمره: '+faNum(scoreOk?Number(a.score):0)+(max>0?' از '+faNum(max):'');
+         }else state.textContent='✓ آزمون تحویل شده است';
+         const reviewButton=card.querySelector('.card-bottom .play');
+         if(reviewButton){reviewButton.disabled=false;reviewButton.textContent='بررسی آزمون';reviewButton.style.opacity='';reviewButton.style.cursor='';}
+       }else if(n===sequence.lessonNumber&&sequence.exam){
+         card.classList.add('academy-lesson-not-attempted-v15');state.classList.add('is-not-taken');
+         state.textContent='▶ آزمون آمادهٔ شرکت است: '+String(sequence.exam.title||'آزمون');
+         const button=card.querySelector('.card-bottom .play');if(button){button.disabled=false;button.textContent='ورود به آزمون';button.style.opacity='';button.style.cursor='';}
+       }else{
+         card.classList.add('academy-lesson-locked-sequence-v1');state.classList.add('is-not-taken');
+         state.textContent='🔒 پس از تحویل آزمون درس '+faNum(sequence.lessonNumber)+' باز می‌شود';
+         const button=card.querySelector('.card-bottom .play');if(button){button.disabled=true;button.textContent='قفل است';button.style.opacity='.45';button.style.cursor='not-allowed';}
+       }
+     });
+   }catch(e){
+     console.warn('Sequential exam card refresh failed:',e);
+     [...root.querySelectorAll('.lesson-card .academy-lesson-attempt-state-v13')].forEach(el=>{el.textContent='وضعیت آزمون قابل دریافت نیست.';});
+   }
+ };
+ async function refreshMissedExamsSequential(){
+   if(!student||teacher||!db||!student.id)return;
+   const box=document.getElementById('academyStudentMissedExamsV77');if(!box)return;
+   const count=box.querySelector('.v77-count'),list=box.querySelector('.v77-list');
+   if(count)count.textContent='در حال دریافت آزمون‌های قابل شرکت...';
+   if(list)list.replaceChildren();
+   try{
+     const grade=Number(student.grade);
+     const {data,error}=await db.from('exams')
+       .select('id,title,subject,lesson_number,grade,is_active,created_at')
+       .eq('grade',grade).eq('is_active',true);
+     if(error)throw error;
+     const active=sortExams(data||[]),bySubject=new Map();
+     active.forEach(ex=>{const key=String(ex.subject||'');if(!bySubject.has(key))bySubject.set(key,[]);bySubject.get(key).push(ex);});
+     const allExams=active,attempts=await getAttemptMap(allExams),available=[];
+     for(const exams of bySubject.values()){
+       const sequence=getLessonSequence(exams,attempts);
+       if(sequence.exam&&!sequence.blocked)available.push(sequence.exam);
+     }
+     available.sort((a,b)=>String(a.subject||'').localeCompare(String(b.subject||''),'fa')||Number(a.lesson_number)-Number(b.lesson_number));
+     if(count)count.textContent='📘 آزمون‌های باز و قابل شرکت: '+faNum(available.length);
+     if(list&&available.length){
+       const ul=document.createElement('ul');
+       available.forEach(ex=>{const li=document.createElement('li');li.textContent=String(ex.subject||'درس')+' · درس '+faNum(ex.lesson_number)+' · '+String(ex.title||'آزمون');ul.appendChild(li);});
+       list.replaceChildren(ul);
+     }
+     box.style.display='block';
+   }catch(e){
+     console.warn('Sequential available exams refresh failed:',e);
+     if(count)count.textContent='فهرست آزمون‌های قابل شرکت قابل دریافت نیست';
+     if(list){const msg=document.createElement('div');msg.className='v77-error';msg.textContent='وضعیت آزمون‌ها از پایگاه داده دریافت نشد.';list.replaceChildren(msg);}
+     box.style.display='block';
+   }
+ }
+ window.academyRefreshMissedExamsV77=refreshMissedExamsSequential;
+ const oldFinish=window.finishExam;
+ if(typeof oldFinish==='function'){
+   window.finishExam=async function(){
+     const result=await oldFinish.apply(this,arguments);
+     if(student&&!teacher){setTimeout(()=>window.academyRefreshLessonAttemptCardsV13?.(),250);setTimeout(refreshMissedExamsSequential,350);}
+     return result;
+   };
+ }
+ const oldChoose=window.chooseSubject;
+ if(typeof oldChoose==='function'){
+   window.chooseSubject=function(){const result=oldChoose.apply(this,arguments);if(student&&!teacher)setTimeout(()=>window.academyRefreshLessonAttemptCardsV13?.(),180);return result;};
+ }
+ const oldLogin=window.studentLogin;
+ if(typeof oldLogin==='function'){
+   window.studentLogin=async function(){const result=await oldLogin.apply(this,arguments);if(student&&!teacher){setTimeout(()=>window.academyRefreshLessonAttemptCardsV13?.(),200);setTimeout(refreshMissedExamsSequential,300);}return result;};
+ }
+ document.addEventListener('DOMContentLoaded',()=>{if(student&&!teacher)setTimeout(refreshMissedExamsSequential,250);});
+ window.addEventListener('load',()=>{if(student&&!teacher)setTimeout(refreshMissedExamsSequential,350);});
+})();
+</script>
