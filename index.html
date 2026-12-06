@@ -1167,6 +1167,12 @@ async function refreshStudentCoinBalance(){
   luckyBox.addEventListener('click',claimStudentLuckyBoxV1);
   bar.appendChild(luckyBox);
  }
+ // بازخورد لمسی را در خودِ رویداد لمس و پیش از هر درخواست شبکه اجرا می‌کنیم.
+ // زمان‌سنج مانع اجرای دوباره ویبره هنگام رسیدن رویداد click می‌شود.
+ if(!luckyBox.dataset.hapticBoundV1){
+  luckyBox.dataset.hapticBoundV1='1';
+  luckyBox.addEventListener('pointerdown',()=>triggerLuckyBoxHapticV1(),{passive:true});
+ }
  await refreshStudentLuckyBoxStateV1();
  try{
   // شناسه دانش‌آموز از مرورگر ارسال نمی‌شود؛ Policy مبتنی بر current_student_id دسترسی را محدود می‌کند.
@@ -1203,6 +1209,17 @@ async function refreshStudentCoinBalance(){
 
 let studentLuckyBoxTimerV1=null;
 let studentLuckyBoxNextAtV1=null;
+let studentLuckyBoxLastHapticV1=0;
+function triggerLuckyBoxHapticV1(){
+ const now=Date.now();
+ if(now-studentLuckyBoxLastHapticV1<650)return false;
+ studentLuckyBoxLastHapticV1=now;
+ try{
+  const vibration=(navigator&& (navigator.vibrate||navigator.webkitVibrate));
+  if(typeof vibration!=='function'||document.visibilityState!=='visible')return false;
+  return vibration.call(navigator,[65,35,85])!==false;
+ }catch(error){console.debug('بازخورد لرزشی در این مرورگر در دسترس نیست:',error);return false;}
+}
 function formatLuckyBoxRemainingV1(seconds){
  const s=Math.max(0,Math.floor(seconds));
  const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
@@ -1232,26 +1249,29 @@ function setLuckyBoxCooldownV1(nextAt){
 async function refreshStudentLuckyBoxStateV1(){
  if(!db||!student||teacher)return;
  const box=document.getElementById('studentLuckyBoxV1');
- if(box){box.disabled=true;box.querySelector('.student-lucky-box-timer-v1').textContent='در حال بررسی...';}
+ const timer=box?.querySelector('.student-lucky-box-timer-v1');
+ if(box){box.disabled=true;if(timer)timer.textContent='در حال بررسی...';}
  try{
-  const {data,error}=await db.from('student_coin_ledger').select('created_at')
-   .eq('source_type','lucky_box_reward').order('created_at',{ascending:false}).limit(1).maybeSingle();
+  // وضعیت از RPC امن خوانده می‌شود؛ خواندن مستقیم ledger ممکن است به‌علت RLS خالی برگردد.
+  const {data,error}=await db.rpc('get_student_lucky_box_status_v1');
   if(error)throw error;
-  if(data?.created_at){
-   const next=new Date(new Date(data.created_at).getTime()+86400000);
-   if(next.getTime()>Date.now()){setLuckyBoxCooldownV1(next.toISOString());return;}
+  if(data?.error==='student_not_found')throw new Error('student_not_found');
+  if(data?.next_available_at && new Date(data.next_available_at).getTime()>Date.now()){
+   setLuckyBoxCooldownV1(data.next_available_at);
+  }else{
+   setLuckyBoxCooldownV1(null);
   }
-  setLuckyBoxCooldownV1(null);
  }catch(e){
   console.warn('بررسی زمان جعبه شانس ناموفق بود:',e);
-  if(box){box.disabled=true;box.querySelector('.student-lucky-box-timer-v1').textContent='عدم دسترسی';}
+  // اجازه کلیک باقی می‌ماند؛ خود RPC دریافت جایزه، محدودیت ۲۴ ساعت را قطعی کنترل می‌کند.
+  if(box){box.disabled=false;box.classList.remove('is-cooling');if(timer)timer.textContent='';}
  }
 }
 async function claimStudentLuckyBoxV1(){
  const box=document.getElementById('studentLuckyBoxV1');
  if(!box||box.disabled||!db||!student||teacher)return;
  box.disabled=true;box.classList.add('is-opening');
- if(navigator.vibrate)try{navigator.vibrate(120);}catch{}
+ triggerLuckyBoxHapticV1();
  const icon=box.querySelector('.student-lucky-box-icon-v1');
  if(icon){icon.classList.remove('is-broken','is-open-animation-v2');icon.classList.add('is-shaking');}
  try{
@@ -1281,7 +1301,7 @@ async function claimStudentLuckyBoxV1(){
 if(!document.getElementById('studentCoinBalanceStyle')){
  const style=document.createElement('style');
  style.id='studentCoinBalanceStyle';
- style.textContent='.student-coin-balance{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:7px 13px;border:1px solid #e2bd62;border-radius:16px;background:linear-gradient(145deg,#fff9e8,#ffe8a6);color:#76520b;font-size:13px;font-weight:900;white-space:nowrap;cursor:pointer;box-shadow:0 4px 12px #a8782520;transition:transform .18s,box-shadow .18s}.student-coin-balance:hover{transform:translateY(-1px);box-shadow:0 6px 16px #a8782530}.student-coin-wallet-icon{width:34px;height:34px;flex:none;filter:drop-shadow(0 2px 2px #9a681833)}.student-wallet-open-hint{font-size:10px;color:#96712b;border-right:1px solid #e5cd91;padding-right:8px}.student-coin-wallet-modal{position:fixed;inset:auto auto 0 0;z-index:100000;display:block;padding:0;background:transparent;pointer-events:none;max-width:calc(100vw - 28px)}.student-coin-wallet-card{width:min(330px,calc(100vw - 28px));max-height:none;overflow:visible;background:#fff;border:1px solid #dce7fb;border-radius:17px;padding:12px 14px;box-shadow:0 8px 25px #293b6530;direction:rtl;pointer-events:auto}.student-coin-wallet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.student-coin-wallet-head h3{margin:0;color:#684a12}.student-coin-wallet-close{border:0;border-radius:10px;padding:7px 12px;background:#f1f3f8;color:#334;font-weight:800;cursor:pointer}.student-coin-wallet-total{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:linear-gradient(120deg,#fff5d5,#fffaf0);border:1px solid #f0d999;margin:12px 0 18px}.student-coin-wallet-total strong{font-size:25px;color:#80590c}.student-coin-ledger-row{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:12px 4px;border-bottom:1px solid #edf0f5}.student-coin-ledger-source{font-weight:900;color:#33496d}.student-coin-ledger-detail{font-size:12px;color:#69758a;line-height:1.8}.student-coin-ledger-amount{font-weight:900;color:#16845d;white-space:nowrap}.student-coin-ledger-date{grid-column:1/-1;font-size:11px;color:#8791a2}@media(max-width:520px){.student-coin-balance{gap:6px;padding:6px 9px;font-size:11px}.student-coin-wallet-icon{width:29px;height:29px}.student-wallet-open-hint{display:none}.student-coin-wallet-card{padding:14px}}.student-lucky-box-v1{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:132px;min-height:48px;padding:6px 12px;border:1px solid #d8a9ff;border-radius:16px;background:linear-gradient(135deg,#fff7d6,#f4dcff 52%,#dff8ff);color:#573477;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 4px 14px #8c55b52b;transition:transform .2s,filter .2s;position:relative;overflow:hidden}.student-lucky-box-v1:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.04)}.student-lucky-box-v1:disabled{cursor:default;opacity:.86}.student-lucky-box-icon-v1{font-size:29px;line-height:1;filter:drop-shadow(0 0 7px #ffc83d);display:inline-block}.student-lucky-box-copy-v1{display:flex;flex-direction:column;align-items:flex-start;gap:2px;white-space:nowrap}.student-lucky-box-copy-v1 strong{font-size:12px}.student-lucky-box-copy-v1 small{font-size:10px;font-weight:800}.student-lucky-box-timer-v1{font-size:10px;font-weight:900;white-space:nowrap}.student-lucky-box-icon-v1.is-shaking{animation:luckyBoxShakeV1 .55s ease-in-out 1}.student-lucky-box-icon-v1.is-broken{animation:luckyBoxBreakV1 .55s ease-out 1;opacity:.35;transform:scale(1.35) rotate(18deg)}.student-lucky-box-v1.is-opened{background:linear-gradient(135deg,#f0fff4,#d8f7e4);border-color:#8ed8a7}.student-lucky-box-v1.is-cooling .student-lucky-box-icon-v1{filter:grayscale(.6);opacity:.7}@keyframes luckyBoxShakeV1{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg) translateX(-2px)}40%{transform:rotate(12deg) translateX(2px)}60%{transform:rotate(-9deg)}80%{transform:rotate(8deg)}}@keyframes luckyBoxBreakV1{0%{transform:scale(1)}45%{transform:scale(1.35) rotate(18deg)}100%{transform:scale(.75) rotate(25deg);opacity:.35}}';
+ style.textContent='.student-coin-balance{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:7px 13px;border:1px solid #e2bd62;border-radius:16px;background:linear-gradient(145deg,#fff9e8,#ffe8a6);color:#76520b;font-size:13px;font-weight:900;white-space:nowrap;cursor:pointer;box-shadow:0 4px 12px #a8782520;transition:transform .18s,box-shadow .18s}.student-coin-balance:hover{transform:translateY(-1px);box-shadow:0 6px 16px #a8782530}.student-coin-wallet-icon{width:34px;height:34px;flex:none;filter:drop-shadow(0 2px 2px #9a681833)}.student-wallet-open-hint{font-size:10px;color:#96712b;border-right:1px solid #e5cd91;padding-right:8px}.student-coin-wallet-modal{position:fixed;inset:auto auto 0 0;z-index:100000;display:block;padding:0;background:transparent;pointer-events:none;max-width:calc(100vw - 28px)}.student-coin-wallet-card{width:min(330px,calc(100vw - 28px));max-height:none;overflow:visible;background:#fff;border:1px solid #dce7fb;border-radius:17px;padding:12px 14px;box-shadow:0 8px 25px #293b6530;direction:rtl;pointer-events:auto}.student-coin-wallet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.student-coin-wallet-head h3{margin:0;color:#684a12}.student-coin-wallet-close{border:0;border-radius:10px;padding:7px 12px;background:#f1f3f8;color:#334;font-weight:800;cursor:pointer}.student-coin-wallet-total{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:linear-gradient(120deg,#fff5d5,#fffaf0);border:1px solid #f0d999;margin:12px 0 18px}.student-coin-wallet-total strong{font-size:25px;color:#80590c}.student-coin-ledger-row{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:12px 4px;border-bottom:1px solid #edf0f5}.student-coin-ledger-source{font-weight:900;color:#33496d}.student-coin-ledger-detail{font-size:12px;color:#69758a;line-height:1.8}.student-coin-ledger-amount{font-weight:900;color:#16845d;white-space:nowrap}.student-coin-ledger-date{grid-column:1/-1;font-size:11px;color:#8791a2}@media(max-width:520px){.student-coin-balance{gap:6px;padding:6px 9px;font-size:11px}.student-coin-wallet-icon{width:29px;height:29px}.student-wallet-open-hint{display:none}.student-coin-wallet-card{padding:14px}}.student-lucky-box-v1{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:132px;min-height:48px;padding:6px 12px;border:1px solid #d8a9ff;border-radius:16px;background:linear-gradient(135deg,#fff7d6,#f4dcff 52%,#dff8ff);color:#573477;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 4px 14px #8c55b52b;transition:transform .2s,filter .2s;position:relative;overflow:hidden}.student-lucky-box-v1:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.04)}.student-lucky-box-v1:disabled{cursor:default;opacity:.86}.student-lucky-box-icon-v1{font-size:29px;line-height:1;filter:drop-shadow(0 0 7px #ffc83d);display:inline-block}.student-lucky-box-copy-v1{display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}.student-lucky-box-copy-v1 strong{font-size:12px}.student-lucky-box-copy-v1 small{font-size:10px;font-weight:800}.student-lucky-box-timer-v1{display:block;min-height:14px;margin-top:2px;font-size:10px;font-weight:900;line-height:1.4;white-space:nowrap;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}.student-lucky-box-icon-v1.is-shaking{animation:luckyBoxShakeV1 .55s ease-in-out 1}.student-lucky-box-icon-v1.is-broken{animation:luckyBoxBreakV1 .55s ease-out 1;opacity:.35;transform:scale(1.35) rotate(18deg)}.student-lucky-box-v1.is-opened{background:linear-gradient(135deg,#f0fff4,#d8f7e4);border-color:#8ed8a7}.student-lucky-box-v1.is-cooling .student-lucky-box-icon-v1{filter:grayscale(.6);opacity:.7}@keyframes luckyBoxShakeV1{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg) translateX(-2px)}40%{transform:rotate(12deg) translateX(2px)}60%{transform:rotate(-9deg)}80%{transform:rotate(8deg)}}@keyframes luckyBoxBreakV1{0%{transform:scale(1)}45%{transform:scale(1.35) rotate(18deg)}100%{transform:scale(.75) rotate(25deg);opacity:.35}}';
  document.head.appendChild(style);
 }
 if(!document.getElementById('studentCoinWalletRulesStyleV1')){const st=document.createElement('style');st.id='studentCoinWalletRulesStyleV1';st.textContent='.student-coin-wallet-info-only{width:100%;max-height:none;text-align:center}.student-coin-wallet-info-only .student-coin-wallet-head{display:none}.student-coin-wallet-rules{display:grid;gap:6px;margin:0 auto;max-width:290px}.student-coin-wallet-rules div{padding:7px 8px;border-radius:10px;background:linear-gradient(120deg,#f1f5ff,#fff);border:1px solid #dfe7fb;color:#33496d;font-size:13px;font-weight:900;line-height:1.65}';document.head.appendChild(st);}
