@@ -892,6 +892,17 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{opa
 }
 </style>
 
+
+<style id="academy-reward-toast-center-v1">
+#toast.toast{position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:max-content;max-width:min(92vw,520px);padding:18px 24px;border:2px solid #ffe08a;border-radius:20px;background:linear-gradient(135deg,#273b68,#485e91);color:#fff;text-align:center;font-size:clamp(15px,2.5vw,19px);font-weight:900;line-height:1.8;box-shadow:0 18px 50px #1b2b4d55;z-index:99999}
+#toast.toast.show{display:block!important;animation:academyRewardToastPopV1 .28s ease-out both}
+@keyframes academyRewardToastPopV1{from{opacity:0;transform:translate(-50%,-50%) scale(.82)!important}to{opacity:1;transform:translate(-50%,-50%) scale(1)!important}}
+.leaderboard-online-dot-v1{display:inline-block;width:9px;height:9px;min-width:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px #22c55e28;animation:academyOnlineBlinkV1 1.15s ease-in-out infinite;vertical-align:middle}
+.leaderboard-online-dot-v1[hidden]{display:none!important}
+@keyframes academyOnlineBlinkV1{0%,100%{opacity:1;box-shadow:0 0 0 2px #22c55e28,0 0 7px #22c55e88}50%{opacity:.28;box-shadow:0 0 0 1px #22c55e18}}
+@media(prefers-reduced-motion:reduce){.leaderboard-online-dot-v1{animation:none}}
+</style>
+
 </head><body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">🎓</div><div>آکادمی مسابقات و دانایی<small style="display:block;font-size:10px;color:#8792ac;letter-spacing:2px">GAME • LEARN • GROW</small></div></div><nav class="nav"><button type="button" onclick="academyOpenMembershipV1()">📝 عضویت</button><button onclick="openInfo('teacher')">👨‍🏫 پنل معلم</button><button onclick="openInfo('guide')">📘 راهنما</button><button onclick="openInfo('about')">⭐ درباره ما</button></nav></header>
 
@@ -1217,15 +1228,12 @@ function setLuckyBoxCooldownV1(nextAt){
  const tick=()=>{
   const left=studentLuckyBoxNextAtV1?Math.ceil((studentLuckyBoxNextAtV1-Date.now())/1000):0;
   const timer=box.querySelector('.student-lucky-box-timer-v1');
-  const copy=box.querySelector('.student-lucky-box-copy-v1');
   if(left>0){
    box.disabled=true;box.classList.add('is-cooling');
-   if(copy)copy.hidden=true;
-   if(timer){timer.hidden=false;timer.textContent=formatLuckyBoxRemainingV1(left);}
+   if(timer)timer.textContent=formatLuckyBoxRemainingV1(left);
   }else{
    box.disabled=false;box.classList.remove('is-cooling');
-   if(copy)copy.hidden=false;
-   if(timer){timer.textContent='';timer.hidden=true;}
+   if(timer)timer.textContent='دریافت ۱۰ سکه';
    if(studentLuckyBoxTimerV1){clearInterval(studentLuckyBoxTimerV1);studentLuckyBoxTimerV1=null;}
   }
  };
@@ -1235,7 +1243,7 @@ function setLuckyBoxCooldownV1(nextAt){
 async function refreshStudentLuckyBoxStateV1(){
  if(!db||!student||teacher)return;
  const box=document.getElementById('studentLuckyBoxV1');
- if(box){box.disabled=true;box.classList.add('is-cooling');const copy=box.querySelector('.student-lucky-box-copy-v1');if(copy)copy.hidden=true;const timer=box.querySelector('.student-lucky-box-timer-v1');if(timer){timer.hidden=false;timer.textContent='در حال بررسی...';}}
+ if(box){box.disabled=true;box.querySelector('.student-lucky-box-timer-v1').textContent='در حال بررسی...';}
  try{
   const {data,error}=await db.from('student_coin_ledger').select('created_at')
    .eq('source_type','lucky_box_reward').order('created_at',{ascending:false}).limit(1).maybeSingle();
@@ -1247,8 +1255,26 @@ async function refreshStudentLuckyBoxStateV1(){
   setLuckyBoxCooldownV1(null);
  }catch(e){
   console.warn('بررسی زمان جعبه شانس ناموفق بود:',e);
-  if(box){box.disabled=true;box.classList.add('is-cooling');const copy=box.querySelector('.student-lucky-box-copy-v1');if(copy)copy.hidden=true;const timer=box.querySelector('.student-lucky-box-timer-v1');if(timer){timer.hidden=false;timer.textContent='عدم دسترسی';}}
+  if(box){box.disabled=true;box.querySelector('.student-lucky-box-timer-v1').textContent='عدم دسترسی';}
  }
+}
+function playAcademyCoinRewardSoundV1(){
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  const ctx=new AudioContextClass();
+  const play=()=>{
+   const start=ctx.currentTime;
+   [523.25,659.25,783.99].forEach((frequency,index)=>{
+    const at=start+index*.105,osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(frequency,at);
+    gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.13,at+.018);gain.gain.exponentialRampToValueAtTime(.0001,at+.24);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+.25);
+   });
+   setTimeout(()=>{try{ctx.close();}catch{}},650);
+  };
+  if(ctx.state==='suspended')ctx.resume().then(play).catch(()=>{try{ctx.close();}catch{}});else play();
+ }catch(error){console.debug('پخش صدای جایزه در این مرورگر ممکن نشد:',error);}
 }
 async function claimStudentLuckyBoxV1(){
  const box=document.getElementById('studentLuckyBoxV1');
@@ -1267,6 +1293,7 @@ async function claimStudentLuckyBoxV1(){
    setLuckyBoxCooldownV1(timer);
    await refreshStudentCoinBalance();
    if(typeof toast==='function')toast('🎉 تبریک! ۱۰ سکه به کیف پولت اضافه شد.');
+   playAcademyCoinRewardSoundV1();
   }else if(data?.error==='cooldown'){
    setLuckyBoxCooldownV1(data.next_available_at);
    if(typeof toast==='function')toast('جعبه شانس هنوز آماده نیست.');
@@ -2220,7 +2247,7 @@ async function loadAcademyLeaderboard(){
   root.className='leaderboard-loading';
   root.innerHTML=`<div class="grade-leaderboard-grid">${[5,4,1,2,3,6].map(g=>{
    const list=rows.filter(r=>Number(r.grade)===g).sort((a,b)=>Number(a.rank||999999)-Number(b.rank||999999)).slice(0,10);
-   const content=list.length?`<div class="grade-leaderboard-scroll" tabindex="0" aria-label="رتبه‌بندی ده دانش‌آموز برتر پایه ${gradeNames[g]}"><table class="grade-leaderboard-table"><thead><tr><th>رتبه</th><th>نام و نام خانوادگی دانش‌آموز</th><th>آزمون</th><th>مجموع امتیاز</th></tr></thead><tbody>${list.map((r,i)=>{const avatarIndex=avatarByStudentId[String(r.student_id||'').trim()];const face=typeof window.academyGetAvatarHtmlV124==='function'&&Number.isInteger(avatarIndex)?window.academyGetAvatarHtmlV124(avatarIndex):'👤';return `<tr><td><span class="rank-medal">${i===0?'🥇':i===1?'🥈':i===2?'🥉':fa(i+1)}</span></td><td><span class="leaderboard-name-wrap"><span class="leaderboard-avatar" role="img" aria-label="${Number.isInteger(avatarIndex)?'آواتار انتخاب‌شدهٔ دانش‌آموز':'آواتار انتخاب نشده'}">${face}</span><span class="leaderboard-student-name">${escapeHtml(r.student_name||'—')}</span></span></td><td>${fa(Number(r.completed_exams||0))}</td><td><b>${fa(Number(r.total_score||0))}</b></td></tr>`}).join('')}</tbody></table></div>`:'';
+   const content=list.length?`<div class="grade-leaderboard-scroll" tabindex="0" aria-label="رتبه‌بندی ده دانش‌آموز برتر پایه ${gradeNames[g]}"><table class="grade-leaderboard-table"><thead><tr><th>رتبه</th><th>نام و نام خانوادگی دانش‌آموز</th><th>آزمون</th><th>مجموع امتیاز</th></tr></thead><tbody>${list.map((r,i)=>{const avatarIndex=avatarByStudentId[String(r.student_id||'').trim()];const face=typeof window.academyGetAvatarHtmlV124==='function'&&Number.isInteger(avatarIndex)?window.academyGetAvatarHtmlV124(avatarIndex):'👤';return `<tr><td><span class="rank-medal">${i===0?'🥇':i===1?'🥈':i===2?'🥉':fa(i+1)}</span></td><td><span class="leaderboard-name-wrap"><span class="leaderboard-avatar" role="img" aria-label="${Number.isInteger(avatarIndex)?'آواتار انتخاب‌شدهٔ دانش‌آموز':'آواتار انتخاب نشده'}">${face}</span><span class="leaderboard-student-name">${escapeHtml(r.student_name||'—')}</span><span class="leaderboard-online-dot-v1" data-student-id="${escapeHtml(String(r.student_id||''))}" title="آنلاین" aria-label="آنلاین"${window.academyIsStudentOnlineV1?.(r.student_id)?'':' hidden'}></span></span></td><td>${fa(Number(r.completed_exams||0))}</td><td><b>${fa(Number(r.total_score||0))}</b></td></tr>`}).join('')}</tbody></table></div>`:'';
    return `<section class="grade-leaderboard-card${list.length?'':' grade-leaderboard-card-empty'}" style="--grade-tint:${palettes[g]}"><h3>🏅 پایه ${gradeNames[g]}</h3>${content}</section>`;
   }).join('')}</div>`;
  }catch(e){root.innerHTML='<div class="notice">دریافت رتبه‌بندی ناموفق بود: '+escapeHtml(e.message)+'</div>';}
@@ -7800,6 +7827,16 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
 })();
 </script>
 
+
+<script>
+window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
+ const ids=typeof window.academyIsStudentOnlineV1==='function'?null:null;
+ document.querySelectorAll('.leaderboard-online-dot-v1[data-student-id]').forEach(dot=>{
+  dot.hidden=!window.academyIsStudentOnlineV1?.(dot.dataset.studentId);
+ });
+});
+</script>
+
 </body>\n<!-- ACADEMY WHEEL REPORT DEDICATED ADMIN MENU V6 -->
 <script id="academy-wheel-report-dedicated-menu-v6">
 (function(){
@@ -8251,6 +8288,22 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
     const state=channel.presenceState()||{};
     return Object.entries(state).flatMap(([key,entries])=>(Array.isArray(entries)?entries:[]).map(entry=>({key,...(entry||{})})));
   }
+  function onlineStudentIds(){
+    const ids=new Set();
+    summarize(studentChannel).forEach(entry=>{
+      if(entry.role!=='student'||entry.presence_type!=='authenticated_student')return;
+      const id=String(entry.student_id||'').trim();if(id)ids.add(id);
+    });
+    return ids;
+  }
+  window.academyIsStudentOnlineV1=id=>!!id&&onlineStudentIds().has(String(id).trim());
+  function publishLeaderboardOnlineState(){
+    const ids=onlineStudentIds();
+    document.querySelectorAll('.leaderboard-online-dot-v1[data-student-id]').forEach(dot=>{
+      dot.hidden=!ids.has(dot.dataset.studentId||'');
+    });
+    window.dispatchEvent(new CustomEvent('academy-leaderboard-online-updated-v1'));
+  }
   function visitorCount(){
     const entries=summarize(visitorChannel);
     const identities=new Set();
@@ -8402,13 +8455,13 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
     studentChannelReady=false;
     const channel=db.channel(studentChannelName,{config:{presence:{key:tabKey}}});
     studentChannel=channel;
-    channel.on('presence',{event:'sync'},()=>{lastStudentSyncAt=new Date().toISOString();renderStudentRoster();});
-    channel.on('presence',{event:'join'},renderStudentRoster);
-    channel.on('presence',{event:'leave'},renderStudentRoster);
+    channel.on('presence',{event:'sync'},()=>{lastStudentSyncAt=new Date().toISOString();publishLeaderboardOnlineState();renderStudentRoster();});
+    channel.on('presence',{event:'join'},()=>{publishLeaderboardOnlineState();renderStudentRoster();});
+    channel.on('presence',{event:'leave'},()=>{publishLeaderboardOnlineState();renderStudentRoster();});
     channel.subscribe(async status=>{
       if(status==='CLOSED'&&intentionallyRemovedChannels.has(channel))return;
       studentChannelStatus=status;console.info('[Academy Presence] authenticated participants channel status:',status);
-      if(status==='SUBSCRIBED'){studentChannelReady=true;studentReconnectDelay=2000;scheduleStudentPresenceRefresh();await updateStudentParticipantPresence();renderStudentRoster();}
+      if(status==='SUBSCRIBED'){studentChannelReady=true;studentReconnectDelay=2000;scheduleStudentPresenceRefresh();await updateStudentParticipantPresence();publishLeaderboardOnlineState();renderStudentRoster();}
       else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){studentChannelReady=false;console.error('[Academy Presence] participants channel unavailable:',status);scheduleReconnect('student');const list=document.getElementById('academyTeacherOnlineRosterListV1');if(list&&rosterOpen)list.textContent='در حال اتصال مجدد فهرست شرکت‌کنندگان...';}
     });
   }
@@ -9613,79 +9666,4 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
  #studentBar .student-lucky-box-timer-v1{font-size:9px!important;white-space:normal!important}
 }
 @media(prefers-reduced-motion:reduce){#studentBar .lucky-chest-coin-v2,#studentBar .chest-coin-back-v2,#studentBar .chest-coin-front-v2,#studentBar .lucky-chest-aura-v2{animation:none!important}}
-</style>
-
-<style id="academy-student-header-layout-confirmed-v1">
-/* چیدمان نهایی بر پایه ساختار واقعی سربرگ موجود؛ بدون ساختن کارت یا لایه تکراری */
-#studentBar.academy-student-header-v77,#studentBar[style*="display: block"]{
- display:grid!important;
- grid-template-columns:66px minmax(110px,1fr) minmax(180px,1.35fr) 96px!important;
- grid-template-rows:auto 38px 38px!important;
- grid-template-areas:"profile welcome welcome exit" "profile lucky lucky coin" "profile lucky lucky diamond"!important;
- align-items:center!important;justify-content:stretch!important;
- column-gap:10px!important;row-gap:7px!important;
- min-height:0!important;padding:11px 13px!important;
- width:calc(100% - 24px)!important;max-width:900px!important;
- box-sizing:border-box!important;overflow:visible!important;
-}
-#studentBar .academy-real-profile{grid-area:profile!important;align-self:stretch!important;justify-self:center!important}
-#studentBar .academy-student-welcome-v77{grid-area:welcome!important;min-width:0!important;text-align:center!important}
-#studentBar .academy-student-exit-v77,
-#studentBar #studentCoinBalance,
-#studentBar #studentDiamondBalance{
- grid-area:auto!important;justify-self:stretch!important;align-self:stretch!important;
- display:flex!important;align-items:center!important;justify-content:center!important;
- box-sizing:border-box!important;width:96px!important;min-width:96px!important;max-width:96px!important;
- height:38px!important;min-height:38px!important;max-height:38px!important;
- margin:0!important;padding:4px 6px!important;border-radius:11px!important;
- white-space:nowrap!important;overflow:hidden!important;
-}
-#studentBar .academy-student-exit-v77{grid-area:exit!important;font-size:12px!important}
-#studentBar #studentCoinBalance{grid-area:coin!important;gap:5px!important}
-#studentBar #studentDiamondBalance{grid-area:diamond!important;gap:5px!important}
-#studentBar .student-coin-wallet-icon,#studentBar .student-diamond-icon{width:24px!important;height:24px!important;flex:0 0 24px!important}
-#studentBar .student-coin-balance-label,#studentBar .student-diamond-label,#studentBar .student-diamond-label strong{font-size:11px!important;white-space:nowrap!important}
-/* صندوق الحظ: الأيقونة أولاً والعنوان/العدّاد أسفلها مباشرة */
-#studentBar #studentLuckyBoxV1{
- grid-area:lucky!important;justify-self:stretch!important;align-self:stretch!important;
- display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
- gap:1px!important;width:100%!important;min-width:0!important;max-width:none!important;
- min-height:83px!important;height:100%!important;padding:3px 8px!important;
- box-sizing:border-box!important;text-align:center!important;
-}
-#studentBar .student-lucky-box-icon-v1{width:58px!important;height:54px!important;flex:0 0 54px!important;display:grid!important;place-items:center!important}
-#studentBar .lucky-chest-svg-v2{width:58px!important;height:54px!important}
-#studentBar .student-lucky-box-copy-v1{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;white-space:normal!important;line-height:1.25!important}
-#studentBar .student-lucky-box-copy-v1[hidden]{display:none!important}
-#studentBar .student-lucky-box-copy-v1 strong{font-size:12px!important;line-height:1.35!important}
-#studentBar .student-lucky-box-copy-v1 small{display:none!important}
-#studentBar .student-lucky-box-timer-v1{display:block!important;max-width:100%!important;margin:0!important;font-size:11px!important;line-height:1.3!important;white-space:nowrap!important;text-align:center!important}
-#studentBar .student-lucky-box-timer-v1[hidden]{display:none!important}
-@media(max-width:720px){
- #studentBar.academy-student-header-v77,#studentBar[style*="display: block"]{
-  grid-template-columns:56px minmax(0,1fr) 80px!important;
-  grid-template-rows:auto 38px 38px!important;
-  grid-template-areas:"profile welcome exit" "profile lucky coin" "profile lucky diamond"!important;
-  column-gap:7px!important;row-gap:6px!important;padding:9px!important;
-  width:calc(100% - 16px)!important;
- }
- #studentBar .academy-real-profile,#studentBar .academy-real-profile-button{width:52px!important;height:52px!important;min-width:52px!important;max-width:52px!important}
- #studentBar .academy-real-profile-face{font-size:25px!important}
- #studentBar .academy-student-exit-v77,
- #studentBar #studentCoinBalance,
- #studentBar #studentDiamondBalance{width:80px!important;min-width:80px!important;max-width:80px!important;height:36px!important;min-height:36px!important;max-height:36px!important;padding:3px 4px!important}
- #studentBar .academy-student-exit-v77{font-size:11px!important}
- #studentBar .student-coin-wallet-icon,#studentBar .student-diamond-icon{width:22px!important;height:22px!important;flex-basis:22px!important}
- #studentBar .student-coin-balance-label,#studentBar .student-diamond-label,#studentBar .student-diamond-label strong{font-size:10px!important}
- #studentBar #studentLuckyBoxV1{min-height:80px!important;padding:2px 4px!important}
- #studentBar .student-lucky-box-icon-v1{width:52px!important;height:48px!important;flex-basis:48px!important}
- #studentBar .lucky-chest-svg-v2{width:52px!important;height:48px!important}
- #studentBar .student-lucky-box-copy-v1 strong{font-size:11px!important}
- #studentBar .student-lucky-box-timer-v1{font-size:10px!important}
-}
-@media(max-width:380px){
- #studentBar.academy-student-header-v77,#studentBar[style*="display: block"]{grid-template-columns:48px minmax(0,1fr) 72px!important;column-gap:5px!important;padding:7px!important}
- #studentBar .academy-real-profile,#studentBar .academy-real-profile-button{width:46px!important;height:46px!important;min-width:46px!important;max-width:46px!important}
- #studentBar .academy-student-exit-v77,#studentBar #studentCoinBalance,#studentBar #studentDiamondBalance{width:72px!important;min-width:72px!important;max-width:72px!important}
-}
 </style>
