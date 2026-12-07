@@ -1980,7 +1980,7 @@ async function createStudentV21(){
 
 // نسخه ۲۲: سازنده آزمون، ویرایش سؤال‌ها و تصحیح پاسخ‌های تشریحی
 const QUESTION_TYPES_V22=[
- ['single_choice','چهارگزینه‌ای'],['matching_pairs','جورچین اصلی (جفت‌کلمات)'],
+ ['single_choice','چهارگزینه‌ای'],['word_building','جورچین حروف'],['matching_pairs','جفت‌کلمات'],
  ['essay','تشریحی'],['fill_blank','جای خالی'],['short_answer','پاسخ کوتاه'],['matching','وصل‌کردنی']
 ];
 let builderExamV22=null,currentReportExamV22=null;
@@ -6890,6 +6890,215 @@ window.renderReportGradeTabsV69=function(allowed,list,activeGrade=null){
  };
 })();
 </script>
+<script id="academy-standard-word-puzzle-v1">
+(function(){
+ 'use strict';
+ // جورچین از نوع موجود word_building استفاده می‌کند؛ هر واژه یک سؤال استاندارد است.
+ // بنابراین هر پاسخ جداگانه با save_exam_answer_with_feedback ذخیره و توسط finish_exam_attempt نمره‌دهی می‌شود.
+ const WORD_TYPE='word_building';
+ // قالب جورچین برای فارسی پنجم: درس سوم الگوی مرجع است و درس دوم نیز
+ // از همان مسیر اجرا می‌شود. آزمون‌های بعدی با عنوان «جورچین» نیز خودکار
+ // همین موتور را می‌گیرند؛ تعداد و بارم از سؤال‌های واقعی همان آزمون می‌آید.
+ function hasMatchingPairs(rows){
+   return Array.isArray(rows)&&rows.some(q=>String(q?.question_type||'').trim().toLowerCase()==='matching_pairs');
+ }
+ function isWordPuzzleExam(ex,rows){
+   // نوع واقعی سؤال بر تشخیص مبتنی بر پایه/شماره درس اولویت دارد.
+   if(hasMatchingPairs(rows))return false;
+   let grade=Number(ex?.grade);
+   if(!Number.isFinite(grade)&&typeof gradeNumber==='function')grade=Number(gradeNumber(ex?.grade));
+   let subject=String(ex?.subject||'').trim();
+   if(typeof subjectDbName==='function')subject=String(subjectDbName(subject)).trim();
+   const lesson=Number(ex?.lesson_number);
+   const label=String((ex?.title||'')+' '+(ex?.description||'')).normalize('NFC');
+   return (grade===4||grade===5)&&subject==='فارسی'&&(lesson===2||lesson===3||/جورچین|جورچين|word[_ -]?building|word[_ -]?puzzle/i.test(label));
+ }
+ // مسیر استاندارد جورچین در یک IIFE جدا اجرا می‌شود؛ تابع تشخیص باید برای آن نیز در دسترس باشد.
+ window.isWordPuzzleExam = isWordPuzzleExam;
+ window.hasMatchingPairs = hasMatchingPairs;
+ const baseNewForm=window.newQuestionFormV22;
+ const baseSave=window.saveQuestionV22;
+ const baseEdit=window.editQuestionV22;
+ const baseDelete=window.deleteQuestionV31;
+ const baseRender=window.renderAnswerControl;
+ const baseListRender=window.renderQuestionEditorV22;
+ const faNum=n=>typeof fa==='function'?fa(n):String(n);
+ const parseMedia=q=>{let m=q?.media;if(typeof m==='string'){try{m=JSON.parse(m)}catch(_){m={}}}return m&&typeof m==='object'?m:{}};
+ const groupOf=q=>parseMedia(q).academy_word_puzzle_group||null;
+ const wordsOf=t=>String(t||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const segments=w=>{try{return [...new Intl.Segmenter('fa',{granularity:'grapheme'}).segment(w)].map(x=>x.segment)}catch(_){return Array.from(w)}};
+ function shuffle(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
+ function esc(v){return typeof escapeHtml==='function'?escapeHtml(v):String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+ // فرم سازنده: فقط واژه‌ها را خط‌به‌خط وارد می‌کنند.
+ window.newQuestionFormV22=function(q={}){
+   const g=q._wordPuzzleGroup||null;
+   const children=g?.children||[];
+   if(q.question_type===WORD_TYPE||g){
+     const form=document.getElementById('v22QuestionForm');if(!form)return;
+     const defaultLessonWords=['تاثیر','بحر','اجزا','جذب','انجم','زمزمه','مغرور','فضل','تحسین','بیخ','نهار','جالیز','حسرت','برکه','لیل'];
+     const isTargetLesson=isWordPuzzleExam(builderExamV22);
+     const isLesson3Template=Number(builderExamV22?.grade)===5&&String(builderExamV22?.subject||'')==='فارسی'&&Number(builderExamV22?.lesson_number)===3;
+     const words= g?children.map(x=>String(x.answer_key??'')).filter(Boolean) : (Array.isArray(q.options)?q.options:[]).map(String);
+     if(!g&&!words.length&&isLesson3Template)words.push(...defaultLessonWords);
+     const groupId=g?.id||null;
+     window._academyWordPuzzleEdit={groupId,children};
+     form.innerHTML=`<div class="builder-box"><h4>${groupId?'ویرایش جورچین کلمات':'ساخت جورچین کلمات'}</h4>
+       <div class="builder-grid">
+        <label class="field">نوع سؤال<select id="v22QType" disabled><option value="word_building" selected>جورچین حروف</option></select></label>
+        <label class="field">شماره شروع سؤال<input id="v22QPosition" type="number" min="1" value="${q.position||((window._v22Questions||[]).length+1)}"></label>
+        <label class="field">امتیاز هر واژه<input id="v22QPoints" type="number" min="0.25" step="0.25" value="${q.points??builderExamV22?.score_per_question??10}"></label>
+        <label class="field">راهنمای بالای جورچین<textarea id="v22QPrompt" placeholder="مثلاً حروف را مرتب کن و واژه درست را بساز.">${esc(q.prompt||'حروف به‌هم‌ریخته را مرتب کن و واژهٔ درست را بساز.')}</textarea></label>
+        <label class="field" style="grid-column:1/-1">کلمات جورچین (هر کلمه در یک خط)<textarea id="v22QOptions" rows="9" placeholder="مثلاً:\nزمزمه\nمغرور\nتحسین">${esc(words.join('\n'))}</textarea></label>
+       </div>
+       <p class="muted">هر واژه به یک سؤال مستقل تبدیل می‌شود. پاسخ درست هر واژه جداگانه ذخیره می‌شود؛ اگر دانش‌آموز آزمون را نیمه‌کاره ترک کند، امتیاز واژه‌های درستِ ثبت‌شده در کارنامه محاسبه خواهد شد.</p>
+       <div class="builder-actions"><button class="btn blue" onclick="saveQuestionV22('${groupId||''}')">ذخیره جورچین</button><button class="soft" onclick="previewQuestionV31()">پیش‌نمایش</button><button class="soft" onclick="document.getElementById('v22QuestionForm').innerHTML='';window._academyWordPuzzleEdit=null">لغو</button></div>
+     </div>`;
+     return;
+   }
+   window._academyWordPuzzleEdit=null;
+   const result=baseNewForm.apply(this,arguments);
+   const typeSelect=document.getElementById('v22QType');
+   const decorate=()=>{const isPuzzle=typeSelect?.value===WORD_TYPE;const label=document.querySelector('label[for=\"v22QOptions\"]')||document.getElementById('v22QOptions')?.closest('label');const area=document.getElementById('v22QOptions');if(label){const text=label.childNodes[0];if(text&&text.nodeType===3)text.textContent=isPuzzle?'کلمات جورچین (هر کلمه در یک خط)':'گزینه‌ها / ساختار سؤال';}if(area){area.placeholder=isPuzzle?'هر کلمه را در یک خط وارد کنید.\nزمزمه\nمغرور\nتحسین':'برای وصل‌کردنی، ساختار JSON وارد کنید.';const ex=builderExamV22;if(isPuzzle&&!area.value.trim()&&Number(ex?.grade)===5&&String(ex?.subject||'')==='فارسی'&&Number(ex?.lesson_number)===3)area.value='تاثیر\nبحر\nاجزا\nجذب\nانجم\nزمزمه\nمغرور\nفضل\nتحسین\nبیخ\nنهار\nجالیز\nحسرت\nبرکه\nلیل';}};
+   if(typeSelect){typeSelect.addEventListener('change',decorate);decorate();}
+   return result;
+ };
+
+ // ویرایش یک گروه، همهٔ واژه‌های وابسته را در یک فرم باز می‌کند.
+ window.editQuestionV22=function(id){
+   const all=window._v22Questions||[];const q=all.find(x=>String(x.id)===String(id));if(!q)return;
+   const gid=groupOf(q);
+   if(gid){const children=all.filter(x=>groupOf(x)===gid).sort((a,b)=>Number(a.position)-Number(b.position));
+     const first=children[0]||q;window.newQuestionFormV22({...first,_wordPuzzleGroup:{id:gid,children}});
+     document.querySelector('#v22QuestionEditor .builder-box h4')?.scrollIntoView({behavior:'smooth',block:'start'});return;
+   }
+   const ex=builderExamV22;
+   // سؤال جفت‌کلمات باید به ویرایشگر اصلی خودش برسد، حتی اگر آزمون
+   // از نظر پایه و شماره درس در گروه قالب‌های قدیمی جورچین باشد.
+   if(String(q.question_type||'').trim().toLowerCase()==='matching_pairs'||window.hasMatchingPairs(all))return baseEdit.apply(this,arguments);
+   const isTarget=isWordPuzzleExam(ex,all);
+   if(isTarget){
+     const children=[...all].sort((a,b)=>Number(a.position)-Number(b.position));
+     const resolveAnswer=x=>{
+       let key=x.answer_key??'';
+       if(typeof key==='string'){const t=key.trim();try{if((t.startsWith('[')&&t.endsWith(']'))||(t.startsWith('{')&&t.endsWith('}')))key=JSON.parse(t);}catch(_){}}
+       if(key&&typeof key==='object')key=key.value??key.text??key.label??key.answer??key;
+       const opts=Array.isArray(x.options)?x.options:(()=>{try{return JSON.parse(x.options||'[]')}catch(_){return []}})();
+       const hit=opts.find((o,i)=>String(o?.value??o?.id??o?.key??o?.text??o?.label??o)===String(key)||String(o?.text??o?.label??o?.word??o?.value??o)===String(key));
+       if(hit!==undefined)return String(hit?.text??hit?.label??hit?.word??hit?.value??hit);
+       if(typeof key==='number'||/^\\d+$/.test(String(key)))return String(opts[Number(key)]?.text??opts[Number(key)]?.label??opts[Number(key)]?.value??opts[Number(key)]??'');
+       if(/^[A-D]$/i.test(String(key)))return String(opts[String(key).toUpperCase().charCodeAt(0)-65]?.text??opts[String(key).toUpperCase().charCodeAt(0)-65]?.label??opts[String(key).toUpperCase().charCodeAt(0)-65]?.value??opts[String(key).toUpperCase().charCodeAt(0)-65]??'');
+       return String(key??'').trim();
+     };
+     const normalized=children.map(x=>({...x,answer_key:resolveAnswer(x)})).filter(x=>x.answer_key);
+     const first=normalized[0]||q;
+     const legacyGroup='academy-word-puzzle-'+String(ex.id);
+     window.newQuestionFormV22({...first,_wordPuzzleGroup:{id:legacyGroup,children:normalized}});
+     document.querySelector('#v22QuestionEditor .builder-box h4')?.scrollIntoView({behavior:'smooth',block:'start'});return;
+   }
+   return baseEdit.apply(this,arguments);
+ };
+
+ // ذخیره گروه با استفاده از همان action استاندارد save_question؛ هر واژه یک ردیف سؤال.
+ window.saveQuestionV22=async function(id){
+   if(document.getElementById('v22QType')?.value!==WORD_TYPE)return baseSave.apply(this,arguments);
+   try{
+     if(!builderExamV22)throw Error('ابتدا آزمون را انتخاب کنید.');
+     const prompt=val('v22QPrompt').trim(),position=Number(val('v22QPosition')),points=Number(val('v22QPoints'));
+     const words=wordsOf(val('v22QOptions'));
+     const expectedCount=Number(builderExamV22.question_count)||0;
+     if(expectedCount>0&&words.length!==expectedCount)throw Error(`تعداد واژه‌ها ${faNum(words.length)} است؛ در تنظیمات آزمون ${faNum(expectedCount)} سؤال تعیین شده است. تعداد واژه‌ها را با تعداد سؤال‌های آزمون یکسان کنید.`);
+     if(!prompt||!Number.isInteger(position)||position<1||!Number.isFinite(points)||points<=0)throw Error('راهنما، شماره شروع و امتیاز هر واژه را بررسی کنید.');
+     if(!words.length)throw Error('حداقل یک کلمه وارد کنید.');
+     if(words.some(w=>segments(w).length<2))throw Error('هر واژه باید دست‌کم دو حرف داشته باشد.');
+     if(new Set(words.map(w=>w.normalize('NFC'))).size!==words.length)throw Error('کلمه تکراری وارد شده است.');
+     const edit=window._academyWordPuzzleEdit||{};let gid=edit.groupId||id||'';
+     if(!gid)gid=(crypto.randomUUID?crypto.randomUUID():('wp-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
+     const old=edit.children||[];const total=Math.max(words.length,old.length);
+     for(let i=0;i<words.length;i++){
+       const word=words[i],letters=shuffle(segments(word));
+       const child=old[i];
+       const media={academy_word_puzzle_group:gid,academy_word_puzzle_index:i,academy_word_puzzle_label:prompt};
+       const payload={exam_id:builderExamV22.id,position:position+i,question_type:WORD_TYPE,prompt,options:letters,answer_key:word,points,media,is_active:true};
+       const result=await callFunction('academy-admin',{action:'save_question',exam_id:builderExamV22.id,question_id:child?.id||undefined,...payload});
+       if(!result?.ok)throw Error(result?.error||`ذخیره واژه «${word}» انجام نشد.`);
+     }
+     for(let i=words.length;i<old.length;i++){
+       const result=await callFunction('academy-admin',{action:'delete_question',exam_id:builderExamV22.id,question_id:old[i].id});
+       if(!result?.ok)throw Error(result?.error||'حذف واژهٔ اضافی انجام نشد.');
+     }
+     window._academyWordPuzzleEdit=null;
+     toast(`جورچین با ${faNum(words.length)} واژه ذخیره شد.`);
+     await selectBuilderExamV22(builderExamV22.id);
+   }catch(e){toast('ذخیره جورچین ناموفق بود: '+(e.message||'خطای نامشخص'));}
+ };
+
+ // فهرست معلم: هر گروه به صورت یک سؤال جورچین نمایش داده می‌شود.
+ window.renderQuestionEditorV22=function(qs){
+   baseListRender.apply(this,arguments);
+   const list=document.getElementById('v22QuestionList');if(!list)return;
+   const rows=Array.isArray(qs)?qs:[];
+   // وجود جفت‌کلمات یعنی نوع واقعی سؤال‌ها ملاک است؛ خروجی فهرست عادی حفظ شود.
+   if(window.hasMatchingPairs(rows))return;
+   const target=isWordPuzzleExam(builderExamV22,rows);
+   // در آزمون هدف، حتی رکوردهای قدیمیِ چهارگزینه‌ای در پنل معلم به‌صورت یک جورچین نشان داده می‌شوند.
+   // با ورود به ویرایش و ذخیره، نوع تمام واژه‌ها نیز در پایگاه داده به word_building تبدیل می‌شود.
+   if(target&&rows.length&&!rows.some(x=>groupOf(x))){
+     const first=[...rows].sort((a,b)=>Number(a.position)-Number(b.position))[0];
+     list.innerHTML=`<article class="report-row"><b>جورچین حروف · ${faNum(rows.length)} واژه</b><p>این آزمون در حالت جورچین نمایش داده می‌شود؛ برای ثبت نهایی نوع سؤال، ویرایش و ذخیره را انجام دهید.</p><div class="builder-actions"><button class="btn blue" onclick="editQuestionV22('${first.id}')">ویرایش و ثبت جورچین</button></div></article>`;
+     return;
+   }
+   const seen=new Set();const cards=[];
+   rows.sort((a,b)=>Number(a.position)-Number(b.position)).forEach(q=>{
+     const gid=groupOf(q);
+     if(!gid){cards.push({html:null,q});return;}
+     if(seen.has(gid))return;seen.add(gid);
+     const children=rows.filter(x=>groupOf(x)===gid).sort((a,b)=>Number(a.position)-Number(b.position));
+     const label=parseMedia(q).academy_word_puzzle_label||q.prompt||'جورچین کلمات';
+     cards.push({html:`<article class="report-row"><b>جورچین کلمات · ${faNum(children.length)} واژه</b><p>${esc(label)}</p><p class="muted">${children.map(x=>esc(x.answer_key||'')).join('، ')} · ${faNum(children.reduce((n,x)=>n+(Number(x.points)||0),0))} امتیاز مجموع</p><div class="builder-actions"><button class="soft" onclick="editQuestionV22('${q.id}')">ویرایش جورچین</button><button class="soft" onclick="deleteQuestionV31('${q.id}')">حذف جورچین</button></div></article>`});
+   });
+   list.innerHTML=cards.map(x=>x.html??(()=>{const q=x.q;return `<article class="report-row"><b>سؤال ${faNum(q.position)} · ${esc(QUESTION_TYPES_V22.find(t=>t[0]===q.question_type)?.[1]||q.question_type)}</b><p>${esc(q.prompt)}</p><p class="muted">${faNum(q.points)} امتیاز · ${q.is_active?'فعال':'غیرفعال'}</p><div class="builder-actions"><button class="soft" onclick="editQuestionV22('${q.id}')">ویرایش</button><button class="soft" onclick="toggleQuestionV22('${q.id}',${!q.is_active})">${q.is_active?'غیرفعال‌کردن':'فعال‌کردن'}</button><button class="soft" onclick="deleteQuestionV31('${q.id}')">حذف سؤال</button></div></article>`})()).join('')||'<p class="muted">هنوز سؤالی ثبت نشده است.</p>';
+ };
+ window.deleteQuestionV31=async function(questionId){
+   if(!builderExamV22||!questionId)return;
+   const q=(window._v22Questions||[]).find(x=>String(x.id)===String(questionId));const gid=groupOf(q);
+   const targets=gid?(window._v22Questions||[]).filter(x=>groupOf(x)===gid):(q?[q]:[]);if(!targets.length)return;
+   if(!confirm(gid?`این جورچین و هر ${targets.length} واژهٔ آن حذف شود؟`:'این سؤال حذف شود؟'))return;
+   try{for(const x of targets){const r=await callFunction('academy-admin',{action:'delete_question',exam_id:builderExamV22.id,question_id:x.id});if(!r?.ok)throw Error(r?.error||'حذف سؤال انجام نشد.');}toast(gid?'جورچین حذف شد.':'سؤال حذف شد.');await selectBuilderExamV22(builderExamV22.id);}catch(e){toast('حذف ناموفق بود: '+(e.message||'خطای نامشخص'));}
+ };
+
+ // کنترل دانش‌آموز: حروف قابل انتخاب‌اند و هر واژه به صورت یک پاسخ عادی ثبت می‌شود.
+ window._academyWordPuzzleDrafts=window._academyWordPuzzleDrafts||{};
+ window.renderAnswerControl=function(q,index){
+   if(q.question_type!==WORD_TYPE)return baseRender.apply(this,arguments);
+   const qid=String(q.id),letters=Array.isArray(q.options)?q.options.map(String):[];
+   const locked=Object.prototype.hasOwnProperty.call(activeAnswers,q.id)&&!activeAttempt?.staffPractice;
+   const selected=window._academyWordPuzzleDrafts[qid]||[];
+   return `<div class="academy-word-puzzle" data-qid="${esc(qid)}"><p class="academy-rainbow-help">حروف را به ترتیب انتخاب کن تا واژهٔ درست ساخته شود.</p><div class="academy-word-puzzle-slots" id="wp-slots-${esc(qid)}">${selected.map(x=>`<span>${esc(x.letter)}</span>`).join('')}</div><div class="academy-word-puzzle-bank">${letters.map((letter,i)=>`<button type="button" class="academy-word-puzzle-letter" data-qid="${esc(qid)}" data-index="${i}" ${locked||selected.some(x=>x.index===i)?'disabled':''} onclick="academyWordPuzzlePick('${esc(qid)}',${i})">${esc(letter)}</button>`).join('')}</div><button type="button" class="soft" onclick="academyWordPuzzleReset('${esc(qid)}')" ${locked?'disabled':''}>پاک‌کردن حروف انتخاب‌شده</button></div>`;
+ };
+ window.academyWordPuzzleReset=function(qid){window._academyWordPuzzleDrafts[String(qid)]=[];const q=activeQuestions.find(x=>String(x.id)===String(qid));if(q){const index=activeQuestions.indexOf(q);const ctl=document.querySelector(`[data-qid="${CSS.escape(String(qid))}"]`)?.parentElement;if(ctl)ctl.innerHTML=window.renderAnswerControl(q,index);}};
+ window.academyWordPuzzlePick=async function(qid,index){
+   qid=String(qid);const q=activeQuestions.find(x=>String(x.id)===qid);if(!q||(!activeAttempt?.staffPractice&&Object.prototype.hasOwnProperty.call(activeAnswers,q.id)))return;
+   const bank=Array.isArray(q.options)?q.options.map(String):[];const draft=window._academyWordPuzzleDrafts[qid]||(window._academyWordPuzzleDrafts[qid]=[]);
+   if(draft.some(x=>x.index===index)||!bank[index])return;draft.push({index,letter:bank[index]});
+   const slots=document.getElementById('wp-slots-'+CSS.escape(qid));if(slots)slots.innerHTML=draft.map(x=>`<span>${esc(x.letter)}</span>`).join('');
+   const button=document.querySelector(`.academy-word-puzzle-letter[data-qid="${CSS.escape(qid)}"][data-index="${index}"]`);if(button)button.disabled=true;
+   if(draft.length<bank.length)return;
+   const answer=draft.map(x=>x.letter).join('');
+   if(activeAttempt?.staffPractice){const ok=academyStaffIsCorrect(q,answer);activeAnswers[q.id]=answer;const fb=document.getElementById('feedback_'+q.id);if(fb){fb.textContent=ok?'واژه درست ساخته شد.':'ترتیب حروف درست نیست؛ دوباره تلاش کن.';fb.className='question-feedback '+(ok?'correct':'incorrect');}if(ok){const card=fb?.closest('.exam-question');card?.querySelectorAll('button.academy-word-puzzle-letter').forEach(b=>b.disabled=true);}else setTimeout(()=>window.academyWordPuzzleReset(qid),650);return;}
+   setAnswer(q.id,answer);
+   await answerSaveQueue;
+   const fb=document.getElementById('feedback_'+q.id);
+   if(fb?.classList.contains('correct')){const card=fb.closest('.exam-question');card?.querySelectorAll('button.academy-word-puzzle-letter').forEach(b=>b.disabled=true);const reset=card?.querySelector('.academy-word-puzzle button.soft');if(reset)reset.disabled=true;}
+   else{setTimeout(()=>window.academyWordPuzzleReset(qid),700);}
+ };
+
+ // ترک آزمون از دکمهٔ بازگشت نیز ابتدا آزمون استاندارد را می‌بندد تا نمرهٔ پاسخ‌های ذخیره‌شده محاسبه شود.
+ const baseLeave=window.leaveExam;
+ window.leaveExam=function(){if(activeAttempt&&!activeAttempt.staffPractice){window.finishExam(false);return;}return baseLeave.apply(this,arguments);};
+ // پاک‌سازی مسیر ویژهٔ قدیمی: آزمون درس فارسی پنجم/درس سوم نیز دقیقاً با beginExam و RPCهای مشترک اجرا می‌شود.
+})();
+</script>
 
 
 <!-- نمایش بدون افکت تدریجی در نشست دانش‌آموز؛ قوانین در یک stylesheet ادغام شده‌اند. -->
@@ -7589,6 +7798,19 @@ body:has(#examPanel.academy-pairs-integrated) #academyProfessorDanaV1{max-height
   }
 }
 </style>
+<style id="academy-puzzle-integrated-layout">
+    html,body{width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important}
+    body{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;height:auto!important;overflow:visible!important;padding:clamp(8px,1.5vw,16px)!important;gap:10px!important}
+    .title-box{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important;margin:0 auto 8px!important;padding:12px!important;border-radius:18px!important;box-shadow:0 5px 16px #344a7620!important}
+    .academy-puzzle-integrated-head{display:flex;align-items:center;gap:9px 14px;flex-wrap:wrap;width:100%;padding:10px 12px;border-radius:14px;background:linear-gradient(110deg,#eaf8ff,#f1edff,#fff0f5);border:1px solid #dce5f6;color:#34466e}
+    .academy-puzzle-exam-title{font-size:clamp(15px,2.3vw,20px);font-weight:900;flex:1 1 180px}
+    .academy-puzzle-exam-meta{font-size:12px;font-weight:700;color:#657493}
+    .academy-puzzle-clock{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:10px;background:#fff3d9;color:#9b3e62;font-weight:900}
+    .academy-puzzle-clock b{font-size:18px;direction:ltr;font-variant-numeric:tabular-nums}
+    .academy-puzzle-return{padding:8px 12px;border-radius:10px;background:#fff;border:1px solid #d9e1f0;color:#3d527b;font-weight:800}
+    .game-container{flex:0 0 auto!important;height:auto!important;min-height:0!important;overflow:visible!important}
+    @media(max-width:520px){.academy-puzzle-integrated-head{gap:7px}.academy-puzzle-exam-title{flex-basis:100%}.academy-puzzle-exam-meta{flex:1 1 100%}.academy-puzzle-return{flex:1}}
+  </style>
 <script id="missed-exams-scroll-to-lessons-v1">
 (function(){
   if(window.__academyMissedExamsScrollToLessonsV1)return;
@@ -7769,6 +7991,157 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
  };
  wrapped.__academyFinalBusyGuard=true;
  window.saveQuestionV22=wrapped;
+})();
+</script>
+<script id="academy-word-puzzle-standard-route-v4-standard-report">
+(function(){
+ 'use strict';
+ const GAME_B64='PG1ldGEgbmFtZT0ndmlld3BvcnQnIGNvbnRlbnQ9J3dpZHRoPWRldmljZS13aWR0aCwgaW5pdGlhbC1zY2FsZT0xJy8+PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImZhIiBkaXI9InJ0bCI+CjxoZWFkPgo8bWV0YSBjaGFyc2V0PSJVVEYtOCI+CjxtZXRhIG5hbWU9InZpZXdwb3J0IiBjb250ZW50PSJ3aWR0aD1kZXZpY2Utd2lkdGgsIGluaXRpYWwtc2NhbGU9MS4wIj4KPHRpdGxlPtio2KfYstuMINis2YjYsdqG24zZhiDaqdmE2YXYp9iqPC90aXRsZT4KPHN0eWxlPgoqIHsKICAgIGJveC1zaXppbmc6IGJvcmRlci1ib3g7CiAgICBmb250LWZhbWlseTogJ1RhaG9tYScsICdTZWdvZSBVSScsIHNhbnMtc2VyaWY7Cn0KCmJvZHkgewogICAgbWFyZ2luOiAwOwogICAgcGFkZGluZzogMTBweDsKICAgIGRpcmVjdGlvbjogcnRsOwogICAgdGV4dC1hbGlnbjogY2VudGVyOwogICAgLyog2LLZhduM2YbZhyDYqNmG2YHYtCDYtNin2K8g2Ygg2b7Yp9iz2KrbjNmE24wgKi8KICAgIGJhY2tncm91bmQ6IGxpbmVhci1ncmFkaWVudCgxMzVkZWcsICNlMWJlZTcgMCUsICNjZTkzZDggNTAlLCAjYmE2OGM4IDEwMCUpOwogICAgbWluLWhlaWdodDogMTAwdmg7CiAgICBkaXNwbGF5OiBmbGV4OwogICAgZmxleC1kaXJlY3Rpb246IGNvbHVtbjsKICAgIGp1c3RpZnktY29udGVudDogc3BhY2UtYmV0d2VlbjsKICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgICBvdmVyZmxvdy14OiBoaWRkZW47Cn0KCi8qINqp2YbYqtix2YQg2YXZiNiz24zZgtuMICovCi5pbnB1dC1ncm91cCB7CiAgICBtYXJnaW46IDIwcHggMDsKICAgIHRleHQtYWxpZ246IHJpZ2h0Owp9CgouaW5wdXQtZ3JvdXAgbGFiZWwgewogICAgZGlzcGxheTogYmxvY2s7CiAgICBtYXJnaW4tYm90dG9tOiA4cHg7CiAgICBjb2xvcjogIzZhMWI5YTsKICAgIGZvbnQtd2VpZ2h0OiBib2xkOwp9CgouaW5wdXQtZ3JvdXAgaW5wdXQgewogICAgd2lkdGg6IDEwMCU7CiAgICBwYWRkaW5nOiAxMnB4OwogICAgYm9yZGVyOiAycHggc29saWQgI2NlOTNkODsKICAgIGJvcmRlci1yYWRpdXM6IDEycHg7CiAgICBmb250LXNpemU6IDE4cHg7CiAgICBvdXRsaW5lOiBub25lOwogICAgdGV4dC1hbGlnbjogY2VudGVyOwp9CgoKCi8qINiq24zYqtixICovCi50aXRsZS1ib3ggewogICAgYmFja2dyb3VuZDogI2YzZTVmNTsKICAgIGZvbnQtc2l6ZTogMjRweDsKICAgIGZvbnQtd2VpZ2h0OiBib2xkOwogICAgcGFkZGluZzogMTVweCAyMHB4OwogICAgYm9yZGVyLXJhZGl1czogMThweDsKICAgIHdpZHRoOiA5MCU7CiAgICBtYXgtd2lkdGg6IDYwMHB4OwogICAgbWFyZ2luOiAxMHB4IGF1dG87CiAgICBib3gtc2hhZG93OiAwIDVweCAxNXB4IHJnYmEoMCwwLDAsMC4xKTsKICAgIGNvbG9yOiAjNGExNDhjOwogICAgYm9yZGVyOiAycHggc29saWQgI2FiNDdiYzsKICAgIGRpc3BsYXk6IGZsZXg7CiAgICBqdXN0aWZ5LWNvbnRlbnQ6IHNwYWNlLWJldHdlZW47CiAgICBhbGlnbi1pdGVtczogY2VudGVyOwp9CgoucXVlc3Rpb24tY291bnRlcntmb250LXNpemU6MTZweDtmb250LXdlaWdodDo5MDA7Y29sb3I6IzZhMWI5YTtiYWNrZ3JvdW5kOiNmM2U1ZjU7Ym9yZGVyOjJweCBzb2xpZCAjY2U5M2Q4O2JvcmRlci1yYWRpdXM6MTBweDtwYWRkaW5nOjVweCAxMHB4O3doaXRlLXNwYWNlOm5vd3JhcH0KLnNjb3JlLWJvYXJkIHsKICAgIGZvbnQtc2l6ZTogMThweDsKICAgIGJhY2tncm91bmQ6ICNhYjQ3YmM7CiAgICBjb2xvcjogd2hpdGU7CiAgICBwYWRkaW5nOiA1cHggMTJweDsKICAgIGJvcmRlci1yYWRpdXM6IDEwcHg7Cn0KCi8qINmF2K3bjNi3INio2KfYstuMICovCi5nYW1lLWNvbnRhaW5lciB7CiAgICBtYXJnaW46IDE1cHggYXV0bzsKICAgIHBhZGRpbmc6IDIwcHg7CiAgICB3aWR0aDogOTIlOwogICAgbWF4LXdpZHRoOiA2MDBweDsKICAgIGJhY2tncm91bmQ6IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC45KTsKICAgIGJvcmRlci1yYWRpdXM6IDIwcHg7CiAgICBib3gtc2hhZG93OiAwIDhweCAyMHB4IHJnYmEoMCwwLDAsMC4xKTsKICAgIGZsZXgtZ3JvdzogMTsKICAgIGRpc3BsYXk6IGZsZXg7CiAgICBmbGV4LWRpcmVjdGlvbjogY29sdW1uOwogICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7Cn0KCi8qINit2LHZiNmBICovCi53b3JkLWFyZWEgewogICAgbWluLWhlaWdodDogODBweDsKICAgIGRpc3BsYXk6IGZsZXg7CiAgICBmbGV4LXdyYXA6IHdyYXA7CiAgICBqdXN0aWZ5LWNvbnRlbnQ6IGNlbnRlcjsKICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgICBnYXA6IDhweDsKfQoKLmxldHRlciB7CiAgICBkaXNwbGF5OiBpbmxpbmUtZmxleDsKICAgIGp1c3RpZnktY29udGVudDogY2VudGVyOwogICAgYWxpZ24taXRlbXM6IGNlbnRlcjsKICAgIGJhY2tncm91bmQ6ICNmOGJiZDA7CiAgICBjb2xvcjogIzg4MGU0ZjsKICAgIGZvbnQtc2l6ZTogMjhweDsKICAgIGZvbnQtd2VpZ2h0OiBib2xkOwogICAgd2lkdGg6IDU1cHg7CiAgICBoZWlnaHQ6IDU1cHg7CiAgICBib3JkZXItcmFkaXVzOiAxMnB4OwogICAgY3Vyc29yOiBwb2ludGVyOwogICAgdHJhbnNpdGlvbjogdHJhbnNmb3JtIDAuMnMsIGJhY2tncm91bmQtY29sb3IgMC4yczsKICAgIGJveC1zaGFkb3c6IDAgNHB4IDZweCByZ2JhKDAsMCwwLDAuMSk7CiAgICB1c2VyLXNlbGVjdDogbm9uZTsKfQoKLmxldHRlcjphY3RpdmUgeyB0cmFuc2Zvcm06IHNjYWxlKDAuOTUpOyB9Ci5sZXR0ZXI6aG92ZXIgeyBiYWNrZ3JvdW5kOiAjZjQ4ZmIxOyB9CgovKiDYrNin24wg2K3YsdmI2YEgKi8KLnNsb3QtYXJlYSB7CiAgICBtYXJnaW4tdG9wOiAyNXB4OwogICAgbWluLWhlaWdodDogNzBweDsKICAgIGRpc3BsYXk6IGZsZXg7CiAgICBmbGV4LXdyYXA6IHdyYXA7CiAgICBqdXN0aWZ5LWNvbnRlbnQ6IGNlbnRlcjsKICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgICBnYXA6IDhweDsKfQoKLnNsb3QgewogICAgZGlzcGxheTogaW5saW5lLWZsZXg7CiAgICBqdXN0aWZ5LWNvbnRlbnQ6IGNlbnRlcjsKICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgICB3aWR0aDogNTVweDsKICAgIGhlaWdodDogNTVweDsKICAgIGJhY2tncm91bmQ6ICNmM2U1ZjU7CiAgICBib3JkZXI6IDJweCBkYXNoZWQgI2FiNDdiYzsKICAgIGJvcmRlci1yYWRpdXM6IDEycHg7CiAgICBmb250LXNpemU6IDI4cHg7CiAgICBmb250LXdlaWdodDogYm9sZDsKICAgIGNvbG9yOiAjNGExNDhjOwogICAgYm94LXNoYWRvdzogaW5zZXQgMCAycHggNHB4IHJnYmEoMCwwLDAsMC4wNSk7Cn0KCi8qINm+24zYp9mFICovCi5tZXNzYWdlIHsKICAgIGZvbnQtc2l6ZTogMjRweDsKICAgIG1hcmdpbi10b3A6IDIwcHg7CiAgICBmb250LXdlaWdodDogYm9sZDsKICAgIG1pbi1oZWlnaHQ6IDM1cHg7Cn0KCi8qINiz2KrYp9ix2YfigIzZh9inINmIINio2KfYr9qp2YbaqeKAjNmH2KcgKi8KLnN0YXIgewogICAgcG9zaXRpb246IGZpeGVkOwogICAgZm9udC1zaXplOiAzMnB4OwogICAgcG9pbnRlci1ldmVudHM6IG5vbmU7CiAgICB6LWluZGV4OiA5OTk7CiAgICBhbmltYXRpb246IHN0YXJNb3ZlIDEuOHMgZWFzZS1vdXQgZm9yd2FyZHM7Cn0KCkBrZXlmcmFtZXMgc3Rhck1vdmUgewogICAgMCUgeyBvcGFjaXR5OiAxOyB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoMCkgc2NhbGUoMC41KTsgfQogICAgNTAlIHsgb3BhY2l0eTogMTsgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKC04MHB4KSBzY2FsZSgxLjIpOyB9CiAgICAxMDAlIHsgb3BhY2l0eTogMDsgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKC0xNjBweCkgc2NhbGUoMC44KTsgfQp9CgouYmFsbG9vbiB7CiAgICBwb3NpdGlvbjogZml4ZWQ7CiAgICBib3R0b206IC0xMDBweDsKICAgIGZvbnQtc2l6ZTogNDVweDsKICAgIHBvaW50ZXItZXZlbnRzOiBub25lOwogICAgei1pbmRleDogMTUwMDsKICAgIGFuaW1hdGlvbjogYmFsbG9vbkZseSA0cyBlYXNlLWluIGZvcndhcmRzOwp9CgpAa2V5ZnJhbWVzIGJhbGxvb25GbHkgewogICAgMCUgeyB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoMCkgcm90YXRlKDBkZWcpOyBvcGFjaXR5OiAxOyB9CiAgICAxMDAlIHsgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKC0xMjB2aCkgcm90YXRlKDIwZGVnKTsgb3BhY2l0eTogMC45OyB9Cn0KCi8qINi12YHYrdmHINm+2KfbjNin2YYgKi8KLmZpbmFsLW1vZGFsIHsKICAgIHBvc2l0aW9uOiBmaXhlZDsKICAgIHRvcDogMDsgbGVmdDogMDsgcmlnaHQ6IDA7IGJvdHRvbTogMDsKICAgIGJhY2tncm91bmQ6IHJnYmEoNzQsIDIwLCAxNDAsIDAuOCk7CiAgICBkaXNwbGF5OiBub25lOwogICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7CiAgICBhbGlnbi1pdGVtczogY2VudGVyOwogICAgei1pbmRleDogMjAwMDsKICAgIHBhZGRpbmc6IDIwcHg7Cn0KCi5maW5hbC1jb250ZW50IHsKICAgIGJhY2tncm91bmQ6ICNmZmZmZmY7CiAgICBwYWRkaW5nOiAzNXB4IDI1cHg7CiAgICBib3JkZXItcmFkaXVzOiAyNXB4OwogICAgZm9udC1zaXplOiAyMnB4OwogICAgY29sb3I6ICM0YTE0OGM7CiAgICBib3JkZXI6IDRweCBzb2xpZCAjYWI0N2JjOwogICAgYm94LXNoYWRvdzogMCAxMHB4IDI1cHggcmdiYSgwLDAsMCwwLjMpOwogICAgbWF4LXdpZHRoOiA0NTBweDsKICAgIHdpZHRoOiA5MCU7Cn0KCi5maW5hbC1zY29yZSB7CiAgICBmb250LXNpemU6IDI2cHg7CiAgICBmb250LXdlaWdodDogYm9sZDsKICAgIGNvbG9yOiAjOGUyNGFhOwogICAgbWFyZ2luOiAxNXB4IDA7CiAgICBiYWNrZ3JvdW5kOiAjZjNlNWY1OwogICAgcGFkZGluZzogMTBweDsKICAgIGJvcmRlci1yYWRpdXM6IDEycHg7Cn0KCgovKiDYqNiu2LQg2LHYp9mH2YbZhdinICovCi5ndWlkZS1ib3ggewogICAgd2lkdGg6IDkyJTsKICAgIG1heC13aWR0aDogNjAwcHg7CiAgICBtYXJnaW46IDhweCBhdXRvIDE0cHg7CiAgICBkaXNwbGF5OiBmbGV4OwogICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7Cn0KLmd1aWRlLWJ0biB7ZGlzcGxheTpub25lIWltcG9ydGFudDsKICAgIGJhY2tncm91bmQ6ICM2YTFiOWE7CiAgICBjb2xvcjogI2ZmZjsKICAgIGJvcmRlcjogMnB4IHNvbGlkICM0YTE0OGM7CiAgICBib3JkZXItcmFkaXVzOiAxM3B4OwogICAgcGFkZGluZzogMTBweCAyNHB4OwogICAgZm9udC1zaXplOiAxOHB4OwogICAgZm9udC13ZWlnaHQ6IGJvbGQ7CiAgICBjdXJzb3I6IHBvaW50ZXI7CiAgICBib3gtc2hhZG93OiAwIDRweCA4cHggcmdiYSgwLDAsMCwwLjE1KTsKfQouZ3VpZGUtbm90ZXtkaXNwbGF5Om5vbmUhaW1wb3J0YW50fQouZ3VpZGUtYnRuOmhvdmVyIHsgYmFja2dyb3VuZDogIzRhMTQ4YzsgfQouZ3VpZGUtbm90ZSB7CiAgICBjb2xvcjogIzRhMTQ4YzsKICAgIGZvbnQtc2l6ZTogMTRweDsKICAgIG1hcmdpbjogNnB4IDAgMDsKfQoKCi8qINm+2YbYrNix2YfZlCDYqtij24zbjNivINix2KfZh9mG2YXYp9ibINmF2LPYqtmC2YQg2KfYsiBjb25maXJtINmF2LHZiNix2q/YsSDZiCDYs9in2LLar9in2LEg2KjYpyDZhdmI2KjYp9uM2YQgKi8KLmhpbnQtY29uZmlybS1kaWFsb2d7ZGlzcGxheTpub25lO3Bvc2l0aW9uOmZpeGVkO2luc2V0OjA7ei1pbmRleDozMDAwO2JhY2tncm91bmQ6cmdiYSgyOCwxMiw0MCwuNTgpO2FsaWduLWl0ZW1zOmNlbnRlcjtqdXN0aWZ5LWNvbnRlbnQ6Y2VudGVyO3BhZGRpbmc6MThweH0KLmhpbnQtY29uZmlybS1jYXJke3dpZHRoOm1pbig5MnZ3LDQyMHB4KTtiYWNrZ3JvdW5kOiNmZmY7Ym9yZGVyOjNweCBzb2xpZCAjYWI0N2JjO2JvcmRlci1yYWRpdXM6MjBweDtwYWRkaW5nOjIycHg7Ym94LXNoYWRvdzowIDEycHggNDBweCByZ2JhKDAsMCwwLC4yNSk7Y29sb3I6IzRhMTQ4Y30KLmhpbnQtY29uZmlybS1jYXJkIHB7Zm9udC1zaXplOjE4cHg7bGluZS1oZWlnaHQ6MS45O21hcmdpbjowIDAgMThweH0KLmhpbnQtY29uZmlybS1hY3Rpb25ze2Rpc3BsYXk6ZmxleDtnYXA6MTJweDtqdXN0aWZ5LWNvbnRlbnQ6Y2VudGVyO2ZsZXgtd3JhcDp3cmFwfQouaGludC1jb25maXJtLWFjdGlvbnMgYnV0dG9ue2JvcmRlcjowO2JvcmRlci1yYWRpdXM6MTJweDtwYWRkaW5nOjEycHggMjBweDtmb250LXNpemU6MTZweDtmb250LXdlaWdodDpib2xkO2N1cnNvcjpwb2ludGVyfQouaGludC15ZXN7YmFja2dyb3VuZDojN2IxZmEyO2NvbG9yOiNmZmZ9LmhpbnQtbm97YmFja2dyb3VuZDojZWVlO2NvbG9yOiM0YTE0OGN9CgoKLmFjYWRlbXktcHV6emxlLXJlcG9ydHtib3gtc2l6aW5nOmJvcmRlci1ib3g7d2lkdGg6bWluKDEwMCUsNzYwcHgpO21heC13aWR0aDo3NjBweCFpbXBvcnRhbnQ7cGFkZGluZzpjbGFtcCgyMHB4LDR2dywzNHB4KSFpbXBvcnRhbnQ7YmFja2dyb3VuZDpsaW5lYXItZ3JhZGllbnQoMTQ1ZGVnLCNmZmY3ZDYgMCUsI2VlZjhmZiA0OCUsI2ZmZjBmNyAxMDAlKTtib3JkZXI6M3B4IHNvbGlkICNmZmYhaW1wb3J0YW50O2JvcmRlci1yYWRpdXM6MjhweCFpbXBvcnRhbnQ7dGV4dC1hbGlnbjpjZW50ZXI7Ym94LXNoYWRvdzowIDEycHggMzBweCByZ2JhKDc1LDgyLDE1MCwuMTMpIWltcG9ydGFudDtjb2xvcjojNTE0ODliIWltcG9ydGFudDttYXgtaGVpZ2h0Ojkwdmg7b3ZlcmZsb3cteTphdXRvfQouYWNhZGVteS1wdXp6bGUtcmVwb3J0IGgye2ZvbnQtc2l6ZTpjbGFtcCgyNHB4LDR2dywzMnB4KTtmb250LXdlaWdodDo5MDA7Y29sb3I6IzUxNDg5YjttYXJnaW46OHB4IDAgNnB4fQoucmVwb3J0LXN1YnRpdGxle2ZvbnQtc2l6ZToxNXB4O2ZvbnQtd2VpZ2h0OjgwMDtjb2xvcjojNjY3MDg1O21hcmdpbi1ib3R0b206MTRweH0KLmFjYWRlbXktcHV6emxlLXJlcG9ydCAuZmluYWwtc2NvcmV7Zm9udC1zaXplOmNsYW1wKDMwcHgsN3Z3LDQ0cHgpO2ZvbnQtd2VpZ2h0OjEwMDA7bGluZS1oZWlnaHQ6MS41O2NvbG9yOiM1MTQ4OWI7bWFyZ2luOjEycHggYXV0byAxOHB4O3BhZGRpbmc6MTVweCAyMnB4O2JvcmRlci1yYWRpdXM6MjJweDtiYWNrZ3JvdW5kOnJnYmEoMjU1LDI1NSwyNTUsLjg2KTtib3gtc2hhZG93OjAgNXB4IDE2cHggcmdiYSg3MCw3MCwxMjAsLjEwKTttYXgtd2lkdGg6MzMwcHh9Ci5yZXBvcnQtZ3JpZHtkaXNwbGF5OmZsZXg7ZmxleC13cmFwOndyYXA7anVzdGlmeS1jb250ZW50OmNlbnRlcjtnYXA6MTBweDttYXJnaW46NHB4IDAgMThweH0KLnJlcG9ydC1ncmlkPmRpdntmbGV4OjEgMSAxMTBweDttYXgtd2lkdGg6MTcwcHg7cGFkZGluZzoxM3B4IDhweDtib3JkZXItcmFkaXVzOjE4cHg7YmFja2dyb3VuZDojZTdmOGVjO2NvbG9yOiMxNzZiM2F9Ci5yZXBvcnQtZ3JpZD5kaXY6bnRoLWNoaWxkKDIpe2JhY2tncm91bmQ6I2U3ZjhlYztjb2xvcjojMTc2YjNhfS5yZXBvcnQtZ3JpZD5kaXY6bnRoLWNoaWxkKDMpe2JhY2tncm91bmQ6I2ZmZjBlZDtjb2xvcjojYTMzZDM2fS5yZXBvcnQtZ3JpZD5kaXY6bnRoLWNoaWxkKDQpe2JhY2tncm91bmQ6I2VlZjFmZjtjb2xvcjojNGM1Mjk2fQoucmVwb3J0LWdyaWQgc21hbGx7ZGlzcGxheTpibG9jaztmb250LXNpemU6MTNweDtmb250LXdlaWdodDo4MDB9LnJlcG9ydC1ncmlkIGJ7ZGlzcGxheTpibG9jaztmb250LXNpemU6MjVweDttYXJnaW4tdG9wOjRweH0KLnJlcG9ydC1kZXRhaWxze2ZvbnQtc2l6ZToxNXB4O2ZvbnQtd2VpZ2h0OjgwMDtsaW5lLWhlaWdodDoyO2NvbG9yOiM1MTQ4OWI7YmFja2dyb3VuZDpyZ2JhKDI1NSwyNTUsMjU1LC43KTtib3JkZXItcmFkaXVzOjE2cHg7cGFkZGluZzoxMHB4O21hcmdpbjo4cHggYXV0bzttYXgtd2lkdGg6NTYwcHh9Ci5yZXBvcnQtZW5jb3VyYWdlbWVudHtmb250LXNpemU6Y2xhbXAoMTVweCwyLjV2dywxOHB4KTtmb250LXdlaWdodDo5MDA7Y29sb3I6IzUxNDg5YjtsaW5lLWhlaWdodDoyO21hcmdpbjoxMnB4IGF1dG8gMH0KPC9zdHlsZT4KCjxzdHlsZSBpZD0iYWNhZGVteS1wdXp6bGUtb25lLXNjcmVlbi12MSI+Cmh0bWwsYm9keXtoZWlnaHQ6MTAwJTttaW4taGVpZ2h0OjA7b3ZlcmZsb3c6aGlkZGVufQpib2R5e3BhZGRpbmc6NnB4IWltcG9ydGFudDttaW4taGVpZ2h0OjEwMHN2aCFpbXBvcnRhbnQ7ZGlzcGxheTpmbGV4O2ZsZXgtZGlyZWN0aW9uOmNvbHVtbjtqdXN0aWZ5LWNvbnRlbnQ6ZmxleC1zdGFydDtnYXA6NXB4fQoudGl0bGUtYm94e3dpZHRoOjEwMCU7bWF4LXdpZHRoOjEwMCU7bWFyZ2luOjJweCBhdXRvO3BhZGRpbmc6N3B4IDEwcHg7Zm9udC1zaXplOmNsYW1wKDE2cHgsMi44dmgsMjJweCl9Ci5nYW1lLWNvbnRhaW5lcnt3aWR0aDoxMDAlO21heC13aWR0aDo5MDBweDttYXJnaW46NHB4IGF1dG87cGFkZGluZzpjbGFtcCg3cHgsMS41dmgsMTNweCk7Z2FwOmNsYW1wKDVweCwxdmgsOXB4KTtmbGV4OjE7bWluLWhlaWdodDowO292ZXJmbG93OmhpZGRlbn0KLndvcmQtYXJlYXttaW4taGVpZ2h0OmNsYW1wKDQycHgsOHZoLDcycHgpO2dhcDo1cHh9Ci5sZXR0ZXIsLnNsb3R7d2lkdGg6Y2xhbXAoMzRweCw3dncsNDhweCk7aGVpZ2h0OmNsYW1wKDM0cHgsN3Z3LDQ4cHgpO2ZvbnQtc2l6ZTpjbGFtcCgxOHB4LDMuMnZoLDI1cHgpfQouc2xvdC1hcmVhe21hcmdpbi10b3A6Y2xhbXAoNXB4LDF2aCwxMHB4KTttaW4taGVpZ2h0OmNsYW1wKDQycHgsOHZoLDY4cHgpO2dhcDo1cHh9Ci5tZXNzYWdle2ZvbnQtc2l6ZTpjbGFtcCgxNXB4LDIuNXZoLDIwcHgpO21hcmdpbi10b3A6NXB4O21pbi1oZWlnaHQ6MjRweH0KLmhpbnQtY29uZmlybS1kaWFsb2d7cGFkZGluZzo4cHh9CkBtZWRpYShtYXgtaGVpZ2h0OjcyMHB4KXsuZ2FtZS1jb250YWluZXJ7cGFkZGluZzo2cHg7bWFyZ2luOjJweCBhdXRvfS50aXRsZS1ib3h7cGFkZGluZzo1cHggOHB4fS5sZXR0ZXIsLnNsb3R7d2lkdGg6MzZweDtoZWlnaHQ6MzZweDtmb250LXNpemU6MTlweH0ud29yZC1hcmVhLC5zbG90LWFyZWF7bWluLWhlaWdodDo0MHB4fS5tZXNzYWdle2ZvbnQtc2l6ZToxNXB4O21hcmdpbi10b3A6MnB4fX0KQG1lZGlhKG1heC1oZWlnaHQ6NTYwcHgpe2h0bWwsYm9keXtvdmVyZmxvdy15OmF1dG99LmdhbWUtY29udGFpbmVye292ZXJmbG93OnZpc2libGU7ZmxleDpub25lfX0KPC9zdHlsZT4KCjxzdHlsZSBpZD0iYWNhZGVteS1wdXp6bGUtY29tcGFjdC1yZXNwb25zaXZlLXYyIj4KaHRtbCxib2R5e3dpZHRoOjEwMCU7aGVpZ2h0OjEwMCU7bWluLWhlaWdodDowO292ZXJmbG93OmhpZGRlbn0KYm9keXtwYWRkaW5nOmNsYW1wKDRweCwxdncsOHB4KSFpbXBvcnRhbnQ7Z2FwOmNsYW1wKDNweCwuN3ZoLDdweCkhaW1wb3J0YW50O2p1c3RpZnktY29udGVudDpmbGV4LXN0YXJ0IWltcG9ydGFudH0KLnRpdGxlLWJveHt3aWR0aDoxMDAlO21heC13aWR0aDoxMDAlO21hcmdpbjoycHggYXV0bztwYWRkaW5nOmNsYW1wKDVweCwxdmgsOXB4KSBjbGFtcCg3cHgsMS41dncsMTJweCk7Z2FwOjZweDtmbGV4LXdyYXA6d3JhcDtqdXN0aWZ5LWNvbnRlbnQ6c3BhY2UtYmV0d2Vlbjtmb250LXNpemU6Y2xhbXAoMTVweCwyLjV2aCwyMXB4KX0KLnF1ZXN0aW9uLWNvdW50ZXJ7Zm9udC1zaXplOmNsYW1wKDExcHgsMS44dmgsMTVweCk7cGFkZGluZzo0cHggN3B4fQouc2NvcmUtYm9hcmR7Zm9udC1zaXplOmNsYW1wKDEycHgsMnZoLDE2cHgpO3BhZGRpbmc6NHB4IDhweDt3aGl0ZS1zcGFjZTpub3dyYXB9Ci5ndWlkZS1ib3h7d2lkdGg6MTAwJTttYXJnaW46MCBhdXRvO2ZsZXg6MCAwIGF1dG99Ci5ndWlkZS1idG57bWluLWhlaWdodDo0MHB4O3BhZGRpbmc6N3B4IDE2cHg7Zm9udC1zaXplOmNsYW1wKDE0cHgsMi4ydmgsMTdweCl9Ci5ndWlkZS1ub3Rle2ZvbnQtc2l6ZTpjbGFtcCgxMHB4LDEuNnZoLDEycHgpO21hcmdpbjoycHggMCAwfQouZ2FtZS1jb250YWluZXJ7d2lkdGg6MTAwJTttYXgtd2lkdGg6OTAwcHg7bWFyZ2luOjNweCBhdXRvO3BhZGRpbmc6Y2xhbXAoNnB4LDEuM3ZoLDEycHgpO2dhcDpjbGFtcCg0cHgsLjh2aCw4cHgpO2ZsZXg6MSAxIGF1dG87bWluLWhlaWdodDowO292ZXJmbG93OmhpZGRlbn0KLndvcmQtYXJlYXttaW4taGVpZ2h0OmNsYW1wKDM4cHgsN3ZoLDY4cHgpO2dhcDpjbGFtcCgzcHgsLjd2dyw3cHgpfQoubGV0dGVyLC5zbG90e3dpZHRoOmNsYW1wKDMxcHgsNnZ3LDQ4cHgpO2hlaWdodDpjbGFtcCgzMXB4LDZ2dyw0OHB4KTtmb250LXNpemU6Y2xhbXAoMTdweCwzdmgsMjRweCk7Ym9yZGVyLXJhZGl1czoxMHB4fQouc2xvdC1hcmVhe21hcmdpbi10b3A6Y2xhbXAoM3B4LC43dmgsOHB4KTttaW4taGVpZ2h0OmNsYW1wKDM4cHgsN3ZoLDY0cHgpO2dhcDpjbGFtcCgzcHgsLjd2dyw3cHgpfQoubWVzc2FnZXtmb250LXNpemU6Y2xhbXAoMTRweCwyLjN2aCwxOXB4KTttYXJnaW46M3B4IDAgMDttaW4taGVpZ2h0OjIycHg7bGluZS1oZWlnaHQ6MS41fQpAbWVkaWEobWF4LXdpZHRoOjQyMHB4KXsudGl0bGUtYm94e2p1c3RpZnktY29udGVudDpjZW50ZXJ9LnRpdGxlLWJveD5zcGFuOmZpcnN0LWNoaWxke2ZsZXg6MSAwIDEwMCU7Zm9udC1zaXplOjE2cHh9LnF1ZXN0aW9uLWNvdW50ZXIsLnNjb3JlLWJvYXJke2ZsZXg6MSAxIGF1dG99LmxldHRlciwuc2xvdHt3aWR0aDpjbGFtcCgyOXB4LDh2dywzOXB4KTtoZWlnaHQ6Y2xhbXAoMjlweCw4dncsMzlweCk7Zm9udC1zaXplOjE4cHh9fQpAbWVkaWEobWF4LWhlaWdodDo1NjBweCl7aHRtbCxib2R5e292ZXJmbG93LXk6YXV0b30uZ2FtZS1jb250YWluZXJ7b3ZlcmZsb3c6dmlzaWJsZTtmbGV4Om5vbmU7bWluLWhlaWdodDoyMjBweH0uZ3VpZGUtYm94e21hcmdpbjowIGF1dG99fQo8L3N0eWxlPgoKCgo8L2hlYWQ+Cjxib2R5PgoKPCEtLSDYr9qp2YXZhyDaqdmG2KrYsdmEINmF2YjYs9uM2YLbjCAtLT4KCjxkaXYgY2xhc3M9InRpdGxlLWJveCI+CiAgICA8c3Bhbj7wn46vINio2KfYstuMINis2YjYsdqG24zZhiDaqdmE2YXYp9iqPC9zcGFuPgogICAgPHNwYW4gaWQ9InF1ZXN0aW9uLWNvdW50ZXIiIGNsYXNzPSJxdWVzdGlvbi1jb3VudGVyIj7Ys9ik2KfZhCDbsSDYp9iyINux27U8L3NwYW4+CiAgICA8c3BhbiBjbGFzcz0ic2NvcmUtYm9hcmQiPtin2YXYqtuM2KfYsjogPHNwYW4gaWQ9InNjb3JlIj4wPC9zcGFuPjwvc3Bhbj4KPC9kaXY+Cgo8ZGl2IGNsYXNzPSJndWlkZS1ib3giPgogICAgPGRpdj4KICAgICAgICA8YnV0dG9uIGlkPSJndWlkZUJ1dHRvbiIgY2xhc3M9Imd1aWRlLWJ0biIgb25jbGljaz0idXNlSGludCgpIj7wn5KhINix2KfZh9mG2YXYpzwvYnV0dG9uPgogICAgICAgIDxkaXYgY2xhc3M9Imd1aWRlLW5vdGUiPtmH2LEg2KjYp9ixINin2LPYqtmB2KfYr9mHINin2LIg2LHYp9mH2YbZhdinOiDaqdiz2LEg27LbsCDYp9mF2KrbjNin2LI8L2Rpdj4KICAgIDwvZGl2Pgo8L2Rpdj4KCjxkaXYgY2xhc3M9ImdhbWUtY29udGFpbmVyIj4KICAgIDxkaXYgaWQ9IndvcmQtYXJlYSIgY2xhc3M9IndvcmQtYXJlYSI+PC9kaXY+CiAgICA8ZGl2IGlkPSJzbG90LWFyZWEiIGNsYXNzPSJzbG90LWFyZWEiPjwvZGl2PgogICAgPGRpdiBpZD0ibWVzc2FnZSIgY2xhc3M9Im1lc3NhZ2UiPjwvZGl2Pgo8L2Rpdj4KCjwhLS0g2LXZgdit2Ycg2b7Yp9uM2KfZhiDYqNin2LLbjCAtLT4KPGRpdiBpZD0iZmluYWwtbW9kYWwiIGNsYXNzPSJmaW5hbC1tb2RhbCI+CiAgICA8ZGl2IGNsYXNzPSJmaW5hbC1jb250ZW50IGFjYWRlbXktcHV6emxlLXJlcG9ydCI+CiAgICAgICAgPGRpdiBzdHlsZT0iZm9udC1zaXplOjQycHg7bGluZS1oZWlnaHQ6MS40IiBhcmlhLWhpZGRlbj0idHJ1ZSI+8J+PhiDwn4yIIOKtkDwvZGl2PgogICAgICAgIDxoMj7Zhtiq24zYrNmHINmF2LPYp9io2YLZhzwvaDI+CiAgICAgICAgPGRpdiBjbGFzcz0icmVwb3J0LXN1YnRpdGxlIj7aqdin2LHZhtin2YXZhyDYotiy2YXZiNmGIMK3INmB2KfYsdiz24wg2b7Zhtis2YUgwrcg2K/YsdizINiz2YjZhTwvZGl2PgogICAgICAgIDxkaXYgY2xhc3M9ImZpbmFsLXNjb3JlIiBpZD0iZmluYWwtc2NvcmUtdGV4dCI+PC9kaXY+CiAgICAgICAgPGRpdiBjbGFzcz0icmVwb3J0LWdyaWQiPgogICAgICAgICAgPGRpdj48c21hbGw+2KrYudiv2KfYryDZvtix2LPYtOKAjNmH2Kc8L3NtYWxsPjxiIGlkPSJyZXBvcnQtdG90YWwiPtuwPC9iPjwvZGl2PgogICAgICAgICAgPGRpdj48c21hbGw+2b7Yp9iz2K7igIzZh9in24wg2K/Ysdiz2Ko8L3NtYWxsPjxiIGlkPSJyZXBvcnQtY29ycmVjdCI+27HbtTwvYj48L2Rpdj4KICAgICAgICAgIDxkaXY+PHNtYWxsPtiq2YTYp9i04oCM2YfYp9uMINin2LTYqtio2KfZhzwvc21hbGw+PGIgaWQ9InJlcG9ydC13cm9uZyI+27A8L2I+PC9kaXY+CiAgICAgICAgICA8ZGl2PjxzbWFsbD7Ysdin2YfZhtmF2KfbjCDYp9iz2KrZgdin2K/Zh+KAjNi02K/Zhzwvc21hbGw+PGIgaWQ9InJlcG9ydC1oaW50cyI+27A8L2I+PC9kaXY+CiAgICAgICAgPC9kaXY+CiAgICAgICAgPGRpdiBjbGFzcz0icmVwb3J0LWRldGFpbHMiIGlkPSJyZXBvcnQtZGV0YWlscyI+PC9kaXY+CiAgICAgICAgPHAgY2xhc3M9InJlcG9ydC1lbmNvdXJhZ2VtZW50Ij7YotmB2LHbjNmGISDYqtmE2KfYtCDZiCDZvti02Kraqdin2LEg2KrZiCDYp9ix2LLYtNmF2YbYryDYp9iz2KouPC9wPgogICAgICAgIDxidXR0b24gaWQ9ImFjYWRlbXlQdXp6bGVSZXR1cm5MZXNzb25zVjgiIHR5cGU9ImJ1dHRvbiI+2KjYp9iy2q/YtNiqINio2Ycg2K/Ysdiz4oCM2YfYpzwvYnV0dG9uPgogICAgPC9kaXY+CjwvZGl2Pgo8c2NyaXB0PgovLyDZiNin2pjZh+KAjNmH2Kcg2Ygg2K3YsdmI2YEg2KfYsiDYs9ik2KfZhOKAjNmH2KfbjCDZiNin2YLYuduMINii2LLZhdmI2YYg2KLaqdin2K/ZhduMINiv2LHbjNin2YHYqiDZhduM4oCM2LTZiNmG2K8uCmNvbnN0IHB1enpsZUNvbmZpZyA9IHdpbmRvdy5fX0FDQURFTVlfUFVaWkxFX0NPTkZJR19fIHx8IHt9Owpjb25zdCBwdXp6bGVRdWVzdGlvbnMgPSBBcnJheS5pc0FycmF5KHB1enpsZUNvbmZpZy5xdWVzdGlvbnMpID8gcHV6emxlQ29uZmlnLnF1ZXN0aW9ucyA6IFtdOwpjb25zdCB3b3JkcyA9IHB1enpsZVF1ZXN0aW9ucy5tYXAocSA9PiAoewogICAgaWQ6IFN0cmluZyhxLmlkIHx8ICcnKSwKICAgIGxldHRlcnM6IEFycmF5LmlzQXJyYXkocS5vcHRpb25zKSA/IHEub3B0aW9ucy5tYXAoU3RyaW5nKSA6IFtdLAogICAgYW5zd2VyS2V5OiBxLmFuc3dlcktleSA9PSBudWxsID8gbnVsbCA6IFN0cmluZyhxLmFuc3dlcktleSksCiAgICBwb2ludHM6IE51bWJlcihxLnBvaW50cykgfHwgMTAKfSkpLmZpbHRlcihxID0+IHEuaWQgJiYgcS5sZXR0ZXJzLmxlbmd0aCA+PSAyKTsKCmxldCBjdXJyZW50SW5kZXggPSAwOwpsZXQgc2VsZWN0ZWRMZXR0ZXJzID0gW107CmxldCB0b3RhbFNjb3JlID0gMDsKbGV0IHdyb25nQXR0ZW1wdHMgPSAwOwpsZXQgaGludENvdW50ID0gMDsKbGV0IGNvcnJlY3RDb3VudCA9IDA7CmxldCBhbnN3ZXJTYXZpbmcgPSBmYWxzZTsKY29uc3QgZ2FtZVN0YXJ0ZWRBdCA9IERhdGUubm93KCk7CgoKY29uc3Qgd29yZEFyZWEgPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgid29yZC1hcmVhIik7CmNvbnN0IHNsb3RBcmVhID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoInNsb3QtYXJlYSIpOwpjb25zdCBtZXNzYWdlRGl2ID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoIm1lc3NhZ2UiKTsKY29uc3QgZmluYWxNb2RhbCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJmaW5hbC1tb2RhbCIpOwpjb25zdCBtdXNpY1RvZ2dsZSA9IG51bGw7CmNvbnN0IHNjb3JlRGlzcGxheSA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJzY29yZSIpOwoKLy8g2LPbjNiz2KrZhSDYtdmI2KrbjCDYrNmH2Kog2b7Yrti0INmF2YjYs9uM2YLbjCDZiCDYp9mB2qnYqgpsZXQgYXVkaW9DdHggPSBudWxsOwpsZXQgYmdNdXNpY05vZGUgPSBudWxsOwpsZXQgYmdNdXNpY0dhaW4gPSBudWxsOwpsZXQgaXNNdXRlZCA9IGZhbHNlOwoKd2luZG93LmFkZEV2ZW50TGlzdGVuZXIoIkRPTUNvbnRlbnRMb2FkZWQiLCAoKSA9PiB7CiAgICBpZiAoIXdvcmRzLmxlbmd0aCkgewogICAgICAgIGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdtZXNzYWdlJykudGV4dENvbnRlbnQgPSAn2KjYsdin24wg2KfbjNmGINii2LLZhdmI2YYg2YjYp9qY2YfZlCDYrNmI2LHahtuM2YYg2KvYqNiqINmG2LTYr9mHINin2LPYqi4nOwogICAgICAgIHJldHVybjsKICAgIH0KICAgIHNob3dXb3JkKCk7Cn0pOwoKZnVuY3Rpb24gaW5pdEF1ZGlvKCkgewogICAgaWYgKCFhdWRpb0N0eCkgewogICAgICAgIGNvbnN0IEF1ZGlvQ29udGV4dCA9IHdpbmRvdy5BdWRpb0NvbnRleHQgfHwgd2luZG93LndlYmtpdEF1ZGlvQ29udGV4dDsKICAgICAgICBpZiAoIUF1ZGlvQ29udGV4dCkgcmV0dXJuIFByb21pc2UucmVzb2x2ZSgpOwogICAgICAgIGF1ZGlvQ3R4ID0gbmV3IEF1ZGlvQ29udGV4dCgpOwogICAgfQogICAgaWYgKGF1ZGlvQ3R4LnN0YXRlID09PSAnc3VzcGVuZGVkJykgewogICAgICAgIHJldHVybiBhdWRpb0N0eC5yZXN1bWUoKS5jYXRjaCgoKSA9PiB7fSk7CiAgICB9CiAgICByZXR1cm4gUHJvbWlzZS5yZXNvbHZlKCk7Cn0KCmZ1bmN0aW9uIHN0YXJ0QmdNdXNpYygpIHsKICAgIGlmICghYXVkaW9DdHggfHwgYmdNdXNpY05vZGUpIHJldHVybjsKCiAgICBiZ011c2ljR2FpbiA9IGF1ZGlvQ3R4LmNyZWF0ZUdhaW4oKTsKICAgIGJnTXVzaWNHYWluLmdhaW4uc2V0VmFsdWVBdFRpbWUoaXNNdXRlZCA/IDAgOiAwLjA2LCBhdWRpb0N0eC5jdXJyZW50VGltZSk7CiAgICBiZ011c2ljR2Fpbi5jb25uZWN0KGF1ZGlvQ3R4LmRlc3RpbmF0aW9uKTsKCiAgICAvLyDZhtiq4oCM2YfYp9uMINmF2YTZiNiv24wg2LTYp9ivINmIINii2LHYp9mF2LTigIzYqNiu2LQKICAgIGNvbnN0IG1lbG9keSA9IFsKICAgICAgICAyNjEuNjMsIDMyOS42MywgMzkyLjAwLCA1MjMuMjUsIDM5Mi4wMCwgMzI5LjYzLAogICAgICAgIDI5My42NiwgMzQ5LjIzLCA0NDAuMDAsIDUyMy4yNSwgNDQwLjAwLCAzNDkuMjMsCiAgICAgICAgMzI5LjYzLCAzOTIuMDAsIDQ5My44OCwgNTg3LjMzLCA0OTMuODgsIDM5Mi4wMCwKICAgICAgICAzNDkuMjMsIDQ0MC4wMCwgNTIzLjI1LCA2NTkuMjUsIDUyMy4yNSwgNDQwLjAwCiAgICBdOwoKICAgIGxldCBub3RlSW5kZXggPSAwOwoKICAgIGZ1bmN0aW9uIHBsYXlOZXh0Tm90ZSgpIHsKICAgICAgICBpZiAoIWJnTXVzaWNHYWluKSByZXR1cm47CgogICAgICAgIGNvbnN0IG9zYyA9IGF1ZGlvQ3R4LmNyZWF0ZU9zY2lsbGF0b3IoKTsKICAgICAgICBjb25zdCBub3RlR2FpbiA9IGF1ZGlvQ3R4LmNyZWF0ZUdhaW4oKTsKCiAgICAgICAgb3NjLnR5cGUgPSAnc2luZSc7CiAgICAgICAgb3NjLmZyZXF1ZW5jeS5zZXRWYWx1ZUF0VGltZShtZWxvZHlbbm90ZUluZGV4XSwgYXVkaW9DdHguY3VycmVudFRpbWUpOwoKICAgICAgICBub3RlR2Fpbi5nYWluLnNldFZhbHVlQXRUaW1lKDAuMDEsIGF1ZGlvQ3R4LmN1cnJlbnRUaW1lKTsKICAgICAgICBub3RlR2Fpbi5nYWluLmV4cG9uZW50aWFsUmFtcFRvVmFsdWVBdFRpbWUoMC4wNiwgYXVkaW9DdHguY3VycmVudFRpbWUgKyAwLjEpOwogICAgICAgIG5vdGVHYWluLmdhaW4uZXhwb25lbnRpYWxSYW1wVG9WYWx1ZUF0VGltZSgwLjAwMSwgYXVkaW9DdHguY3VycmVudFRpbWUgKyAwLjQ1KTsKCiAgICAgICAgb3NjLmNvbm5lY3Qobm90ZUdhaW4pOwogICAgICAgIG5vdGVHYWluLmNvbm5lY3QoYmdNdXNpY0dhaW4pOwoKICAgICAgICBvc2Muc3RhcnQoKTsKICAgICAgICBvc2Muc3RvcChhdWRpb0N0eC5jdXJyZW50VGltZSArIDAuNSk7CgogICAgICAgIG5vdGVJbmRleCA9IChub3RlSW5kZXggKyAxKSAlIG1lbG9keS5sZW5ndGg7CiAgICB9CgogICAgYmdNdXNpY05vZGUgPSBzZXRJbnRlcnZhbChwbGF5TmV4dE5vdGUsIDQ1MCk7Cn0KCmFzeW5jIGZ1bmN0aW9uIHRvZ2dsZU11c2ljKCkgewogICAgYXdhaXQgaW5pdEF1ZGlvKCk7CiAgICAvLyDYp9mI2YTbjNmGINmE2YXYsyDZhdmI2LPbjNmC24wg2LHYpyDYsdmI2LTZhiDZhduM4oCM2qnZhtiv2Jsg2YTZhdiz4oCM2YfYp9uMINio2LnYr9uMINii2YYg2LHYpyDZgti32Lkv2YjYtdmEINmF24zigIzaqdmG2YbYry4KICAgIGlmICghYmdNdXNpY05vZGUpIHsKICAgICAgICBpc011dGVkID0gZmFsc2U7CiAgICAgICAgc3RhcnRCZ011c2ljKCk7CiAgICB9IGVsc2UgewogICAgICAgIGlzTXV0ZWQgPSAhaXNNdXRlZDsKICAgICAgICBpZiAoYmdNdXNpY0dhaW4gJiYgYXVkaW9DdHgpIHsKICAgICAgICAgICAgYmdNdXNpY0dhaW4uZ2Fpbi5zZXRWYWx1ZUF0VGltZShpc011dGVkID8gMCA6IDAuMDYsIGF1ZGlvQ3R4LmN1cnJlbnRUaW1lKTsKICAgICAgICB9CiAgICB9CiAgICBpZiAobXVzaWNUb2dnbGUpIG11c2ljVG9nZ2xlLnRleHRDb250ZW50ID0gaXNNdXRlZCA/ICLwn5SHIiA6ICLwn5SKIjsKfQoKYXN5bmMgZnVuY3Rpb24gcGxheUNsYXBTb3VuZCgpIHsKICAgIGF3YWl0IGluaXRBdWRpbygpOwogICAgaWYgKCFhdWRpb0N0eCkgcmV0dXJuOwogICAgZm9yIChsZXQgaSA9IDA7IGkgPCA0OyBpKyspIHsKICAgICAgICBzZXRUaW1lb3V0KCgpID0+IHsKICAgICAgICAgICAgY29uc3Qgb3NjID0gYXVkaW9DdHguY3JlYXRlT3NjaWxsYXRvcigpOwogICAgICAgICAgICBjb25zdCBnYWluID0gYXVkaW9DdHguY3JlYXRlR2FpbigpOwogICAgICAgICAgICBvc2MudHlwZSA9ICd0cmlhbmdsZSc7CiAgICAgICAgICAgIG9zYy5mcmVxdWVuY3kuc2V0VmFsdWVBdFRpbWUoNDAwICsgTWF0aC5yYW5kb20oKSAqIDMwMCwgYXVkaW9DdHguY3VycmVudFRpbWUpOwogICAgICAgICAgICBnYWluLmdhaW4uc2V0VmFsdWVBdFRpbWUoMC4xLCBhdWRpb0N0eC5jdXJyZW50VGltZSk7CiAgICAgICAgICAgIGdhaW4uZ2Fpbi5leHBvbmVudGlhbFJhbXBUb1ZhbHVlQXRUaW1lKDAuMDEsIGF1ZGlvQ3R4LmN1cnJlbnRUaW1lICsgMC4xNSk7CiAgICAgICAgICAgIG9zYy5jb25uZWN0KGdhaW4pOwogICAgICAgICAgICBnYWluLmNvbm5lY3QoYXVkaW9DdHguZGVzdGluYXRpb24pOwogICAgICAgICAgICBvc2Muc3RhcnQoKTsKICAgICAgICAgICAgb3NjLnN0b3AoYXVkaW9DdHguY3VycmVudFRpbWUgKyAwLjE1KTsKICAgICAgICB9LCBpICogODApOwogICAgfQp9Cgphc3luYyBmdW5jdGlvbiBwbGF5V3JvbmdTb3VuZCgpIHsKICAgIGF3YWl0IGluaXRBdWRpbygpOwogICAgaWYgKCFhdWRpb0N0eCkgcmV0dXJuOwoKICAgIGNvbnN0IG5vdyA9IGF1ZGlvQ3R4LmN1cnJlbnRUaW1lOwogICAgY29uc3Qgb3NjID0gYXVkaW9DdHguY3JlYXRlT3NjaWxsYXRvcigpOwogICAgY29uc3QgZ2FpbiA9IGF1ZGlvQ3R4LmNyZWF0ZUdhaW4oKTsKCiAgICBvc2MudHlwZSA9ICJ0cmlhbmdsZSI7CiAgICBvc2MuZnJlcXVlbmN5LnNldFZhbHVlQXRUaW1lKDI2MCwgbm93KTsKICAgIG9zYy5mcmVxdWVuY3kuZXhwb25lbnRpYWxSYW1wVG9WYWx1ZUF0VGltZSgxMzAsIG5vdyArIDAuMjgpOwoKICAgIGdhaW4uZ2Fpbi5zZXRWYWx1ZUF0VGltZSgwLjAwMDEsIG5vdyk7CiAgICBnYWluLmdhaW4uZXhwb25lbnRpYWxSYW1wVG9WYWx1ZUF0VGltZSgwLjE2LCBub3cgKyAwLjAyNSk7CiAgICBnYWluLmdhaW4uZXhwb25lbnRpYWxSYW1wVG9WYWx1ZUF0VGltZSgwLjAwMDEsIG5vdyArIDAuMzIpOwoKICAgIG9zYy5jb25uZWN0KGdhaW4pOwogICAgZ2Fpbi5jb25uZWN0KGF1ZGlvQ3R4LmRlc3RpbmF0aW9uKTsKICAgIG9zYy5zdGFydChub3cpOwogICAgb3NjLnN0b3Aobm93ICsgMC4zNCk7Cn0KCndpbmRvdy5zaG93UHJvZmVzc29yRGFuYUNvbmZpcm0gPSBmdW5jdGlvbigpewogdHJ5IHsKICBpZiAod2luZG93LnBhcmVudCAmJiB0eXBlb2Ygd2luZG93LnBhcmVudC5hY2FkZW15UHJvZmVzc29yRGFuYU9wZW5QdXp6bGVIaW50ID09PSAnZnVuY3Rpb24nKSB7CiAgIHdpbmRvdy5wYXJlbnQuYWNhZGVteVByb2Zlc3NvckRhbmFPcGVuUHV6emxlSGludCgyMCwgZnVuY3Rpb24oKXsgcmV0dXJuIGFwcGx5SGludCgpOyB9KTsKICAgcmV0dXJuOwogIH0KIH0gY2F0Y2ggKGVycm9yKSB7IGNvbnNvbGUud2Fybign2KfYqti12KfZhCDYsdin2YfZhtmF2KfbjCDZvtix2YjZgdiz2YjYsSDYr9in2YbYpyDYqNix2YLYsdin2LEg2YbYtNivOicsIGVycm9yKTsgfQogdXNlSGludCgpOwp9OwoKZnVuY3Rpb24gdXNlSGludCgpIHsKICAgIGNvbnN0IHdvcmQgPSB3b3Jkc1tjdXJyZW50SW5kZXhdOwogICAgaWYgKGN1cnJlbnRJbmRleCA+PSB3b3Jkcy5sZW5ndGggfHwgc2VsZWN0ZWRMZXR0ZXJzLmxlbmd0aCA+PSB3b3JkLmxldHRlcnMubGVuZ3RoIHx8ICF3b3JkLmFuc3dlcktleSkgewogICAgICAgIG1lc3NhZ2VEaXYuc3R5bGUuY29sb3IgPSAiIzZhMWI5YSI7CiAgICAgICAgbWVzc2FnZURpdi50ZXh0Q29udGVudCA9ICLYsdin2YfZhtmF2Kcg2KjYsdin24wg2KfbjNmGINmI2KfamNmHINiv2LEg2K/Ys9iq2LHYsyDZhtuM2LPYqtibINit2LHZiNmBINix2Kcg2YXYsdiq2Kgg2qnZhi4iOwogICAgICAgIHJldHVybjsKICAgIH0KICAgIGNvbnN0IGRpYWxvZyA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJoaW50Q29uZmlybURpYWxvZyIpOwogICAgY29uc3QgdGl0bGUgPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgiaGludENvbmZpcm1UaXRsZSIpOwogICAgaWYgKHRpdGxlKSB0aXRsZS50ZXh0Q29udGVudCA9ICLZhdmGINio2LHYp9uMINqp2YXaqSDYqNmHINiq2Ygg27LbsCDYp9mF2KrbjNin2LIg2KfYsiDYqtmIINmF24zigIzar9uM2LHZhS4g2YXZiNin2YHZgtuM2J8iOwogICAgY29uc3QgeWVzID0gZGlhbG9nICYmIGRpYWxvZy5xdWVyeVNlbGVjdG9yKCIuaGludC15ZXMiKTsKICAgIGNvbnN0IG5vID0gZGlhbG9nICYmIGRpYWxvZy5xdWVyeVNlbGVjdG9yKCIuaGludC1ubyIpOwogICAgaWYgKHllcykgeWVzLnRleHRDb250ZW50ID0gItio2YTZhyI7CiAgICBpZiAobm8pIG5vLnRleHRDb250ZW50ID0gItiu24zYsSI7CiAgICBpZiAoZGlhbG9nKSBkaWFsb2cuc3R5bGUuZGlzcGxheSA9ICJmbGV4IjsKfQoKZnVuY3Rpb24gY2FuY2VsSGludCgpIHsKICAgIGNvbnN0IGRpYWxvZyA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJoaW50Q29uZmlybURpYWxvZyIpOwogICAgaWYgKGRpYWxvZykgZGlhbG9nLnN0eWxlLmRpc3BsYXkgPSAibm9uZSI7Cn0KCmFzeW5jIGZ1bmN0aW9uIGFwcGx5SGludCgpIHsKICAgIGNhbmNlbEhpbnQoKTsKICAgIGNvbnN0IHdvcmQgPSB3b3Jkc1tjdXJyZW50SW5kZXhdOwogICAgaWYgKGN1cnJlbnRJbmRleCA+PSB3b3Jkcy5sZW5ndGggfHwgc2VsZWN0ZWRMZXR0ZXJzLmxlbmd0aCA+PSB3b3JkLmxldHRlcnMubGVuZ3RoIHx8ICF3b3JkLmFuc3dlcktleSkgcmV0dXJuOwoKICAgIGNvbnN0IGF2YWlsYWJsZUxldHRlcnMgPSBBcnJheS5mcm9tKHdvcmRBcmVhLmNoaWxkcmVuKTsKICAgIGNvbnN0IHNwbGl0R3JhcGhlbWVzID0gdmFsdWUgPT4gewogICAgICAgIHRyeSB7IHJldHVybiBbLi4ubmV3IEludGwuU2VnbWVudGVyKCdmYScsIHtncmFudWxhcml0eTonZ3JhcGhlbWUnfSkuc2VnbWVudChTdHJpbmcodmFsdWUpKV0ubWFwKHg9Pnguc2VnbWVudCk7IH0KICAgICAgICBjYXRjaCAoXykgeyByZXR1cm4gQXJyYXkuZnJvbShTdHJpbmcodmFsdWUpKTsgfQogICAgfTsKICAgIGNvbnN0IGV4cGVjdGVkTGV0dGVycyA9IHNwbGl0R3JhcGhlbWVzKHdvcmQuYW5zd2VyS2V5Lm5vcm1hbGl6ZSgnTkZDJykpOwogICAgY29uc3QgbmVlZGVkTGV0dGVycyA9IE1hdGgubWluKDIsIHdvcmQubGV0dGVycy5sZW5ndGggLSBzZWxlY3RlZExldHRlcnMubGVuZ3RoKTsKICAgIGNvbnN0IG1hdGNoZXMgPSBbXTsKICAgIGZvciAobGV0IG9mZnNldCA9IDA7IG9mZnNldCA8IG5lZWRlZExldHRlcnM7IG9mZnNldCsrKSB7CiAgICAgICAgY29uc3QgZXhwZWN0ZWQgPSBleHBlY3RlZExldHRlcnNbc2VsZWN0ZWRMZXR0ZXJzLmxlbmd0aCArIG9mZnNldF07CiAgICAgICAgY29uc3QgbWF0Y2ggPSBhdmFpbGFibGVMZXR0ZXJzLmZpbmQobGV0dGVyID0+CiAgICAgICAgICAgIGxldHRlci5zdHlsZS52aXNpYmlsaXR5ICE9PSAiaGlkZGVuIiAmJiAhbWF0Y2hlcy5pbmNsdWRlcyhsZXR0ZXIpICYmCiAgICAgICAgICAgIGxldHRlci50ZXh0Q29udGVudC5ub3JtYWxpemUoJ05GQycpID09PSBTdHJpbmcoZXhwZWN0ZWQpLm5vcm1hbGl6ZSgnTkZDJykKICAgICAgICApOwogICAgICAgIGlmICghbWF0Y2gpIHsKICAgICAgICAgICAgbWVzc2FnZURpdi5zdHlsZS5jb2xvciA9ICIjYzYyODI4IjsKICAgICAgICAgICAgbWVzc2FnZURpdi50ZXh0Q29udGVudCA9ICLYsdin2YfZhtmF2Kcg2K/YsSDYp9uM2YYg2YXYsdit2YTZhyDYr9ixINiv2LPYqtix2LMg2YbbjNiz2KrYmyDYr9mI2KjYp9ix2Ycg2KrZhNin2LQg2qnZhi4iOwogICAgICAgICAgICByZXR1cm47CiAgICAgICAgfQogICAgICAgIG1hdGNoZXMucHVzaChtYXRjaCk7CiAgICB9CgogICAgaWYgKCFwdXp6bGVDb25maWcucHJldmlldykgewogICAgICAgIHRyeSB7CiAgICAgICAgICAgIGNvbnN0IGJyaWRnZSA9IHdpbmRvdy5wYXJlbnQgJiYgd2luZG93LnBhcmVudC5hY2FkZW15UXVpekJyaWRnZTsKICAgICAgICAgICAgaWYgKCFicmlkZ2UgfHwgdHlwZW9mIGJyaWRnZS5wZW5hbHR5ICE9PSAnZnVuY3Rpb24nIHx8ICFwdXp6bGVDb25maWcuYXR0ZW1wdElkKSB7CiAgICAgICAgICAgICAgICB0aHJvdyBuZXcgRXJyb3IoJ9in2KrYtdin2YQg2KvYqNiqINis2LHbjNmF2Ycg2KjYsdmC2LHYp9ixINmG24zYs9iqLicpOwogICAgICAgICAgICB9CiAgICAgICAgICAgIGF3YWl0IGJyaWRnZS5wZW5hbHR5KHB1enpsZUNvbmZpZy5hdHRlbXB0SWQsIHdvcmQuaWQsICdoaW50Jyk7CiAgICAgICAgfSBjYXRjaCAoZXJyb3IpIHsKICAgICAgICAgICAgbWVzc2FnZURpdi5zdHlsZS5jb2xvciA9ICIjYzYyODI4IjsKICAgICAgICAgICAgbWVzc2FnZURpdi50ZXh0Q29udGVudCA9ICLYq9io2Kog2LHYp9mH2YbZhdinINin2YbYrNin2YUg2YbYtNiv2Jsg2KfYqti12KfZhCDYsdinINio2LHYsdiz24wg2qnZhiDZiCDYr9mI2KjYp9ix2Ycg2KrZhNin2LQg2qnZhi4iOwogICAgICAgICAgICBjb25zb2xlLmVycm9yKCfYq9io2Kog2KzYsduM2YXZhyDYsdin2YfZhtmF2Kcg2YbYp9mF2YjZgdmCINio2YjYrzonLCBlcnJvcik7CiAgICAgICAgICAgIHJldHVybjsKICAgICAgICB9CiAgICB9CiAgICBpbml0QXVkaW8oKTsKICAgIHRvdGFsU2NvcmUgLT0gMjA7CiAgICBoaW50Q291bnQrKzsKICAgIHNjb3JlRGlzcGxheS50ZXh0Q29udGVudCA9IHRvdGFsU2NvcmU7CiAgICBtZXNzYWdlRGl2LnN0eWxlLmNvbG9yID0gIiM2YTFiOWEiOwogICAgbWVzc2FnZURpdi50ZXh0Q29udGVudCA9IGDwn5KhINix2KfZh9mG2YXYpyDYp9iz2KrZgdin2K/ZhyDYtNiv2Jsg27LbsCDYp9mF2KrbjNin2LIg2qnZhSDYtNivINmIICR7bmVlZGVkTGV0dGVyc30g2K3YsdmBINiv2LHYs9iqINii2LTaqdin2LEg2LTYry5gOwogICAgbWF0Y2hlcy5mb3JFYWNoKHNlbGVjdExldHRlcik7Cn0KCmZ1bmN0aW9uIHNob3dXb3JkKCkgewogICAgY29uc3QgY291bnRlciA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJxdWVzdGlvbi1jb3VudGVyIik7CiAgICBpZiAoY291bnRlcikgY291bnRlci50ZXh0Q29udGVudCA9IGDYs9ik2KfZhCAke2N1cnJlbnRJbmRleCArIDF9INin2LIgJHt3b3Jkcy5sZW5ndGh9YC5yZXBsYWNlKC9bMC05XS9nLCBuID0+ICLbsNux27Lbs9u027Xbttu327jbuSJbTnVtYmVyKG4pXSk7CiAgICBtZXNzYWdlRGl2LnRleHRDb250ZW50ID0gIiI7CiAgICBzZWxlY3RlZExldHRlcnMgPSBbXTsKICAgIHNsb3RBcmVhLmlubmVySFRNTCA9ICIiOwogICAgd29yZEFyZWEuaW5uZXJIVE1MID0gIiI7CgogICAgbGV0IHdvcmQgPSB3b3Jkc1tjdXJyZW50SW5kZXhdOwogICAgbGV0IHNodWZmbGVkID0gWy4uLndvcmQubGV0dGVyc10uc29ydCgoKSA9PiBNYXRoLnJhbmRvbSgpIC0gMC41KTsKCiAgICAvLyDYp9qv2LEg2KrYsdiq24zYqCDYqti12KfYr9mB24wg2KrYutuM24zYsSDZhtqp2LHYr9iMINit2LHZiNmBINix2Kcg2KzYp9io2YfigIzYrNinINqp2YYuCiAgICBpZihzaHVmZmxlZC5qb2luKCIiKSA9PT0gd29yZC5sZXR0ZXJzLmpvaW4oIiIpICYmIHNodWZmbGVkLmxlbmd0aCA+IDEpIHNodWZmbGVkLnJldmVyc2UoKTsKCiAgICBzaHVmZmxlZC5mb3JFYWNoKGxldHRlciA9PiB7CiAgICAgICAgbGV0IGRpdiA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoImRpdiIpOwogICAgICAgIGRpdi5jbGFzc05hbWUgPSAibGV0dGVyIjsKICAgICAgICBkaXYudGV4dENvbnRlbnQgPSBsZXR0ZXI7CiAgICAgICAgZGl2Lm9uY2xpY2sgPSBmdW5jdGlvbigpIHsKICAgICAgICAgICAgc2VsZWN0TGV0dGVyKGRpdik7CiAgICAgICAgfTsKICAgICAgICB3b3JkQXJlYS5hcHBlbmRDaGlsZChkaXYpOwogICAgfSk7CgogICAgZm9yIChsZXQgaSA9IDA7IGkgPCB3b3JkLmxldHRlcnMubGVuZ3RoOyBpKyspIHsKICAgICAgICBsZXQgc2xvdCA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoImRpdiIpOwogICAgICAgIHNsb3QuY2xhc3NOYW1lID0gInNsb3QiOwogICAgICAgIHNsb3RBcmVhLmFwcGVuZENoaWxkKHNsb3QpOwogICAgfQp9CgpmdW5jdGlvbiBzZWxlY3RMZXR0ZXIobGV0dGVyRGl2KSB7CiAgICBpbml0QXVkaW8oKTsKICAgIGxldCB3b3JkID0gd29yZHNbY3VycmVudEluZGV4XTsKICAgIGxldCBwb3NpdGlvbiA9IHNlbGVjdGVkTGV0dGVycy5sZW5ndGg7CgogICAgaWYgKHBvc2l0aW9uID49IHdvcmQubGV0dGVycy5sZW5ndGggfHwgYW5zd2VyU2F2aW5nKSByZXR1cm47CgogICAgc2VsZWN0ZWRMZXR0ZXJzLnB1c2gobGV0dGVyRGl2LnRleHRDb250ZW50KTsKICAgIGxldHRlckRpdi5zdHlsZS52aXNpYmlsaXR5ID0gImhpZGRlbiI7CiAgICBzbG90QXJlYS5jaGlsZHJlbltwb3NpdGlvbl0udGV4dENvbnRlbnQgPSBsZXR0ZXJEaXYudGV4dENvbnRlbnQ7CgogICAgaWYgKHNlbGVjdGVkTGV0dGVycy5sZW5ndGggPT09IHdvcmQubGV0dGVycy5sZW5ndGgpIHsKICAgICAgICBjaGVja0Fuc3dlcigpOwogICAgfQp9Cgphc3luYyBmdW5jdGlvbiBjaGVja0Fuc3dlcigpIHsKICAgIGlmIChhbnN3ZXJTYXZpbmcpIHJldHVybjsKICAgIGFuc3dlclNhdmluZyA9IHRydWU7CiAgICBjb25zdCB3b3JkID0gd29yZHNbY3VycmVudEluZGV4XTsKICAgIGNvbnN0IGFuc3dlciA9IHNlbGVjdGVkTGV0dGVycy5qb2luKCIiKTsKICAgIGxldCBpc0NvcnJlY3QgPSBmYWxzZTsKICAgIHRyeSB7CiAgICAgICAgaWYgKHB1enpsZUNvbmZpZy5wcmV2aWV3KSB7CiAgICAgICAgICAgIGlzQ29ycmVjdCA9ICEhd29yZC5hbnN3ZXJLZXkgJiYgYW5zd2VyID09PSB3b3JkLmFuc3dlcktleTsKICAgICAgICB9IGVsc2UgewogICAgICAgICAgICBjb25zdCBicmlkZ2UgPSB3aW5kb3cucGFyZW50ICYmIHdpbmRvdy5wYXJlbnQuYWNhZGVteVF1aXpCcmlkZ2U7CiAgICAgICAgICAgIGlmICghYnJpZGdlIHx8IHR5cGVvZiBicmlkZ2Uuc2F2ZSAhPT0gJ2Z1bmN0aW9uJyB8fCAhcHV6emxlQ29uZmlnLmF0dGVtcHRJZCkgdGhyb3cgbmV3IEVycm9yKCfYp9iq2LXYp9mEINir2KjYqiDZvtin2LPYriDYqNix2YLYsdin2LEg2YbbjNiz2KouJyk7CiAgICAgICAgICAgIGNvbnN0IHNhdmVkID0gYXdhaXQgYnJpZGdlLnNhdmUocHV6emxlQ29uZmlnLmF0dGVtcHRJZCwgd29yZC5pZCwgYW5zd2VyKTsKICAgICAgICAgICAgY29uc3QgcmVzdWx0ID0gQXJyYXkuaXNBcnJheShzYXZlZCkgPyBzYXZlZFswXSA6IHNhdmVkOwogICAgICAgICAgICBpc0NvcnJlY3QgPSByZXN1bHQ/LmlzX2NvcnJlY3QgPT09IHRydWU7CiAgICAgICAgICAgIGlmICh0eXBlb2YgcmVzdWx0Py5pc19jb3JyZWN0ICE9PSAnYm9vbGVhbicpIHRocm93IG5ldyBFcnJvcign2YbYqtuM2KzZhyDYqNix2LHYs9uMINm+2KfYs9iuINin2LIg2KLaqdin2K/ZhduMINiv2LHbjNin2YHYqiDZhti02K8uJyk7CiAgICAgICAgfQogICAgfSBjYXRjaCAoZXJyb3IpIHsKICAgICAgICBhbnN3ZXJTYXZpbmcgPSBmYWxzZTsKICAgICAgICBtZXNzYWdlRGl2LnN0eWxlLmNvbG9yID0gJyNjNjI4MjgnOwogICAgICAgIG1lc3NhZ2VEaXYudGV4dENvbnRlbnQgPSAn2KvYqNiqINm+2KfYs9iuINin2YbYrNin2YUg2YbYtNiv2Jsg2KfYqti12KfZhCDYsdinINio2LHYsdiz24wg2qnZhiDZiCDYr9mI2KjYp9ix2Ycg2KrZhNin2LQg2qnZhi4nOwogICAgICAgIGNvbnNvbGUuZXJyb3IoJ9iw2K7bjNix2Ycg2b7Yp9iz2K4g2KzZiNix2obbjNmGINmG2KfZhdmI2YHZgiDYqNmI2K86JywgZXJyb3IpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICBpZiAoaXNDb3JyZWN0KSB7CiAgICAgICAgY29ycmVjdENvdW50Kys7CiAgICAgICAgbWVzc2FnZURpdi5zdHlsZS5jb2xvciA9ICIjMmU3ZDMyIjsKICAgICAgICBtZXNzYWdlRGl2LnRleHRDb250ZW50ID0gIuKcqCDYotmB2LHbjNmGISDYr9ix2LPYqiDYrdiv2LMg2LLYr9uMIOKcqCI7CiAgICAgICAgdG90YWxTY29yZSArPSB3b3JkLnBvaW50czsKICAgICAgICBzY29yZURpc3BsYXkudGV4dENvbnRlbnQgPSB0b3RhbFNjb3JlOwogICAgICAgIHBsYXlDbGFwU291bmQoKTsKICAgICAgICBjcmVhdGVTdGFycygpOwogICAgICAgIHNldFRpbWVvdXQoZnVuY3Rpb24oKSB7CiAgICAgICAgICAgIGN1cnJlbnRJbmRleCsrOwogICAgICAgICAgICBhbnN3ZXJTYXZpbmcgPSBmYWxzZTsKICAgICAgICAgICAgaWYgKGN1cnJlbnRJbmRleCA8IHdvcmRzLmxlbmd0aCkgc2hvd1dvcmQoKTsKICAgICAgICAgICAgZWxzZSBlbmRHYW1lKCk7CiAgICAgICAgfSwgMTEwMCk7CiAgICB9IGVsc2UgewogICAgICAgIHdyb25nQXR0ZW1wdHMrKzsKICAgICAgICB0b3RhbFNjb3JlIC09IDEwOwogICAgICAgIHNjb3JlRGlzcGxheS50ZXh0Q29udGVudCA9IHRvdGFsU2NvcmU7CiAgICAgICAgbWVzc2FnZURpdi5zdHlsZS5jb2xvciA9ICIjYzYyODI4IjsKICAgICAgICBtZXNzYWdlRGl2LnRleHRDb250ZW50ID0gIuKdjCDZvtin2LPYriDYr9ix2LPYqiDZhtuM2LPYqtibINiv2YjYqNin2LHZhyDYqtmE2KfYtCDaqdmGLiI7CiAgICAgICAgcGxheVdyb25nU291bmQoKTsKICAgICAgICBzZXRUaW1lb3V0KCgpID0+IHsgYW5zd2VyU2F2aW5nID0gZmFsc2U7IHNob3dXb3JkKCk7IH0sIDExMDApOwogICAgfQp9CgovLyDYp9mG24zZhduM2LTZhiDYs9iq2KfYsdmH4oCM2YfYpwpmdW5jdGlvbiBjcmVhdGVTdGFycygpIHsKICAgIGZvciAobGV0IGkgPSAwOyBpIDwgMTA7IGkrKykgewogICAgICAgIGxldCBzdGFyID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgiZGl2Iik7CiAgICAgICAgc3Rhci5jbGFzc05hbWUgPSAic3RhciI7CiAgICAgICAgc3Rhci50ZXh0Q29udGVudCA9ICLirZAiOwogICAgICAgIHN0YXIuc3R5bGUubGVmdCA9IChNYXRoLnJhbmRvbSgpICogODAgKyAxMCkgKyAidnciOwogICAgICAgIHN0YXIuc3R5bGUudG9wID0gKE1hdGgucmFuZG9tKCkgKiA1MCArIDIwKSArICJ2aCI7CiAgICAgICAgZG9jdW1lbnQuYm9keS5hcHBlbmRDaGlsZChzdGFyKTsKICAgICAgICBzZXRUaW1lb3V0KCgpID0+IHN0YXIucmVtb3ZlKCksIDE4MDApOwogICAgfQp9CgovLyDYp9mG24zZhduM2LTZhiDYqNin2K/aqdmG2qnigIzZh9inINio2LHYp9uMINin2Ybar9uM2LLZhyDYr9in2YbYtOKAjNii2YXZiNiyINiv2LEg2b7Yp9uM2KfZhgpmdW5jdGlvbiBjcmVhdGVCYWxsb29ucygpIHsKICAgIGNvbnN0IGNvbG9ycyA9IFsi8J+OiCIsICLwn46IIiwgIvCfjogiLCAi8J+OiCIsICLwn46IIl07CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IDI1OyBpKyspIHsKICAgICAgICBzZXRUaW1lb3V0KCgpID0+IHsKICAgICAgICAgICAgbGV0IGJhbGxvb24gPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJkaXYiKTsKICAgICAgICAgICAgYmFsbG9vbi5jbGFzc05hbWUgPSAiYmFsbG9vbiI7CiAgICAgICAgICAgIGJhbGxvb24udGV4dENvbnRlbnQgPSBjb2xvcnNbTWF0aC5mbG9vcihNYXRoLnJhbmRvbSgpICogY29sb3JzLmxlbmd0aCldOwogICAgICAgICAgICBiYWxsb29uLnN0eWxlLmxlZnQgPSAoTWF0aC5yYW5kb20oKSAqIDkwKSArICJ2dyI7CiAgICAgICAgICAgIGJhbGxvb24uc3R5bGUuYW5pbWF0aW9uRHVyYXRpb24gPSAoMyArIE1hdGgucmFuZG9tKCkgKiAyKSArICJzIjsKICAgICAgICAgICAgZG9jdW1lbnQuYm9keS5hcHBlbmRDaGlsZChiYWxsb29uKTsKICAgICAgICAgICAgc2V0VGltZW91dCgoKSA9PiBiYWxsb29uLnJlbW92ZSgpLCA1MDAwKTsKICAgICAgICB9LCBpICogMjAwKTsKICAgIH0KfQoKYXN5bmMgZnVuY3Rpb24gZW5kR2FtZSgpIHsKICAgIHRyeSB7IGlmICh3aW5kb3cucGFyZW50ICYmIHR5cGVvZiB3aW5kb3cucGFyZW50LmFjYWRlbXlQcm9mZXNzb3JEYW5hRXhhbUVuZCA9PT0gJ2Z1bmN0aW9uJykgd2luZG93LnBhcmVudC5hY2FkZW15UHJvZmVzc29yRGFuYUV4YW1FbmQoKTsgfSBjYXRjaCAoXykge30KICAgIC8vINio2Kcg2b7Yp9uM2KfZhiDYqNin2LLbjNiMINiz2KfYudiqINi12YHYrdmH2ZQg2KfYtdmE24wg2KjYp9uM2K8g2YHZiNix2KfZiyDZhdiq2YjZgtmBINi02YjYr9ibINit2KrbjCDYp9qv2LEg2KvYqNiqINmG2KrbjNis2Ycg2KjYudiv2KfZiyDYrti32Kcg2KjYr9mH2K8uCiAgICB0cnkgewogICAgICAgIGlmICh3aW5kb3cucGFyZW50ICYmIHR5cGVvZiB3aW5kb3cucGFyZW50LmFjYWRlbXlTdG9wRXhhbUNsb2NrID09PSAnZnVuY3Rpb24nKSB7CiAgICAgICAgICAgIHdpbmRvdy5wYXJlbnQuYWNhZGVteVN0b3BFeGFtQ2xvY2socHV6emxlQ29uZmlnLnByZXZpZXcgPyAn2b7bjNi04oCM2YbZhdin24zYtCDZvtin24zYp9mGINuM2KfZgdiqJyA6ICfYotiy2YXZiNmGINm+2KfbjNin2YYg24zYp9mB2KonKTsKICAgICAgICB9CiAgICB9IGNhdGNoIChfKSB7fQogICAgY29uc3QgZWxhcHNlZCA9IE1hdGgubWF4KDAsIE1hdGguZmxvb3IoKERhdGUubm93KCkgLSBnYW1lU3RhcnRlZEF0KSAvIDEwMDApKTsKICAgIGNvbnN0IG1pbnV0ZXMgPSBNYXRoLmZsb29yKGVsYXBzZWQgLyA2MCk7CiAgICBjb25zdCBzZWNvbmRzID0gZWxhcHNlZCAlIDYwOwogICAgY29uc3QgcmVwb3J0RGV0YWlscyA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJyZXBvcnQtZGV0YWlscyIpOwogICAgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoImZpbmFsLXNjb3JlLXRleHQiKS50ZXh0Q29udGVudCA9IGAke3RvdGFsU2NvcmV9INin2YXYqtuM2KfYsmA7CiAgICBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgicmVwb3J0LXRvdGFsIikudGV4dENvbnRlbnQgPSB3b3Jkcy5sZW5ndGgudG9Mb2NhbGVTdHJpbmcoImZhLUlSIik7CiAgICBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgicmVwb3J0LWNvcnJlY3QiKS50ZXh0Q29udGVudCA9IGNvcnJlY3RDb3VudC50b0xvY2FsZVN0cmluZygiZmEtSVIiKTsKICAgIGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJyZXBvcnQtd3JvbmciKS50ZXh0Q29udGVudCA9IHdyb25nQXR0ZW1wdHMudG9Mb2NhbGVTdHJpbmcoImZhLUlSIik7CiAgICBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgicmVwb3J0LWhpbnRzIikudGV4dENvbnRlbnQgPSBoaW50Q291bnQudG9Mb2NhbGVTdHJpbmcoImZhLUlSIik7CiAgICByZXBvcnREZXRhaWxzLnRleHRDb250ZW50ID0gYNmF2K/YqiDYotiy2YXZiNmGOiAke21pbnV0ZXMudG9Mb2NhbGVTdHJpbmcoImZhLUlSIil9INiv2YLbjNmC2Ycg2YggJHtzZWNvbmRzLnRvTG9jYWxlU3RyaW5nKCJmYS1JUiIpfSDYq9in2YbbjNmHIMK3ICR7Y29ycmVjdENvdW50LnRvTG9jYWxlU3RyaW5nKCJmYS1JUiIpfSDZiNin2pjZhyDYr9ix2LPYqiDYp9iyICR7d29yZHMubGVuZ3RoLnRvTG9jYWxlU3RyaW5nKCJmYS1JUiIpfWA7CiAgICBmaW5hbE1vZGFsLnN0eWxlLmRpc3BsYXkgPSAiZmxleCI7CiAgICBjcmVhdGVCYWxsb29ucygpOwogICAgY3JlYXRlU3RhcnMoKTsKCiAgICBpZiAoIXB1enpsZUNvbmZpZy5wcmV2aWV3ICYmIHB1enpsZUNvbmZpZy5hdHRlbXB0SWQpIHsKICAgICAgICByZXBvcnREZXRhaWxzLnRleHRDb250ZW50ICs9ICcgwrcg2K/YsSDYrdin2YQg2KvYqNiqINmG2KrbjNis2Ycg2K/YsSDYotqp2KfYr9mF24wuLi4nOwogICAgICAgIHRyeSB7CiAgICAgICAgICAgIGNvbnN0IGJyaWRnZSA9IHdpbmRvdy5wYXJlbnQgJiYgd2luZG93LnBhcmVudC5hY2FkZW15UXVpekJyaWRnZTsKICAgICAgICAgICAgaWYgKCFicmlkZ2UgfHwgdHlwZW9mIGJyaWRnZS5maW5pc2ggIT09ICdmdW5jdGlvbicgfHwgdHlwZW9mIGJyaWRnZS5yZXN1bHQgIT09ICdmdW5jdGlvbicpIHRocm93IG5ldyBFcnJvcign2KfYqti12KfZhCDYq9io2Kog2YbYqtuM2KzZhyDYqNix2YLYsdin2LEg2YbbjNiz2KouJyk7CiAgICAgICAgICAgIGF3YWl0IGJyaWRnZS5maW5pc2gocHV6emxlQ29uZmlnLmF0dGVtcHRJZCk7CiAgICAgICAgICAgIGNvbnN0IHJlc3VsdCA9IGF3YWl0IGJyaWRnZS5yZXN1bHQocHV6emxlQ29uZmlnLmF0dGVtcHRJZCk7CiAgICAgICAgICAgIGNvbnN0IHIgPSBBcnJheS5pc0FycmF5KHJlc3VsdCkgPyByZXN1bHRbMF0gOiByZXN1bHQ7CiAgICAgICAgICAgIGlmICghciB8fCB0eXBlb2YgciAhPT0gJ29iamVjdCcpIHRocm93IG5ldyBFcnJvcign2qnYp9ix2YbYp9mF2Ycg2KfYsiDZvtin24zar9in2Ycg2K/Yp9iv2Ycg2K/YsduM2KfZgdiqINmG2LTYry4nKTsKICAgICAgICAgICAgaWYgKHIuc2NvcmUgIT0gbnVsbCkgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoImZpbmFsLXNjb3JlLXRleHQiKS50ZXh0Q29udGVudCA9IGAke3Iuc2NvcmV9INin2LIgJHtyLm1heF9zY29yZSA/PyB3b3Jkcy5yZWR1Y2UoKG4sdyk9Pm4rdy5wb2ludHMsMCl9INin2YXYqtuM2KfYsmA7CiAgICAgICAgICAgIHJlcG9ydERldGFpbHMudGV4dENvbnRlbnQgPSBg2YXYr9iqINii2LLZhdmI2YY6ICR7bWludXRlcy50b0xvY2FsZVN0cmluZygiZmEtSVIiKX0g2K/ZgtuM2YLZhyDZiCAke3NlY29uZHMudG9Mb2NhbGVTdHJpbmcoImZhLUlSIil9INir2KfZhtuM2YdgOwogICAgICAgICAgICAvLyDZh9mF2YfZlCDYotiy2YXZiNmG4oCM2YfYpyDYqNin24zYryDYp9iyINuM2qkgcmVuZGVyZXIg2YXYsdqp2LLbjCDaqdin2LHZhtin2YXZhyDYp9iz2KrZgdin2K/ZhyDaqdmG2YbYr9ibCiAgICAgICAgICAgIC8vINmG2KrbjNis2YfZlCDYrNmI2LHahtuM2YYg2YbbjNiyINm+2LMg2KfYsiDYq9io2Kog2YXZiNmB2YLYjCDYqNmHINm+2YbZhCDYp9iz2KrYp9mG2K/Yp9ix2K8g2KLaqdin2K/ZhduMINmF2YbYqtmC2YQg2YXbjOKAjNi02YjYry4KICAgICAgICAgICAgaWYgKHR5cGVvZiB3aW5kb3cucGFyZW50LnJlbmRlclN0dWRlbnRSZXN1bHQgIT09ICdmdW5jdGlvbicpIHRocm93IG5ldyBFcnJvcign2YbZhdin24zYtNqv2LEg2KfYs9iq2KfZhtiv2KfYsdivINqp2KfYsdmG2KfZhdmHINiv2LEg2KLaqdin2K/ZhduMINiv2LEg2K/Ys9iq2LHYsyDZhtuM2LPYqi4nKTsKICAgICAgICAgICAgLy8g2YbYqtuM2KzZhyDZhdiz2KrZgtuM2YXYp9mLINio2Ycg2YbZhdin24zYtNqv2LEg2KfYtdmE24wg2KLaqdin2K/ZhduMINiv2KfYr9mHINmF24zigIzYtNmI2K/YmyDZhdiz24zYsSDZiNin2LPYtyDYrNiv2Kfar9in2YbZh+KAjNin24wg2YjYrNmI2K8g2YbYr9in2LHYry4KICAgICAgICAgICAgd2luZG93LnBhcmVudC5yZW5kZXJTdHVkZW50UmVzdWx0KHIsIGZhbHNlKTsKICAgICAgICB9IGNhdGNoIChlcnJvcikgewogICAgICAgICAgICBjb25zdCBlcnJvclRleHQgPSBTdHJpbmcoZXJyb3IgJiYgZXJyb3IubWVzc2FnZSA/IGVycm9yLm1lc3NhZ2UgOiBlcnJvciB8fCAn2K7Yt9in24wg2YbYp9mF2LTYrti1Jyk7CiAgICAgICAgICAgIHJlcG9ydERldGFpbHMudGV4dENvbnRlbnQgKz0gJyDCtyDYq9io2Kog2YbYqtuM2KzZhyDYp9mG2KzYp9mFINmG2LTYrzogJyArIGVycm9yVGV4dDsKICAgICAgICAgICAgY29uc29sZS5lcnJvcign2KvYqNiqINmG2KrbjNis2Ycg2KzZiNix2obbjNmGINmG2KfZhdmI2YHZgiDYqNmI2K86JywgZXJyb3IpOwogICAgICAgIH0KICAgIH0gZWxzZSB7CiAgICAgICAgcmVwb3J0RGV0YWlscy50ZXh0Q29udGVudCArPSAnIMK3INm+24zYtOKAjNmG2YXYp9uM2LQg2YXYudmE2YXYmyDZhtiq24zYrNmHINiv2LEg2qnYp9ix2YbYp9mF2Ycg2KvYqNiqINmG2YXbjOKAjNi02YjYry4nOwogICAgfQp9Cjwvc2NyaXB0PgoKCjxkaXYgaWQ9ImhpbnRDb25maXJtRGlhbG9nIiBjbGFzcz0iaGludC1jb25maXJtLWRpYWxvZyIgcm9sZT0iZGlhbG9nIiBhcmlhLW1vZGFsPSJ0cnVlIiBhcmlhLWxhYmVsbGVkYnk9ImhpbnRDb25maXJtVGl0bGUiPgogIDxkaXYgY2xhc3M9ImhpbnQtY29uZmlybS1jYXJkIj4KICAgIDxwIGlkPSJoaW50Q29uZmlybVRpdGxlIj7Yp9iz2KrZgdin2K/ZhyDYp9iyINix2KfZh9mG2YXYpyDbstuwINin2YXYqtuM2KfYsiDYp9iyINin2YXYqtuM2KfYsiDYtNmF2Kcg2qnZhSDZhduM4oCM2qnZhtivINmIINiv2Ygg2K3YsdmBINiv2LHYs9iqINix2Kcg2KLYtNqp2KfYsSDZhduM4oCM2qnZhtivLiDYotuM2Kcg2YXYt9mF2KbZhiDZh9iz2KrbjNiv2J88L3A+CiAgICA8ZGl2IGNsYXNzPSJoaW50LWNvbmZpcm0tYWN0aW9ucyI+CiAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBjbGFzcz0iaGludC15ZXMiIG9uY2xpY2s9ImFwcGx5SGludCgpIj7YqNmE2YfYjCDYsdin2YfZhtmF2Kc8L2J1dHRvbj4KICAgICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIGNsYXNzPSJoaW50LW5vIiBvbmNsaWNrPSJjYW5jZWxIaW50KCkiPtin2YbYtdix2KfZgTwvYnV0dG9uPgogICAgPC9kaXY+CiAgPC9kaXY+CjwvZGl2PgoKCjwvYm9keT4KPC9odG1sPg==';
+ // تعریف محلی قالب اعداد؛ تابع faNum در IIFE دیگری محصور است و اینجا قابل دسترسی نیست.
+ const faNum=n=>typeof window.fa==='function'?window.fa(n):(typeof fa==='function'?fa(n):String(n));
+ function isTarget(ex){return typeof window.isWordPuzzleExam==='function' && window.isWordPuzzleExam(ex);}
+ function unpack(){const bin=atob(GAME_B64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new TextDecoder('utf-8').decode(bytes);}
+ function puzzleRows(rows,exam){
+  // این آزمون باید همیشه جورچین باشد؛ حتی اگر ردیف‌های قدیمی هنوز single_choice باشند.
+  // پاسخ صحیح از answer_key استخراج می‌شود و گزینه‌های چهارگانه هرگز به دانش‌آموز نمایش داده نمی‌شوند.
+  const graphemes=value=>{try{return [...new Intl.Segmenter('fa',{granularity:'grapheme'}).segment(String(value))].map(x=>x.segment)}catch(_){return Array.from(String(value))}};
+  const parseOptions=value=>{if(typeof value==='string'){try{return JSON.parse(value)}catch(_){return value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}}return value};
+  // فاصله‌ها و نویسه‌های نامرئی نباید به‌عنوان خانهٔ خالی وارد جورچین شوند.
+  const cleanWord=value=>String(value??'').normalize('NFC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,'').replace(/\s+/gu,'').trim();
+  const answerFor=(q,opts)=>{
+   let key=q.answer_key??q.answerKey??'';
+   if(key&&typeof key==='object')key=key.value??key.text??key.label??key.answer??'';
+   if(typeof key==='string'){const t=key.trim();if((t.startsWith('{')&&t.endsWith('}'))||(t.startsWith('[')&&t.endsWith(']'))){try{const parsed=JSON.parse(t);key=parsed.value??parsed.text??parsed.label??parsed.answer??parsed;}catch(_){key=t;}}}
+   const list=Array.isArray(opts)?opts:[];
+   const label=o=>o&&typeof o==='object'?(o.text??o.label??o.word??o.value??o.id??''):o;
+   const val=o=>o&&typeof o==='object'?(o.value??o.id??o.key??o.text??o.label??''):o;
+   const hit=list.find(o=>String(val(o))===String(key)||String(label(o))===String(key));
+   if(hit!==undefined)return String(label(hit));
+   if((typeof key==='number'||(typeof key==='string'&&/^\d+$/.test(key)))&&Number.isInteger(Number(key))&&Number(key)>=0&&Number(key)<list.length)return String(label(list[Number(key)]));
+   if(typeof key==='string'&&/^[A-Da-d]$/.test(key)){const idx=key.toUpperCase().charCodeAt(0)-65;if(list[idx]!==undefined)return String(label(list[idx]));}
+   return String(key??'').trim();
+  };
+  return (rows||[]).map(q=>{
+   const opts=parseOptions(q.options),rawAnswer=answerFor(q,opts),answer=cleanWord(rawAnswer),letters=graphemes(answer).filter(x=>cleanWord(x).length>0);
+   if(!q?.id||!answer||letters.length<2)return null;
+   return {id:String(q.id),options:letters,answerKey:answer,dbAnswerKey:q.answer_key,points:Number(q.points)||Number(exam?.score_per_question)||10};
+  }).filter(Boolean);
+ }
+ function launch(exam,rows,attempt,preview){
+  const questions=puzzleRows(rows,exam);if(!questions.length||questions.length!==(rows||[]).length)return false;
+  window._academyPuzzleWordMap=Object.fromEntries(questions.map(q=>[String(q.id),{answerKey:String(q.answerKey),dbAnswerKey:q.dbAnswerKey}]));
+  const config={attemptId:attempt?.attempt_id||null,startedAt:attempt?.started_at||new Date().toISOString(),examId:exam.id,preview:!!preview,questions};
+  const gameSource=unpack().replace(
+   'window.showProfessorDanaConfirm = function(){ useHint(); };',
+   'window.showProfessorDanaConfirm = function(){ try{ if(window.parent && typeof window.parent.academyProfessorDanaOpenPuzzleHint===\'function\'){ window.parent.academyProfessorDanaOpenPuzzleHint(20, function(){ return applyHint(); }); return; } }catch(e){} useHint(); };'
+  );
+  // پیکربندی باید پیش از اسکریپت اصلی بازی تعریف شود.
+  const configTag='<script>window.__ACADEMY_PUZZLE_CONFIG__='+JSON.stringify(config)+';<\/script>';
+  let html=gameSource.replace('<script>',configTag+'<script>');
+  // سربرگ آزمون، زمان‌سنج و دکمه بازگشت داخل همان صفحه بازی قرار می‌گیرند؛
+  // بنابراین سربرگ والد و محتوای iframe دو تکه و دو اسکرول مستقل نمی‌سازند.
+  const integratedHeader=`<div class="academy-puzzle-integrated-head" dir="rtl">
+    <strong class="academy-puzzle-exam-title">${String(exam?.title||'آزمون جورچین').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</strong>
+    <span class="academy-puzzle-exam-meta">${preview?'پیش‌نمایش معلم':`فارسی پایه ${faNum(exam.grade)} · درس ${faNum(exam.lesson_number)}`}</span>
+    <span class="academy-puzzle-clock" role="timer"><small>زمان</small><b id="academyPuzzleClockValue">--:--</b></span>
+    <button type="button" class="academy-puzzle-return" onclick="try{window.parent.leaveExam()}catch(e){}">بازگشت به آکادمی</button>
+  </div>`;
+  html=html.replace(/(<div class="title-box">[\s\S]*?<\/div>)/,m=>m.replace('</div>',integratedHeader+'</div>'));
+  html=html.replace('</head>',`<style id="academy-puzzle-integrated-layout">
+    html,body{width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important}
+    body{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;height:auto!important;overflow:visible!important;padding:clamp(8px,1.5vw,16px)!important;gap:10px!important}
+    .title-box{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important;margin:0 auto 8px!important;padding:12px!important;border-radius:18px!important;box-shadow:0 5px 16px #344a7620!important}
+    .academy-puzzle-integrated-head{display:flex;align-items:center;gap:9px 14px;flex-wrap:wrap;width:100%;padding:10px 12px;border-radius:14px;background:linear-gradient(110deg,#eaf8ff,#f1edff,#fff0f5);border:1px solid #dce5f6;color:#34466e}
+    .academy-puzzle-exam-title{font-size:clamp(15px,2.3vw,20px);font-weight:900;flex:1 1 180px}
+    .academy-puzzle-exam-meta{font-size:12px;font-weight:700;color:#657493}
+    .academy-puzzle-clock{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:10px;background:#fff3d9;color:#9b3e62;font-weight:900}
+    .academy-puzzle-clock b{font-size:18px;direction:ltr;font-variant-numeric:tabular-nums}
+    .academy-puzzle-return{padding:8px 12px;border-radius:10px;background:#fff;border:1px solid #d9e1f0;color:#3d527b;font-weight:800}
+    .game-container{flex:0 0 auto!important;height:auto!important;min-height:0!important;overflow:visible!important}
+    @media(max-width:520px){.academy-puzzle-integrated-head{gap:7px}.academy-puzzle-exam-title{flex-basis:100%}.academy-puzzle-exam-meta{flex:1 1 100%}.academy-puzzle-return{flex:1}}
+  </style>
+
+</head>`);
+  const panel=document.getElementById('examPanel'),body=document.getElementById('examBody'),actions=document.getElementById('examActions');if(!panel||!body)return false;
+  if(typeof examTimer!=='undefined'&&examTimer){clearInterval(examTimer);examTimer=null;}
+  if(!preview){activeExam=exam;activeAttempt=attempt;activeQuestions=rows;activeAnswers={};}
+  else{activeExam=exam;activeAttempt={staffPractice:true,started_at:new Date().toISOString(),duration_seconds:Math.max(0,Number(exam?.duration_seconds)||0)};activeQuestions=rows;activeAnswers={};}
+  body.replaceChildren();panel.classList.add('academy-puzzle-integrated');const frame=document.createElement('iframe');frame.title='جورچین کلمات';frame.setAttribute('aria-label','جورچین کلمات');frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');frame.setAttribute('scrolling','auto');frame.style.cssText='display:block;width:100%;height:900px;min-height:0;max-height:1200px;border:0;border-radius:0;background:transparent;overflow:auto;overflow-anchor:none';
+  let puzzleResizeDone=false;
+  const resizePuzzleFrame=()=>{if(puzzleResizeDone)return;puzzleResizeDone=true;try{const doc=frame.contentDocument;if(!doc?.body)return;const root=doc.documentElement;const contentHeight=Math.max(root?.scrollHeight||0,doc.body.scrollHeight||0,doc.body.offsetHeight||0);const nextHeight=Math.max(700,Math.min(1200,Math.ceil(contentHeight+18)));frame.style.height=nextHeight+'px';}catch(e){console.warn('Puzzle frame initial sizing:',e);}};
+  window.__academyPuzzleFrame=frame;
+  frame.addEventListener('load',()=>{try{const doc=frame.contentDocument;window.__academyExamClockTick?.();const finishInitialSizing=()=>requestAnimationFrame(()=>requestAnimationFrame(resizePuzzleFrame));if(doc?.fonts?.ready)doc.fonts.ready.then(finishInitialSizing).catch(finishInitialSizing);else finishInitialSizing();frame.__academyCleanup=()=>{if(window.__academyPuzzleFrame===frame)window.__academyPuzzleFrame=null;};}catch(e){console.warn(e);}}, {once:true});
+  frame.srcdoc=html;body.appendChild(frame);if(actions)actions.replaceChildren();showExamPanel(exam.title||'جورچین کلمات',preview?'پیش‌نمایش معلم · جورچین کلمات':`فارسی پایه ${faNum(exam.grade)} · درس ${faNum(exam.lesson_number)} · آزمون جورچین`);
+  // آزمون جورچین داخل iframe اجرا می‌شود؛ ساعت باید در صفحهٔ والد راه‌اندازی شود.
+  // در غیر این صورت startExamClock هرگز برای این مسیر فراخوانی نمی‌شود.
+  examDeadline=null;startExamClock();
+  const back=panel.querySelector('.panelhead button');if(back){back.textContent='بازگشت به درس‌ها';back.onclick=()=>leaveExam();}return true;
+ }
+ const baseBegin=window.beginExam;
+ window.beginExam=async function(exam){
+  if(!isTarget(exam))return baseBegin.apply(this,arguments);
+  if(!student||teacher){toast('ابتدا به‌عنوان دانش‌آموز وارد آکادمی شوید.');return;}
+  try{
+   const {data,error}=await db.rpc('start_exam_attempt',{p_exam_id:exam.id});if(error)throw error;window.academyAssertAttemptStarted?.(data);
+   const rows=Array.isArray(data?.questions)?data.questions:[];
+   // اگر آزمون جفت‌کلمات باشد، همان تلاش تازه‌ساخته‌شده را به نمایشگر عادی بده؛
+   // start_exam_attempt نباید بار دوم فراخوانی شود.
+   if(window.hasMatchingPairs(rows)){
+    activeExam=exam;activeAttempt=data;activeQuestions=rows;activeAnswers={};
+    showExamPanel(exam.title,`آزمون ${exam.subject} · درس ${fa(exam.lesson_number)} · تلاش شماره ${fa(data.attempt_number)}`);
+    renderExamQuestions();examDeadline=null;startExamClock();return;
+   }
+   if(rows.length&&launch(exam,rows,data,false))return;
+   toast('ساختار پاسخ‌های این آزمون برای جورچین کامل نیست؛ نمایش چهارگزینه‌ای غیرفعال شد. لطفاً پاسخ صحیح واژه‌ها را در پنل معلم بررسی کنید.');return;
+  }catch(e){if(e?.code==='RETAKE_NOT_AUTHORIZED'){try{await window.academyShowFinishedAttemptResult(exam,e);return;}catch(resultError){toast('آزمون قبلی نهایی شد، اما دریافت کارنامه ناموفق بود: '+(resultError.message||''));return;}}const m=String(e?.message||'');if(/retake not authorized|already attempted|one attempt/i.test(m))window.academyShowTopAttemptNotice?.('ورود به آزمون انجام نشد.');toast('شروع آزمون ناموفق بود: '+(m||'خطای نامشخص'));}
+ };
+ const basePreview=window.beginAdminExamPreview;
+ window.beginAdminExamPreview=async function(exam){
+  if(!isTarget(exam))return basePreview.apply(this,arguments);
+  if(!teacher||!teacherCanAccessExam(exam)){toast('به این آزمون دسترسی ندارید.');return;}
+  try{
+   const result=await callFunction('academy-admin',{action:'list_questions',exam_id:exam.id});if(!result?.ok)throw Error(result?.error||'دریافت سؤال‌ها ناموفق بود.');
+   const rows=(result.questions||[]).sort((a,b)=>Number(a.position)-Number(b.position));
+   if(window.hasMatchingPairs(rows)){
+    activeExam=exam;activeAttempt={staffPractice:true,started_at:new Date().toISOString(),duration_seconds:Math.max(0,Number(exam.duration_seconds)||0)};
+    activeQuestions=rows;activeAnswers={};answerSaveQueue=Promise.resolve();
+    showExamPanel(exam.title,'حالت تمرین مدیر/معلم · بدون محدودیت دفعات · بدون ثبت در کارنامه دانش‌آموزان');
+    renderExamQuestions();examDeadline=null;startExamClock();return;
+   }
+   if(rows.length&&launch(exam,rows,null,true))return;
+   toast('پیش‌نمایش جورچین انجام نشد؛ پاسخ صحیح همهٔ واژه‌ها باید در دادهٔ سؤال ثبت شده باشد.');return;
+  }catch(e){toast('پیش‌نمایش جورچین ناموفق بود: '+(e.message||'خطای نامشخص'));}
+ };
+ const bridge=window.academyQuizBridge;
+ if(bridge){
+  bridge.save=async(attemptId,questionId,answer)=>{
+   const meta=window._academyPuzzleWordMap?.[String(questionId)];
+   const submitted=meta&&String(answer)===meta.answerKey?meta.dbAnswerKey:answer;
+   const {data,error}=await db.rpc('save_exam_answer_with_feedback',{p_attempt_id:attemptId,p_question_id:questionId,p_answer:submitted});
+   if(error)throw error;
+   const result=Array.isArray(data)?data[0]:data;
+   if(result?.is_correct===false){
+    const penalty=await db.rpc('record_word_puzzle_penalty',{p_attempt_id:attemptId,p_question_id:questionId,p_penalty_type:'wrong'});
+    if(penalty.error)throw penalty.error;
+   }
+   return data;
+  };
+  bridge.penalty=async(attemptId,questionId,penaltyType)=>{
+   const {data,error}=await db.rpc('record_word_puzzle_penalty',{p_attempt_id:attemptId,p_question_id:questionId,p_penalty_type:penaltyType});
+   if(error)throw error;return data;
+  };
+  bridge.finish=async(attemptId)=>{
+   // ابتدا پایان تلاش در پایگاه داده ثبت می‌شود؛ فقط پس از موفقیت، ساعت والد متوقف می‌شود.
+   const {data,error}=await db.rpc('finish_exam_attempt',{p_attempt_id:attemptId});
+   if(error)throw error;
+   if(typeof examDeadline!=='undefined')examDeadline=null;
+   try{window.academyStopExamClock?.('جورچین پایان یافت');}catch(_){}
+   return data;
+  };
+  bridge.result=async(attemptId)=>{const {data,error}=await db.rpc('get_student_exam_result',{p_attempt_id:attemptId});if(error)throw error;return data;};
+ }
+ const leaveBase=leaveExam;
+ leaveExam=async function(){const attempt=activeAttempt;if(attempt&&!attempt.staffPractice&&attempt.attempt_id){try{await finishExam(false);}catch(e){console.warn('ثبت پاسخ‌های ذخیره‌شده هنگام خروج ناموفق بود:',e);}}return leaveBase.apply(this,arguments);};
 })();
 </script>
 
