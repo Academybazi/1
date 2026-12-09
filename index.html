@@ -1476,7 +1476,7 @@ async function teacherLogin(){
   teacher=profile;student=null;studentCoinBalanceRequest++;
   document.getElementById('studentCoinBalance')?.remove();document.getElementById('studentBar').style.display='none';document.getElementById('studentBar').innerHTML='';const contactPanel=document.getElementById('studentContactPanelV1');if(contactPanel){contactPanel.style.display='none';contactPanel.classList.remove('contact-page-open');}const contactCorner=document.getElementById('academyContactCornerV1');if(contactCorner)contactCorner.style.display='none';document.body.style.overflow='';
   const loginBox=document.getElementById('studentLoginBox');if(loginBox)loginBox.style.display='';
-  closeModal();document.getElementById('teacherPanel').classList.add('show');
+  closeModal();document.body.classList.add('academy-hide-home-hero-for-staff-v1');document.getElementById('teacherPanel').classList.add('show');
   if(typeof window.academyUpdateOnlinePresenceV1==='function')window.academyUpdateOnlinePresenceV1();
   if(typeof window.academyStartTeacherOnlineRosterV1==='function')window.academyStartTeacherOnlineRosterV1();
   const adminRoot=document.getElementById('teacherAdmin');if(adminRoot){adminRoot.style.display=teacher.is_admin?'block':'none';if(teacher.is_admin){adminRoot.style.visibility='hidden';/* ساخت سایدبار V84 پس از mountColumns و در wrapper نهایی ورود انجام می‌شود؛ اجرای زودهنگام باعث snapshot ناقص و پیام نبود پنل امتیاز دستی می‌شد. */adminRoot.style.visibility='';}}if(teacher.is_admin&&typeof academyLoadMembershipAdminV1==='function')setTimeout(academyLoadMembershipAdminV1,0);
@@ -1495,7 +1495,7 @@ async function createTeacher(){const button=[...document.querySelectorAll('#teac
 async function createStudent(){try{const result=await callFunction('academy-admin',{action:'create_student',first_name:val('newStudentFirst'),last_name:val('newStudentLast'),national_id:val('newStudentNationalId'),grade:gradeNumber(val('newStudentGrade'))});toast(result.ok?'دانش‌آموز ثبت شد.':'ثبت دانش‌آموز انجام نشد.')}catch(e){toast(e.message||'ثبت دانش‌آموز انجام نشد.')}}
 async function importStudentsExcel(){const file=document.getElementById('studentExcel')?.files?.[0];if(!file){toast('ابتدا فایل Excel را انتخاب کنید.');return}if(!window.XLSX){toast('ابزار خواندن Excel بارگذاری نشده است.');return}try{const bytes=await file.arrayBuffer();const workbook=XLSX.read(bytes,{type:'array'});const sheet=workbook.Sheets[workbook.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});const records=rows.map(r=>({first_name:r.first_name,last_name:r.last_name,national_id:String(r.national_id),grade:gradeNumber(r.grade)}));const result=await callFunction('import-students',{records});toast('تعداد '+fa(result.imported)+' دانش‌آموز با موفقیت ثبت شد.')}catch(e){toast(e.message||'ورود گروهی انجام نشد؛ ستون‌ها و داده‌ها را بررسی کنید.')}}
 function val(id){return document.getElementById(id).value.trim()}
-async function logoutTeacher(){try{if(db)await db.auth.signOut()}finally{teacher=null;if(typeof window.academyStopTeacherOnlineRosterV1==='function')window.academyStopTeacherOnlineRosterV1();if(typeof window.academyUpdateOnlinePresenceV1==='function')window.academyUpdateOnlinePresenceV1();const studentCode=document.getElementById('studentCode');if(studentCode)studentCode.value='';const teacherCode=document.getElementById('teacherCode');if(teacherCode)teacherCode.value='';document.getElementById('teacherPanel').classList.remove('show');document.getElementById('learningPanel').classList.remove('show');const loginBox=document.getElementById('studentLoginBox');if(loginBox)loginBox.style.display='';applyGradeVisibility();}}
+async function logoutTeacher(){try{if(db)await db.auth.signOut()}finally{document.body.classList.remove('academy-hide-home-hero-for-staff-v1');teacher=null;if(typeof window.academyStopTeacherOnlineRosterV1==='function')window.academyStopTeacherOnlineRosterV1();if(typeof window.academyUpdateOnlinePresenceV1==='function')window.academyUpdateOnlinePresenceV1();const studentCode=document.getElementById('studentCode');if(studentCode)studentCode.value='';const teacherCode=document.getElementById('teacherCode');if(teacherCode)teacherCode.value='';document.getElementById('teacherPanel').classList.remove('show');document.getElementById('learningPanel').classList.remove('show');const loginBox=document.getElementById('studentLoginBox');if(loginBox)loginBox.style.display='';applyGradeVisibility();}}
 async function logoutStudent(){const _bar=document.getElementById('studentBar');if(_bar)_bar.style.display='none';document.getElementById('academyAssistantCharacterChangeV1')?.style.setProperty('display','none');document.getElementById('academyProfessorDanaV1')?.style.setProperty('display','none');document.getElementById('academyProfessorDanaMessageV1')?.classList.remove('show');studentCoinBalanceRequest++;document.getElementById('studentCoinBalance')?.remove();try{if(db)await db.auth.signOut()}finally{student=null;if(typeof window.academyUpdateOnlinePresenceV1==='function')window.academyUpdateOnlinePresenceV1();const studentCode=document.getElementById('studentCode');if(studentCode)studentCode.value='';const teacherCode=document.getElementById('teacherCode');if(teacherCode)teacherCode.value='';document.getElementById('studentBar').style.display='none';document.getElementById('studentBar').innerHTML='';const contactPanel=document.getElementById('studentContactPanelV1');if(contactPanel){contactPanel.style.display='none';contactPanel.classList.remove('contact-page-open');}const contactCorner=document.getElementById('academyContactCornerV1');if(contactCorner)contactCorner.style.display='none';document.body.style.overflow='';document.getElementById('studentLoginBox').style.display='';document.getElementById('learningPanel').classList.remove('show');applyGradeVisibility();toast('از حساب خارج شدید.')}}
 // قرارداد موتور سؤال‌ساز مشترک: انواع سؤال و قالب داده؛ ارزیابی نهایی سمت سرور/موتور انجام می‌شود.
 const QUESTION_TYPES=['single_choice','multiple_choice','true_false','yes_no','short_answer','essay','fill_blank','word_completion','numeric','image_identification','image_ordering','matching','matching_pairs','drag_drop','word_building','maze','pattern','sentence_ordering','crossword','guess_word','reading_comprehension','listening','video_response','multi_step_problem','map_chart_table'];
@@ -3900,61 +3900,12 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
   document.querySelectorAll('#teacherWorkTabsV30 button').forEach(b=>b.classList.toggle('active',b.dataset.target===which));
   try{sessionStorage.setItem('academyTeacherColumnV30',which)}catch{}
  }
- // V31 FIX: تضمین نمایش بخش امتیاز دستی برای معلم و مدیر.
- // در بعضی چیدمان‌های قدیمی، پنل امتیاز زیر ریشهٔ مخفی مدیر باقی می‌ماند
- // یا دکمهٔ آن پس از بازسازی منو در دسترس نیست. این تابع جایگاه و دکمه را
- // پس از هر ورود معلم ترمیم می‌کند؛ مجوز واقعی همچنان در Edge Function کنترل می‌شود.
- function ensureManualRewardsForTeacherV31(){
-  if(!teacher?.is_admin)return;
-  const panel=document.getElementById('teacherPanel');
-  if(!panel)return;
-  const tabs=document.getElementById('teacherWorkTabsV30');
-  const rewards=document.getElementById('teacherRewardsColumnV1');
-  if(!tabs||!rewards)return;
-  // پنل امتیاز نباید داخل ریشه‌ای باشد که برای معلم عادی مخفی می‌شود.
-  const adminRoot=document.getElementById('teacherAdmin');
-  if(adminRoot && adminRoot.contains(rewards)){
-   const anchor=tabs.parentElement===panel?tabs:panel.querySelector('#teacherWorkTabsV30');
-   if(anchor)anchor.insertAdjacentElement('afterend',rewards);else panel.appendChild(rewards);
-  }
-  // دکمهٔ امتیاز دستی فقط برای مدیر اصلی قابل مشاهده باشد.
-  let rewardTab=tabs.querySelector('button[data-target="rewards"]');
-  if(!rewardTab){
-   rewardTab=document.createElement('button');
-   rewardTab.type='button';rewardTab.dataset.target='rewards';rewardTab.textContent='🎁 امتیاز دستی';
-   tabs.appendChild(rewardTab);
-   rewardTab.addEventListener('click',()=>showColumn('rewards'));
-  }
-  rewardTab.style.display=teacher?.is_admin?'inline-flex':'none';
-  rewardTab.hidden=!teacher?.is_admin;
-  rewards.style.display='none';
-  // اگر پنل قبلاً از چیدمان مدیر منتقل شده باشد، آن را به پنل کاری معلم برگردان.
-  if(!panel.contains(rewards)){
-   const examColumn=document.getElementById('teacherExamColumnV30');
-   if(examColumn && examColumn.parentElement===panel)examColumn.insertAdjacentElement('afterend',rewards);
-   else tabs.insertAdjacentElement('afterend',rewards);
-  }
-  // رویداد اصلی تب در mountColumns به showColumn('rewards') متصل شده است؛
-  // از افزودن شنوندهٔ دوم و ارسال درخواست تکراری جلوگیری می‌کنیم.
- }
- const oldLogin=teacherLogin;
+  const oldLogin=teacherLogin;
  teacherLogin=async function(){
   await oldLogin.apply(this,arguments);
   if(teacher){
     mountColumns();
-    ensureManualRewardsForTeacherV31();
-    // پنل امتیاز دستی در نسخهٔ قبل از ساخته‌شدن سایدبار ایجاد می‌شد؛
-    // پس از mountColumns آن را به pane واقعی منتقل می‌کنیم و پیام جایگزین را حذف می‌کنیم.
-    const rewardPane=document.getElementById('teacherAdminPaneV84_rewards');
-    const rewardPanel=document.getElementById('teacherRewardsColumnV1');
-    if(rewardPane&&rewardPanel){
-      rewardPane.querySelectorAll('.notice').forEach(node=>{
-        if((node.textContent||'').includes('بخش ثبت امتیاز دستی'))node.remove();
-      });
-      if(rewardPanel.parentElement!==rewardPane)rewardPane.appendChild(rewardPanel);
-      rewardPanel.style.display='block';
-    }
-    showColumn('students');
+    if(!teacher?.is_admin)showColumn('students');
     setTimeout(()=>Promise.resolve(loadTeacherStudentManagerV62()).catch(e=>console.warn('بارگذاری فهرست دانش‌آموزان ناموفق بود:',e)),0);
   }
 };
@@ -4284,12 +4235,16 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
 @media(max-width:760px){#teacherAdminLayoutV84{grid-template-columns:1fr}#teacherAdminNavV84{grid-column:1;grid-row:1;position:static;display:flex;flex-direction:column;gap:7px;padding:9px}#teacherAdminNavV84 .teacher-admin-menu-group-v84{align-self:stretch}#teacherAdminNavV84 button[data-section]{font-size:13px;padding:10px 8px;text-align:center;flex:1 1 145px}#teacherAdminNavV84 .teacher-admin-menu-heading-v84{text-align:right}#teacherAdminContentV84{grid-column:1;grid-row:2;width:100%}}
 @media(max-width:390px){#teacherAdminNavV84 button[data-section]{font-size:12px;flex-basis:125px}}
 </style>
+<style id="academyHideHomeHeroInStaffPanelV1">
+/* صفحه خوشامدگویی فقط در صفحه اول آکادمی دیده شود و هنگام ورود کارکنان پنهان بماند. */
+body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
+</style>
 <script id="academyAdminSidebarV84Script">
 (function(){
   const MENU_GROUPS=[
     {key:'management',label:'بخش مدیریت',items:['code','teachers','students']},
     {key:'exams',label:'آزمون',items:['reports','grading','bank']},
-    {key:'students',label:'دانش‌آموزان',items:['rewards','diamonds','rankings','messages','online','live-message']},
+    {key:'students',label:'دانش‌آموزان',items:['rewards','rankings','messages','online','live-message']},
     {key:'wheel',label:'چرخ شانس',items:['wheel-report-v6','wheel']},
     {key:'tools',label:'سایر ابزارها',items:['other','backup']}
   ];
@@ -4300,8 +4255,7 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
     {key:'reports',group:'exams',label:'🧩 ساخت و مدیریت آزمون'},
     {key:'grading',group:'exams',label:'📊 گزارش و تصحیح'},
     {key:'bank',group:'exams',label:'🗂️ بانک آزمون'},
-    {key:'rewards',group:'students',label:'🎁 امتیاز دستی دانش‌آموزان'},
-    {key:'diamonds',group:'students',label:'💎 الماس دستی دانش‌آموزان'},
+    {key:'rewards',group:'students',label:'➕ افزایش دستی'},
     {key:'rankings',group:'students',label:'🏆 رتبه‌بندی دانش‌آموزان'},
     {key:'messages',group:'students',label:'📨 پیام‌های دانش‌آموزان'},
     {key:'online',group:'students',label:'🟢 شرکت‌کنندگان آنلاین'},
@@ -4458,7 +4412,8 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
       manualRewards.innerHTML='<h2>🎁 امتیاز دستی دانش‌آموزان</h2><p class="muted">امتیاز تشویقی به مجموع امتیاز دانش‌آموز اضافه می‌شود و در رتبه‌بندی پایه اثر دارد.</p><div class="admin-grid"><label class="field">دانش‌آموز<select id="manualRewardStudentV1"><option value="">در حال دریافت فهرست دانش‌آموزان...</option></select></label><label class="field">مقدار امتیاز تشویقی<input id="manualRewardPointsV1" type="number" min="0.01" max="10000" step="0.01" placeholder="مثلاً ۵"></label><label class="field" style="grid-column:1/-1">علت تشویق (اختیاری)<input id="manualRewardReasonV1" maxlength="240" placeholder="مثلاً مشارکت فعال در کلاس"></label></div><button type="button" class="btn blue" onclick="grantManualRewardV1()">ثبت امتیاز تشویقی</button><button type="button" class="soft" onclick="loadManualRewardHistoryV1()">نمایش سوابق دانش‌آموز</button><p id="manualRewardStatusV1" class="muted" role="status" aria-live="polite"></p><div id="manualRewardHistoryV1"></div><section class="builder-box" style="margin-top:18px"><h3>📋 دانش‌آموزان دارای امتیاز دستی</h3><p class="muted">فهرست دانش‌آموزانی که تاکنون امتیاز تشویقی دریافت کرده‌اند.</p><div id="manualRewardRecipientsV1"><p class="muted">برای دریافت فهرست، کمی صبر کنید.</p></div><button type="button" class="soft" onclick="loadManualRewardRecipientsV1()">به‌روزرسانی فهرست</button></section><section class=\"builder-box\" style=\"margin-top:18px\"><h2>🪙 سکه دستی</h2><p class=\"muted\">پرداخت مستقیم سکه به کیف پول دانش‌آموز؛ مستقل از امتیاز رتبه‌بندی و با ثبت در دفتر تراکنش سکه.</p><div class=\"admin-grid\"><label class=\"field\">دانش‌آموز<select id=\"manualCoinStudentV1\"><option value=\"\">در حال دریافت فهرست دانش‌آموزان...</option></select></label><label class=\"field\">تعداد سکه<input id=\"manualCoinAmountV1\" type=\"number\" min=\"1\" max=\"100000\" step=\"1\" placeholder=\"مثلاً ۱۰\"></label><label class=\"field\" style=\"grid-column:1/-1\">علت / توضیحات پرداخت<input id=\"manualCoinDescriptionV1\" maxlength=\"300\" placeholder=\"علت پرداخت سکه\"></label></div><button type=\"button\" class=\"btn blue\" id=\"manualCoinGrantV1\" onclick=\"grantManualCoinV1()\">ثبت سکه دستی</button><button type=\"button\" class=\"soft\" onclick=\"loadManualCoinRecipientsV1()\">به‌روزرسانی فهرست دریافت‌کنندگان</button><p id=\"manualCoinStatusV1\" class=\"muted\" role=\"status\" aria-live=\"polite\"></p><div id=\"manualCoinRecipientsV1\"></div><div id=\"manualCoinHistoryV1\" style=\"display:none\"></div><section class=\"builder-box\" id=\"unifiedRewardHistoryV1\" style=\"margin-top:18px\"><h3>📚 تاریخچه یکپارچه امتیاز و سکه</h3><p class=\"muted\">تمام ثبت‌های دستی امتیاز و سکه، به ترتیب جدیدترین تاریخ، در یک فهرست نمایش داده می‌شوند.</p><div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><label class=\"field\" style=\"min-width:220px;flex:1\">فیلتر دانش‌آموز (اختیاری)<input id=\"unifiedRewardHistoryStudentV1\" placeholder=\"شناسه دانش‌آموز را وارد کنید\"></label><button type=\"button\" class=\"soft\" onclick=\"loadUnifiedRewardHistoryV1()\">نمایش / به‌روزرسانی تاریخچه</button></div><p id=\"unifiedRewardHistoryStatusV1\" class=\"muted\" role=\"status\" aria-live=\"polite\"></p><div id=\"unifiedRewardHistoryTableV1\"></div></section></section>';
     }
     manualRewards.style.display='block';
-    // الماس دستی یک بخش مستقل در منوی اصلی است؛ آن را از پنل امتیاز و سکه جدا می‌کنیم.
+    // سه قابلیت اصلی با همان عناصر و شناسه‌های قبلی، زیر یک گزینهٔ «افزایش دستی» نمایش داده می‌شوند.
+    // فقط والدهای نمایشی جابه‌جا می‌شوند؛ فرم‌ها، دکمه‌ها، توابع، شناسه‌ها و تاریخچه‌ها دست‌نخورده می‌مانند.
     let manualDiamonds=document.getElementById('manualDiamondPanelV1');
     if(!manualDiamonds){
       manualDiamonds=document.createElement('section');
@@ -4467,8 +4422,114 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
       manualDiamonds.innerHTML='<h2>💎 الماس دستی دانش‌آموزان</h2><p class="muted">افزایش مستقیم الماس کیف پول دانش‌آموز؛ مستقل از امتیاز و سکه.</p><div class="admin-grid"><label class="field">دانش‌آموز<select id="manualDiamondStudentV1"><option value="">در حال دریافت فهرست دانش‌آموزان...</option></select></label><label class="field">تعداد الماس<input id="manualDiamondAmountV1" type="number" min="1" max="10000" step="1" placeholder="مثلاً ۵"></label><label class="field" style="grid-column:1/-1">علت / توضیحات ثبت<input id="manualDiamondDescriptionV1" maxlength="300" placeholder="علت افزایش الماس"></label></div><button type="button" class="btn blue" id="manualDiamondGrantV1" onclick="grantManualDiamondV1()">ثبت الماس دستی</button><p id="manualDiamondStatusV1" class="muted" role="status" aria-live="polite"></p><section class="builder-box" id="manualDiamondHistoryV1" style="margin-top:18px"><h3>📚 سوابق دریافت الماس</h3><p class="muted">مجموع الماس ثبت‌شده، تعداد دفعات دریافت و آخرین تاریخ دریافت هر دانش‌آموز.</p><div style="display:flex;justify-content:flex-start;gap:8px;flex-wrap:wrap"><button type="button" class="soft" onclick="loadManualDiamondHistoryV1()">به‌روزرسانی سوابق الماس</button></div><p id="manualDiamondHistoryStatusV1" class="muted" role="status" aria-live="polite"></p><div id="manualDiamondHistoryTableV1"></div></section>';
     }
     manualDiamonds.style.display='block';
+    // ساخت سه زیربخش در همان پنل اصلی؛ عناصر موجود به‌صورت مستقیم منتقل می‌شوند تا هیچ قابلیت
+    // یا اتصال رویدادی بازسازی/جایگزین نشود.
+    // فرم سکه را فقط از داخل پنل واقعی امتیاز پیدا می‌کنیم تا شناسهٔ
+    // تکراری/نسخهٔ پنهان در بخش دیگری باعث انتخاب فرم اشتباه نشود.
+    const coinControlIdsV1=['manualCoinStudentV1','manualCoinAmountV1','manualCoinDescriptionV1','manualCoinGrantV1','manualCoinStatusV1','manualCoinRecipientsV1','manualCoinHistoryV1'];
+    const coinSelectCandidatesV1=[...manualRewards.querySelectorAll('#manualCoinStudentV1'),...document.querySelectorAll('#manualCoinStudentV1')];
+    const manualCoinControl=coinSelectCandidatesV1.find(select=>{
+      let node=select.parentElement;
+      while(node && node!==document.body && node!==document.documentElement){
+        if(node.querySelector?.('#manualCoinGrantV1'))return true;
+        if(node===manualRewards)break;
+        node=node.parentElement;
+      }
+      return false;
+    })||coinSelectCandidatesV1[0]||null;
+    let manualCoinSection=null;
+    if(manualCoinControl){
+      // نزدیک‌ترین سکشن اختصاصی که هم انتخاب دانش‌آموز و هم دکمهٔ ثبت سکه را دارد.
+      let candidate=manualCoinControl.parentElement;
+      while(candidate && candidate!==manualRewards){
+        if(candidate.matches?.('section.builder-box') && candidate.querySelector('#manualCoinGrantV1')){
+          manualCoinSection=candidate;
+          break;
+        }
+        candidate=candidate.parentElement;
+      }
+      // بعضی نسخه‌های قدیمی پوستهٔ section نداشتند؛ در آن حالت کل شاخهٔ
+      // مستقیمِ حاوی فرم را منتقل می‌کنیم، نه اینکه فقط یک عنوان خالی بسازیم.
+      if(!manualCoinSection && manualRewards.contains(manualCoinControl)){
+        candidate=manualCoinControl;
+        while(candidate.parentElement && candidate.parentElement!==manualRewards)candidate=candidate.parentElement;
+        if(candidate.parentElement===manualRewards)manualCoinSection=candidate;
+      }
+    }
+    const coinControlsV1={};
+    coinControlIdsV1.forEach(id=>{coinControlsV1[id]=(manualCoinSection?.querySelector('#'+id))||(manualRewards.querySelector('#'+id))||(document.getElementById(id))||null;});
+    const unifiedRewardHistory=manualRewards.querySelector('#unifiedRewardHistoryV1')||document.getElementById('unifiedRewardHistoryV1');
+    const manualTabs=document.createElement('div');
+    manualTabs.id='academyManualIncreaseTabsV1';
+    manualTabs.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;';
+    const manualTabBodies={};
+    const manualTabSpecs=[
+      {key:'points',label:'🎁 امتیاز'},
+      {key:'diamonds',label:'💎 الماس'},
+      {key:'coins',label:'🪙 سکه'}
+    ];
+    const manualTabButtons={};
+    manualTabSpecs.forEach(spec=>{
+      const button=document.createElement('button');
+      button.type='button';button.dataset.manualTab=spec.key;button.textContent=spec.label;
+      button.className='soft';button.style.cssText='flex:1;min-width:105px;';
+      manualTabs.appendChild(button);manualTabButtons[spec.key]=button;
+      const body=document.createElement('div');body.id='academyManualIncrease_'+spec.key+'_V1';
+      body.style.display='none';manualTabBodies[spec.key]=body;
+    });
+    // پیش از جابه‌جایی سایر فرزندان، فرم کامل سکه را از پنل امتیاز جدا می‌کنیم.
+    // این ترتیب مانع آن می‌شود که والد فرم ابتدا به تب امتیاز منتقل شود.
+    if(manualCoinSection && manualCoinSection!==manualRewards){
+      manualTabBodies.coins.appendChild(manualCoinSection);
+    }else if(manualCoinControl){
+      // ساخت پوستهٔ جایگزین فقط وقتی لازم است؛ خود کنترل‌های موجود منتقل می‌شوند.
+      const coinFallback=document.createElement('section');
+      coinFallback.className='builder-box';
+      coinFallback.style.marginTop='18px';
+      coinFallback.innerHTML='<h2>🪙 سکه دستی</h2><p class="muted">پرداخت مستقیم سکه به کیف پول دانش‌آموز.</p>';
+      const fields=document.createElement('div');fields.className='admin-grid';
+      ['manualCoinStudentV1','manualCoinAmountV1','manualCoinDescriptionV1'].forEach(id=>{
+        const el=coinControlsV1[id];
+        if(el){const label=el.closest('label');fields.appendChild(label||el);}
+      });
+      coinFallback.appendChild(fields);
+      ['manualCoinGrantV1','manualCoinStatusV1','manualCoinRecipientsV1','manualCoinHistoryV1'].forEach(id=>{
+        const el=coinControlsV1[id];if(el)coinFallback.appendChild(el);
+      });
+      manualTabBodies.coins.appendChild(coinFallback);
+    }else{
+      console.error('فرم واقعی سکه در پنل افزایش دستی پیدا نشد؛ تب سکه بدون فرم نمایش داده نمی‌شود.');
+    }
+    // بخش امتیاز: سایر فرزندان پنل قدیمی؛ فرم سکه قبلاً جدا شده است.
+    Array.from(manualRewards.children).forEach(node=>{
+      if(node!==manualCoinSection && node!==manualDiamonds && node!==unifiedRewardHistory && node!==manualTabs && !Object.values(manualTabBodies).includes(node)){
+        manualTabBodies.points.appendChild(node);
+      }
+    });
+    if(unifiedRewardHistory)manualTabBodies.coins.appendChild(unifiedRewardHistory);
+    // بخش الماس: پنل اصلی الماس، با همان شناسه‌ها و کنترل‌ها.
+    if(manualDiamonds){
+      manualDiamonds.style.display='block';
+      manualTabBodies.diamonds.appendChild(manualDiamonds);
+    }
+    function activateManualIncreaseTab(key){
+      manualTabSpecs.forEach(spec=>{
+        const active=spec.key===key;
+        manualTabBodies[spec.key].style.display=active?'block':'none';
+        manualTabButtons[spec.key].style.background=active?'var(--primary,#2563eb)':'';
+        manualTabButtons[spec.key].style.color=active?'#fff':'';
+        manualTabButtons[spec.key].setAttribute('aria-pressed',String(active));
+      });
+    }
+    manualTabButtons.points.addEventListener('click',()=>activateManualIncreaseTab('points'));
+    manualTabButtons.diamonds.addEventListener('click',()=>activateManualIncreaseTab('diamonds'));
+    manualTabButtons.coins.addEventListener('click',()=>activateManualIncreaseTab('coins'));
+    manualRewards.appendChild(manualTabs);
+    manualRewards.appendChild(manualTabBodies.points);
+    manualRewards.appendChild(manualTabBodies.diamonds);
+    manualRewards.appendChild(manualTabBodies.coins);
+    activateManualIncreaseTab('points');
     move('rewards',[manualRewards]);
-    move('diamonds',[manualDiamonds]);
 
     // پیام‌های دانش‌آموزان در دسته‌ای مستقل و هم‌سطح سایر عنوان‌های پنل
     const staffMessages=document.getElementById('staffMessagesPanelV1');
@@ -4579,24 +4640,6 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
           onlineList.textContent='سامانهٔ نمایش افراد آنلاین هنوز آماده نشده است.';
         }
       }
-      if(key==='diamonds'){
-        const diamondPanel=document.getElementById('manualDiamondPanelV1');
-        if(diamondPanel){
-          diamondPanel.style.display='block';
-          if(typeof window.loadManualDiamondStudentsV1==='function'){
-            Promise.resolve(window.loadManualDiamondStudentsV1()).catch(err=>{
-              const status=document.getElementById('manualDiamondStatusV1');
-              if(status)status.textContent='دریافت فهرست دانش‌آموزان ناموفق بود: '+(err?.message||String(err));
-            });
-          }
-          if(typeof window.loadManualDiamondHistoryV1==='function'){
-            Promise.resolve(window.loadManualDiamondHistoryV1()).catch(err=>{
-              const status=document.getElementById('manualDiamondHistoryStatusV1');
-              if(status)status.textContent='دریافت سوابق الماس ناموفق بود: '+(err?.message||String(err));
-            });
-          }
-        }
-      }
       if(key==='rewards'){
         const rewardPanel=document.getElementById('teacherRewardsColumnV1');
         if(rewardPanel){
@@ -4618,6 +4661,19 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
             Promise.resolve(window.loadManualCoinRecipientsV1()).catch(err=>{
               const root=document.getElementById('manualCoinRecipientsV1');
               if(root)root.textContent='دریافت فهرست دریافت‌کنندگان سکه ناموفق بود.';
+            });
+          }
+          // بارگذاری اطلاعات الماس نیز با ورود به منوی واحد «افزایش دستی» انجام می‌شود.
+          if(typeof window.loadManualDiamondStudentsV1==='function'){
+            Promise.resolve(window.loadManualDiamondStudentsV1()).catch(err=>{
+              const status=document.getElementById('manualDiamondStatusV1');
+              if(status)status.textContent='دریافت فهرست دانش‌آموزان ناموفق بود: '+(err?.message||String(err));
+            });
+          }
+          if(typeof window.loadManualDiamondHistoryV1==='function'){
+            Promise.resolve(window.loadManualDiamondHistoryV1()).catch(err=>{
+              const status=document.getElementById('manualDiamondHistoryStatusV1');
+              if(status)status.textContent='دریافت سوابق الماس ناموفق بود: '+(err?.message||String(err));
             });
           }
         }
@@ -5970,7 +6026,7 @@ const gifts=["دسته گلی از آسمان", "تنها او", "بانویی �
  async function saveAvatar(index){const key=studentKey();if(!key||!Number.isInteger(index)||index<0||index>=AVATARS.length)return false;try{await writeRemoteAvatar(index);currentAvatar=index;avatarLoaded=true;memoryAvatarByStudent[key]=index;try{localStorage.setItem(KEY_PREFIX+key,String(index))}catch(_){}return true}catch(error){console.error('Avatar save failed:',error);toast('ذخیرهٔ آواتار در حساب شما ناموفق بود. '+(error.message||''));return false}}
  function totalScore(){const el=document.getElementById('academyStudentTotalScoreValueV28');if(!el)return null;const text=String(el.textContent||'');const negative=/[-−]/.test(text);const raw=text.replace(/[۰-۹٠-٩,٬\s]/g,ch=>{if(/[۰-۹]/.test(ch))return String(ch.charCodeAt(0)-1776);if(/[٠-٩]/.test(ch))return String(ch.charCodeAt(0)-1632);return ''});if(!raw)return null;const n=Number((negative?'-':'')+raw);return Number.isFinite(n)?n:null}
  function levelFor(score){if(!Number.isFinite(score))return {name:'در انتظار امتیاز',min:0,max:500,icon:'⭐'};if(score<=500)return {name:'کارآموز',min:0,max:500,icon:'⭐'};if(score<=1000)return {name:'کاوشگر',min:500,max:1000,icon:'⭐'};if(score<=2000)return {name:'دانش‌پژوه',min:1000,max:2000,icon:'⭐'};return {name:'استاد کوچک',min:2000,max:5000,icon:'⭐'}}
- function mapHtml(score,level,progress){const marks=[{v:0,label:'شروع',icon:'🏁'},{v:500,label:'کارآموز',icon:'🌱'},{v:1000,label:'کاوشگر',icon:'🧭'},{v:2000,label:'دانش‌پژوه',icon:'🔭'},{v:5000,label:'استاد کوچک',icon:'🏆'}];let current=Number.isFinite(score)?0:-1;for(let i=0;i<marks.length;i++)if(Number.isFinite(score)&&score>=marks[i].v)current=i;return `<div class="v124-map-title">🗺️ نقشهٔ ماجراجویی و پیشرفت</div><div class="v124-map-track">${marks.map((m,i)=>`<div class="v124-stop ${i<current?'done':i===current?'current':''}"><div class="v124-stop-icon">${m.icon}</div><div>${m.label}</div><div>${new Intl.NumberFormat('fa-IR').format(m.v)}</div></div>`).join('')}</div><div class="v124-map-score">⭐ مجموع امتیاز: ${Number.isFinite(score)?new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(score):'—'} <span class="v124-current-level">🌟 سطح فعلی: ${level.name}</span></div><div class="v124-level-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}"><span style="width:${progress}%"></span></div>`}
+ function mapHtml(score,level,progress){const marks=[{v:0,label:'شروع',icon:'🏁',reward:0},{v:500,label:'کارآموز',icon:'🌱',reward:5,stage:'intern'},{v:1000,label:'کاوشگر',icon:'🧭',reward:10,stage:'explorer'},{v:2000,label:'دانش‌پژوه',icon:'🔭',reward:20,stage:'researcher'},{v:5000,label:'استاد کوچک',icon:'🏆',reward:50,stage:'junior_professor'}];let current=Number.isFinite(score)?0:-1;for(let i=0;i<marks.length;i++)if(Number.isFinite(score)&&score>=marks[i].v)current=i;return `<div class="v124-map-title">🗺️ نقشهٔ ماجراجویی و پیشرفت</div><div class="v124-map-track">${marks.map((m,i)=>`<div class="v124-stop ${i<current?'done':i===current?'current':''}">${m.reward?`<div class="v124-stop-reward">💎 ${new Intl.NumberFormat('fa-IR').format(m.reward)}</div>`:'<div class="v124-stop-reward v124-stop-reward-empty">&nbsp;</div>'}<div class="v124-stop-icon">${m.icon}</div><div>${m.label}</div><div>${new Intl.NumberFormat('fa-IR').format(m.v)}</div></div>`).join('')}</div><div class="v124-map-score">⭐ مجموع امتیاز: ${Number.isFinite(score)?new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(score):'—'} <span class="v124-current-level">🌟 سطح فعلی: ${level.name}</span></div><div class="v124-level-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}"><span style="width:${progress}%"></span></div>`}
  function render(){const hero=document.querySelector('main.wrap > .hero');if(hero)hero.style.display=(student&&!teacher)?'none':'';const root=document.getElementById('academyStudentAdventureV124');if(!root)return;if(!student||teacher){root.classList.remove('is-visible');root.style.setProperty('display','none','important');root.replaceChildren();return}root.style.removeProperty('display');const score=totalScore(),level=levelFor(score);const progress=!Number.isFinite(score)?0:(level.max===level.min?100:Math.max(0,Math.min(100,((score-level.min)/(level.max-level.min))*100)));ensureProfileControl();root.innerHTML=`<section class="v124-card v124-combined-card"><div class="v124-map-card">${mapHtml(score,level,progress)}</div></section>`;root.classList.add('is-visible')}
  function ensureUi(){let root=document.getElementById('academyStudentAdventureV124');if(!root){root=document.createElement('section');root.id='academyStudentAdventureV124';const missed=document.getElementById('academyStudentMissedExamsV77');const score=document.getElementById('academyStudentTotalScoreV28');const bar=document.getElementById('studentBar');const anchor=missed||score||bar;if(anchor)anchor.insertAdjacentElement('afterend',root);else document.querySelector('main.wrap')?.prepend(root)}let picker=document.getElementById('academyAvatarPickerV124');if(!picker){picker=document.createElement('div');picker.id='academyAvatarPickerV124';picker.innerHTML=`<div class="v124-picker-box" role="dialog" aria-modal="true" aria-labelledby="academyAvatarPickerTitleV124"><div class="v124-picker-head"><h3 id="academyAvatarPickerTitleV124">آواتار دلخواهت را انتخاب کن</h3><button type="button" class="v124-close" id="academyAvatarCloseV124">بستن</button></div><div class="v124-avatar-grid">${AVATARS.map((a,i)=>`<button type="button" class="v124-choice${a.name==='ققنوس افسانه‌ای'?' v124-rare-avatar':''}" data-avatar-index="${i}"><span class="face">${a.image?`<img class="v124-avatar-art" src="${a.image}" alt="${a.name}">`:a.emoji}</span><span>${a.name}</span>${a.price?`<small class="v124-avatar-price">🪙 ${a.price} سکه</small>`:'<small class="v124-avatar-price">رایگان</small>'}</button>`).join('')}</div></div>`;document.body.appendChild(picker);picker.addEventListener('click',e=>{if(e.target===picker)closePicker()});picker.querySelector('#academyAvatarCloseV124').addEventListener('click',closePicker);picker.querySelectorAll('[data-avatar-index]').forEach(btn=>btn.addEventListener('click',async()=>{const n=Number(btn.dataset.avatarIndex);if(!Number.isInteger(n)||n<0||n>=AVATARS.length)return;btn.disabled=true;let saved=false;if(AVATARS[n].price){try{if(!db)throw Error('اتصال پایگاه داده در دسترس نیست.');const {data,error}=await db.rpc('purchase_student_avatar_v1',{p_avatar_index:n});if(error)throw error;const result=Array.isArray(data)?data[0]:data;if(result?.success!==true)throw Error(result?.message||'خرید آواتار انجام نشد.');currentAvatar=n;avatarLoaded=true;const key=studentKey();if(key){memoryAvatarByStudent[key]=n;try{localStorage.setItem(KEY_PREFIX+key,String(n))}catch(_){}}saved=true;}catch(error){console.error('Avatar purchase failed:',error);const purchaseError=String(error?.message||error||'');if(/insufficient|not enough|insufficient funds|low balance|enough coins|coin.*(low|enough)|balance.*(low|insufficient)/i.test(purchaseError)){showAvatarInsufficientCoinsNotice();}else{toast(purchaseError||'خرید آواتار ناموفق بود.');}}}else saved=await saveAvatar(n);btn.disabled=false;if(saved){closePicker();render();ensureProfileControl();if(typeof refreshStudentCoinBalance==='function')refreshStudentCoinBalance();toast(AVATARS[n].price?'آواتار با موفقیت خریداری و انتخاب شد.':'آواتار پروفایل شما ذخیره شد.')}}))}}
  function ensureProfileControl(){const bar=document.getElementById('studentBar');if(!bar||!student||teacher)return;let wrap=bar.querySelector('.academy-real-profile');if(!wrap){wrap=document.createElement('div');wrap.className='academy-real-profile';wrap.innerHTML='<button type="button" class="academy-real-profile-button" aria-label="پروفایل دانش‌آموز؛ تغییر آواتار"><span class="academy-real-profile-face"></span><span class="academy-real-profile-caption">پروفایل من</span></button>';bar.appendChild(wrap);wrap.querySelector('button').addEventListener('click',openPicker)}wrap.style.setProperty('visibility',avatarLoaded?'visible':'hidden','important');const face=wrap.querySelector('.academy-real-profile-face');if(face&&avatarLoaded)face.innerHTML=window.academyGetAvatarHtmlV124(currentAvatar);}
@@ -5982,9 +6038,35 @@ const gifts=["دسته گلی از آسمان", "تنها او", "بانویی �
  async function onStudentLogin(){if(!student||teacher)return;avatarLoaded=false;ensureUi();ensureProfileControl();await loadAvatar();render();ensureProfileControl();}
  function onLogout(){closePicker();const root=document.getElementById('academyStudentAdventureV124');if(root){root.classList.remove('is-visible');root.style.setProperty('display','none','important');root.replaceChildren()}const scoreBox=document.getElementById('academyStudentTotalScoreV28');if(scoreBox)scoreBox.remove();const hero=document.querySelector('main.wrap > .hero');if(hero)hero.style.display='';const loginBox=document.getElementById('studentLoginBox');if(loginBox)loginBox.style.display='';const learning=document.getElementById('learningPanel');if(learning)learning.classList.remove('show');const gradeBrowser=document.getElementById('gradeBrowser');if(gradeBrowser)gradeBrowser.style.display='';window.scrollTo({top:0,behavior:'auto'});}
  function updateScoreUi(){if(student&&!teacher){render()}}
+ // جایزه‌های نقشه ماجراجویی از سمت پایگاه داده و به‌صورت یک‌بارمصرف ثبت می‌شوند.
+ let adventureDiamondNoticeQueueV1=[];
+ let adventureDiamondNoticeOpenV1=false;
+ function showNextAdventureDiamondNoticeV1(){
+  if(adventureDiamondNoticeOpenV1||!adventureDiamondNoticeQueueV1.length)return;
+  const item=adventureDiamondNoticeQueueV1.shift();
+  let root=document.getElementById('academyAdventureDiamondNoticeV1');
+  if(!root){root=document.createElement('div');root.id='academyAdventureDiamondNoticeV1';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-live','assertive');document.body.appendChild(root);}
+  root.innerHTML=`<div class="adventure-diamond-dialog"><h3>🎉 تبریک! به مرحلهٔ ${String(item.stage_name||'جدید')} رسیدی</h3><div>جایزهٔ این مرحله به کیف پول الماس تو اضافه شد:</div><div class="adventure-diamond-amount">💎 ${new Intl.NumberFormat('fa-IR').format(Number(item.diamonds)||0)} الماس</div><button type="button" id="academyAdventureDiamondNoticeCloseV1">دیدم، بستن</button></div>`;
+  adventureDiamondNoticeOpenV1=true;root.classList.add('show');
+  const close=()=>{root.classList.remove('show');adventureDiamondNoticeOpenV1=false;showNextAdventureDiamondNoticeV1()};
+  root.querySelector('#academyAdventureDiamondNoticeCloseV1')?.addEventListener('click',close,{once:true});
+  root.onclick=e=>{if(e.target===root)close()};
+ }
+ async function claimAdventureDiamondRewardsV1(){
+  if(!student||teacher||!db||window.__academyAdventureDiamondClaimBusyV1)return;
+  window.__academyAdventureDiamondClaimBusyV1=true;
+  try{
+   const {data,error}=await db.rpc('claim_my_adventure_stage_rewards');
+   if(error)throw error;
+   const result=Array.isArray(data)?data[0]:data;
+   const newly=Array.isArray(result?.new_rewards)?result.new_rewards:[];
+   if(newly.length){adventureDiamondNoticeQueueV1.push(...newly);showNextAdventureDiamondNoticeV1();if(typeof refreshStudentCoinBalance==='function')await refreshStudentCoinBalance();}
+  }catch(error){console.warn('دریافت جایزه مرحله‌ای نقشه ماجراجویی ناموفق بود:',error);}
+  finally{window.__academyAdventureDiamondClaimBusyV1=false;}
+ }
  // استفاده از محاسبهٔ امتیاز موجود آکادمی؛ منطق امتیازدهی یا سوابق آزمون تغییر نمی‌کند.
  const originalRefresh=window.academyRefreshStudentTotalScoreV28;
- if(typeof originalRefresh==='function')window.academyRefreshStudentTotalScoreV28=async function(){const result=await originalRefresh.apply(this,arguments);updateScoreUi();return result};
+ if(typeof originalRefresh==='function')window.academyRefreshStudentTotalScoreV28=async function(){const result=await originalRefresh.apply(this,arguments);updateScoreUi();await claimAdventureDiamondRewardsV1();return result};
  if(typeof window.studentLogin==='function'){const baseLogin=window.studentLogin;window.studentLogin=async function(){const result=await baseLogin.apply(this,arguments);if(student&&!teacher){onStudentLogin();if(typeof window.academyRefreshStudentTotalScoreV28==='function')Promise.resolve(window.academyRefreshStudentTotalScoreV28()).then(updateScoreUi).catch(e=>console.warn('به‌روزرسانی امتیاز انجام نشد:',e));updateScoreUi()}return result}}
  if(typeof window.finishExam==='function'){const baseFinish=window.finishExam;window.finishExam=async function(){const result=await baseFinish.apply(this,arguments);if(student&&!teacher){if(typeof window.academyRefreshStudentTotalScoreV28==='function')await window.academyRefreshStudentTotalScoreV28();updateScoreUi()}return result}}
  if(typeof window.logoutStudent==='function'){const baseLogout=window.logoutStudent;window.logoutStudent=async function(){try{return await baseLogout.apply(this,arguments)}finally{onLogout()}}}
@@ -7379,48 +7461,7 @@ body.academy-student-session #academyStudentAdventureV124{
 
 
 
-<script id="academy-manual-reward-attach-fix-v29">
-(function(){
-  'use strict';
-  let attached = false;
-  function attachRealRewardPanel(){
-    if(attached) return true;
-    const pane = document.getElementById('teacherAdminPaneV84_rewards');
-    const panel = document.getElementById('teacherRewardsColumnV1');
-    if(!pane || !panel) return false;
 
-    Array.from(pane.querySelectorAll('.notice')).forEach(node=>{
-      if((node.textContent||'').includes('بخش ثبت امتیاز دستی')) node.remove();
-    });
-    if(panel.parentElement !== pane) pane.appendChild(panel);
-    panel.style.display = 'block';
-    panel.hidden = false;
-    attached = true;
-
-    if(typeof window.loadManualRewardStudentsV1 === 'function' &&
-       document.getElementById('manualRewardStudentV1')){
-      Promise.resolve(window.loadManualRewardStudentsV1()).catch(error=>{
-        const status = document.getElementById('manualRewardStatusV1');
-        if(status) status.textContent = 'دریافت فهرست دانش‌آموزان ناموفق بود: ' + (error?.message||String(error));
-      });
-    }
-    return true;
-  }
-
-  function start(){
-    if(attachRealRewardPanel()) return;
-    const observer = new MutationObserver(()=>{
-      if(attachRealRewardPanel()) observer.disconnect();
-    });
-    observer.observe(document.documentElement,{childList:true,subtree:true});
-    window.addEventListener('load',()=>{
-      if(attachRealRewardPanel()) observer.disconnect();
-    },{once:true});
-  }
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true});
-  else start();
-})();
-</script>
 
 
 <style id="academyWheelTeacherReportStylesV1">#academyWheelTeacherReportV1 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}#academyWheelTeacherReportV1 th,#academyWheelTeacherReportV1 td{padding:9px 8px;border-bottom:1px solid #e7edf5;text-align:right;font-size:13px;white-space:nowrap}#academyWheelTeacherReportV1 th{background:#eaf2ff;color:#304a79}#academyWheelTeacherReportV1 .wheel-report-scroll{overflow:auto;max-width:100%}#academyWheelTeacherReportV1 .wheel-positive{color:#12804a;font-weight:900}#academyWheelTeacherReportV1 .wheel-negative{color:#c02b45;font-weight:900}@media(max-width:650px){#academyWheelTeacherReportV1 th,#academyWheelTeacherReportV1 td{font-size:11px;padding:7px 6px}}</style>
@@ -7640,7 +7681,7 @@ body.academy-student-session #academyStudentAdventureV124{
 </style>
 
 
-<style id="academy-stable-layout-after-login-v1">
+<style id="academy-adventure-diamond-rewards-v1">#academyStudentAdventureV124 .v124-stop-reward{min-height:18px;margin:0 auto 3px;color:#ffe18a;font-size:clamp(10px,2.6vw,13px);font-weight:1000;line-height:1.35;text-shadow:0 1px 3px #172744;white-space:nowrap}#academyStudentAdventureV124 .v124-stop-reward-empty{visibility:hidden}#academyAdventureDiamondNoticeV1{position:fixed;inset:0;z-index:2147483000;display:none;place-items:center;padding:18px;background:rgba(10,20,45,.72);direction:rtl}#academyAdventureDiamondNoticeV1.show{display:grid}#academyAdventureDiamondNoticeV1 .adventure-diamond-dialog{width:min(440px,100%);padding:25px 22px;border:2px solid #f5d77a;border-radius:24px;background:linear-gradient(145deg,#fffdf4,#f3f7ff);box-shadow:0 22px 70px #0005;text-align:center;color:#26385f}#academyAdventureDiamondNoticeV1 .adventure-diamond-dialog h3{margin:0 0 12px;font-size:21px}#academyAdventureDiamondNoticeV1 .adventure-diamond-amount{font-size:30px;font-weight:1000;color:#a36a00;margin:8px 0 16px}#academyAdventureDiamondNoticeV1 button{border:0;border-radius:13px;padding:11px 28px;background:#285fdb;color:#fff;font-weight:900;cursor:pointer;font-size:15px}</style><style id="academy-stable-layout-after-login-v1">
 /* جلوگیری از ظاهرشدن مرحله‌ای و جابه‌جایی کارت‌ها هنگام ورود */
 html{scroll-behavior:auto!important}
 body,.wrap,.top,.hero,.loginbox,.section,.panel,.cards,.card,.grade,
