@@ -1892,7 +1892,25 @@ function renderStudentResult(r,auto){
  }
  if(!serverMaxExists)totalMax=(Array.isArray(activeQuestions)?activeQuestions:[]).reduce((sum,q)=>sum+Math.max(0,Number(q?.points)||0),0);
  const hasPenaltyMatching=(Array.isArray(activeQuestions)?activeQuestions:[]).some(q=>['matching','matching_pairs'].includes(String(q?.question_type||'').toLowerCase()));
- resultData.answers=resultAnswers;resultData.score=hasPenaltyMatching?Math.round(totalScore*100)/100:Math.max(0,Math.round(totalScore*100)/100);resultData.max_score=totalMax;
+ // ترمیم امتیاز کلی در پاسخ‌هایی که امتیاز هر سؤال در ردیف پاسخ ذخیره شده
+ // اما فیلد score گزارش کلی به‌اشتباه صفر/خالی برگشته است. فقط وقتی شواهد مثبت
+ // از امتیازهای ثبت‌شده وجود دارد، مقدار کلی بازسازی می‌شود؛ صفر واقعی دست‌نخورده می‌ماند.
+ if(totalScore<=0 && resultAnswers.length){
+  const hasStoredAward=resultAnswers.some(a=>Number(a?.awarded_points??a?.points_awarded)>0);
+  if(hasStoredAward){
+   totalScore=resultAnswers.reduce((sum,a)=>sum+Math.max(0,Number(a?.awarded_points??a?.points_awarded)||0),0);
+  }else if(Array.isArray(activeQuestions)&&activeQuestions.length){
+   const byId=new Map(resultAnswers.map(a=>[String(a.question_id??a.id??''),a]));
+   const reconstructed=activeQuestions.reduce((sum,q)=>{
+    const a=byId.get(String(q.id));
+    if(!a)return sum;
+    const pts=Math.max(0,Number(q.points)||0);
+    return sum+(a.is_correct===true?pts:Math.max(0,Number(a.awarded_points??a.points_awarded)||0));
+   },0);
+   if(reconstructed>0)totalScore=reconstructed;
+  }
+ }
+ resultData.answers=resultAnswers;resultData.score=Math.max(0,Math.round(totalScore*100)/100);resultData.max_score=totalMax;
  r=resultData;
  const answers=Array.isArray(r.answers)?r.answers:[];
  const score=Number(r.score)||0,maxScore=Number(r.max_score)||0;
@@ -1943,7 +1961,7 @@ function renderStudentResult(r,auto){
  const body=document.getElementById('examBody');body.innerHTML='';
  const summary=document.createElement('section');
  summary.className='exam-question academy-result-summary';
- summary.style.cssText='box-sizing:border-box;width:min(100%,760px);margin:18px auto;padding:clamp(20px,4vw,34px);background:linear-gradient(145deg,#fff7d6 0%,#eef8ff 48%,#fff0f7 100%);border:3px solid #fff;border-radius:28px;text-align:center;box-shadow:0 12px 30px rgba(75,82,150,.13);';
+ summary.style.cssText='box-sizing:border-box;min-width:0;width:min(100%,760px);margin:18px auto;padding:clamp(20px,4vw,34px);background:linear-gradient(145deg,#fff7d6 0%,#eef8ff 48%,#fff0f7 100%);border:3px solid #fff;border-radius:28px;text-align:center;box-shadow:0 12px 30px rgba(75,82,150,.13);';
  summary.innerHTML=`
   <div style="font-size:42px;line-height:1.4" aria-hidden="true">🏆 🌈 ⭐</div>
   <h3 style="font-size:clamp(22px,4vw,30px);font-weight:900;color:#51489b;margin:8px 0 18px">خلاصه کارنامه شما</h3>
