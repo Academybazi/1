@@ -1,6 +1,10 @@
 (()=>{
  'use strict';
  const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true||document.referrer.startsWith('android-app://');
+ const INSTALL_FLAG='academy_pwa_installed_v1';
+ const isInstalled=()=>{try{return localStorage.getItem(INSTALL_FLAG)==='1';}catch(_){return false;}};
+ const markInstalled=()=>{try{localStorage.setItem(INSTALL_FLAG,'1');}catch(_){}};
+ if(standalone())markInstalled();
  const ua=navigator.userAgent||'';
  const isIOS=()=>/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const isAndroid=()=>/android/i.test(ua);
@@ -23,7 +27,7 @@
   const b=document.createElement('button');b.textContent='متوجه شدم';b.addEventListener('click',()=>layer.remove());panel.append(h,p,note,b);layer.appendChild(panel);layer.addEventListener('click',e=>{if(e.target===layer)layer.remove();});document.body.appendChild(layer);
  }
  function showBanner(kind){
-  if(standalone()||banner)return;
+  if(standalone()||isInstalled()||banner)return;
   banner=document.createElement('section');banner.className='academy-pwa-banner';banner.setAttribute('role','region');banner.setAttribute('aria-label',kind==='update'?'به‌روزرسانی آکادمی':'نصب آکادمی');
   const copy=document.createElement('div');copy.className='academy-pwa-copy';const title=document.createElement('strong');const detail=document.createElement('span');
   const action=document.createElement('button');action.type='button';const close=document.createElement('button');close.type='button';close.className='academy-pwa-close';close.setAttribute('aria-label','بستن');close.textContent='×';close.addEventListener('click',hideBanner);
@@ -40,9 +44,11 @@
   copy.append(title,detail);banner.append(copy,action,close);document.body.appendChild(banner);
  }
  window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installEvent=event;if(banner){hideBanner();}showBanner('install');});
- window.addEventListener('appinstalled',()=>{installEvent=null;hideBanner();});
- if(!standalone()){
-  if(isIOS()||isAndroid())window.addEventListener('load',()=>{if(!standalone()&&!installEvent)showBanner('install');},{once:true});
+ window.addEventListener('appinstalled',()=>{markInstalled();installEvent=null;hideBanner();});
+ if(!standalone()&&!isInstalled()){
+  // iOS Safari has no beforeinstallprompt event, so show its manual Add to Home Screen guide.
+  // On Android, show the install UI only after the browser emits beforeinstallprompt.
+  if(isIOS())window.addEventListener('load',()=>{if(!standalone()&&!isInstalled()&&!installEvent)showBanner('install');},{once:true});
  }
  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   window.addEventListener('load',async()=>{try{

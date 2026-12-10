@@ -1,4 +1,4 @@
-const CACHE_NAME='academy-shell-v1';
+const CACHE_NAME='academy-shell-v2';
 self.addEventListener('install',()=>{
  // Deliberately do not cache/replace the app shell or call skipWaiting while
  // this worker is waiting: the currently active version must remain untouched.
