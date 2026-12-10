@@ -5605,34 +5605,11 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
   }
 
   function scheduleAutoFinishV99(){
-    if(!activeAttempt || activeAttempt.staffPractice || autoFinishRunningV99) return;
-    if(autoFinishTimerV99) clearTimeout(autoFinishTimerV99);
-    if(!allQuestionsAnsweredV99()) return;
-
-    // مکث کوتاه برای تکمیل تایپ پاسخ متنی و ثبت آخرین تغییر
-    autoFinishTimerV99 = setTimeout(async function(){
-      autoFinishTimerV99 = null;
-      if(!activeAttempt || activeAttempt.staffPractice || autoFinishRunningV99 ||
-         !allQuestionsAnsweredV99()) return;
-
-      autoFinishRunningV99 = true;
-      if(examTimer){ clearInterval(examTimer); examTimer = null; }
-      const meta = document.getElementById('examMeta');
-      if(meta) meta.textContent = 'همه سؤال‌ها پاسخ داده شد؛ آزمون پایان یافت و کارنامه در حال صدور است.';
-      const action = document.querySelector('#examActions button');
-      if(action){ action.disabled = true; action.textContent = 'در حال صدور کارنامه...'; }
-
-      try{
-        // finishExam صف ذخیره پاسخ‌ها را کامل می‌کند و سپس کارنامه را از سرور می‌گیرد.
-        await finishExam(false);
-      } finally {
-        autoFinishRunningV99 = false;
-        if(activeAttempt){
-          const retry = document.querySelector('#examActions button');
-          if(retry){ retry.disabled = false; retry.textContent = 'پایان آزمون و صدور کارنامه'; }
-        }
-      }
-    }, 900);
+    // پاسخ‌دادن به آخرین سؤال نباید آزمون را خودکار ببندد؛ دانش‌آموز باید
+    // فرصت استفاده از راهنمای شخصیت همراه و بازبینی پاسخ‌ها را داشته باشد.
+    // پایان آزمون فقط با دکمهٔ «پایان و ثبت پاسخ‌ها» انجام می‌شود.
+    if(autoFinishTimerV99){ clearTimeout(autoFinishTimerV99); autoFinishTimerV99 = null; }
+    autoFinishRunningV99 = false;
   }
 
   const setAnswerV99 = setAnswer;
