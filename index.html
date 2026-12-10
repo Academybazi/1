@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffcf4a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="آکادمی"><link rel="manifest" href="./academy.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>آکادمی مسابقات و دانایی</title>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffcf4a"><title>آکادمی مسابقات و دانایی</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 :root{--ink:#26345b;--muted:#687797;--paper:#fffdf6;--pink:#ff6f9f;--yellow:#ffd45b;--blue:#5bc7f4;--green:#65d9a3;--purple:#9b83f6;--orange:#ff9c55;--shadow:0 14px 30px #42527a20}*{box-sizing:border-box}body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ink);background:radial-gradient(circle at 8% 5%,#fff0bd 0 9%,transparent 25%),radial-gradient(circle at 94% 15%,#d8f5ff 0 8%,transparent 23%),linear-gradient(180deg,#fff9e9,#f2f8ff 55%,#fff1f6);min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;border:0}.wrap{width:min(100%,1560px);max-width:1560px;margin:0 auto;padding:clamp(12px,1.5vw,24px);box-sizing:border-box}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:clamp(20px,3vw,29px)}.logo{width:58px;height:58px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,var(--yellow),var(--pink),var(--blue));font-size:32px;box-shadow:var(--shadow);border:3px solid white}.nav{display:flex;gap:9px;flex-wrap:wrap}.nav button,.soft{background:#fff;border:2px solid #e9edf8;border-radius:14px;padding:10px 15px;color:var(--ink);font-weight:800;box-shadow:0 4px 12px #52628b12}.nav button:hover,.soft:hover{transform:translateY(-2px)}.hero{position:relative;margin:18px 0 22px;padding:28px 24px;border-radius:32px;background:linear-gradient(115deg,#55c9ee,#8b8cf2 48%,#ff8cb3);color:white;text-align:center;box-shadow:0 18px 35px #6c86bf35;overflow:hidden;border:4px solid #fff}.hero:before,.hero:after{content:'✦';position:absolute;font-size:65px;color:#fff8}.hero:before{left:5%;top:6px}.hero:after{right:6%;bottom:0}.hero h1{font-size:clamp(27px,4vw,43px);margin:4px 0 7px;text-shadow:0 3px 0 #5553}.hero p{margin:0;font-weight:700}.hero .mascot{font-size:46px;margin-top:8px}.loginbox{max-width:650px;margin:0 auto 24px;padding:18px;background:white;border:3px solid #ffe28a;border-radius:25px;box-shadow:var(--shadow)}.loginbox h2,.section h2{margin:0 0 10px;text-align:center}.loginrow{display:flex;align-items:stretch;gap:9px;flex-wrap:nowrap}.loginrow input{flex:1 1 auto;min-width:0;width:0;border:2px solid #dfe7f7;border-radius:14px;padding:12px}.loginrow #studentLoginButton{flex:0 0 auto;white-space:nowrap}.btn{padding:12px 18px;border-radius:14px;color:#26345b;font-weight:900;background:linear-gradient(120deg,var(--yellow),#ffad68);box-shadow:0 6px 14px #e4a54a30}.btn.blue{background:linear-gradient(120deg,#80e1f3,#8ca9ff)}.btn.pink{background:linear-gradient(120deg,#ff9bbb,#ffc0d2)}.hint{text-align:center;color:var(--muted);font-size:12px;margin:9px 0 0}.studentbar{display:none;margin:0 auto 18px;text-align:center;padding:10px;border-radius:16px;background:#e2fff0;color:#176849;font-weight:900;max-width:650px}.section{margin:24px 0}.section h2{font-size:23px}.grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:850px;margin:auto}.grade{min-height:145px;border-radius:27px;color:#fff;padding:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:4px solid white;box-shadow:var(--shadow);transition:.2s}.grade:hover{transform:translateY(-5px) rotate(-1deg)}.grade .ico{font-size:38px}.grade b{font-size:20px}.grade small{background:#ffffff35;border-radius:20px;padding:5px 13px;font-weight:800}.g1{background:linear-gradient(145deg,#43c99a,#a3df69)}.g2{background:linear-gradient(145deg,#ffad55,#ffd65c)}.g3{background:linear-gradient(145deg,#5aa8ef,#8d8df4)}.g4{background:linear-gradient(145deg,#25b7ce,#5ed8e8)}.g5{background:linear-gradient(145deg,#a27be9,#ed8cbe)}.g6{background:linear-gradient(145deg,#ec7395,#ffb36b)}.panel{display:none;background:#fff;border:3px solid #e6edff;border-radius:26px;padding:20px;margin:22px 0;box-shadow:var(--shadow)}.panel.show{display:block}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.subjects,.lessons,.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.chip{background:#eef5ff;border:2px solid #dce8ff;border-radius:15px;padding:10px 14px;font-weight:800;color:#33466f}.chip.active{background:#e4fff1;border-color:#75d7a5}.lesson{background:linear-gradient(140deg,#fff2c8,#ffe5ee);border:2px solid white;border-radius:17px;padding:13px 17px;font-weight:800;color:#465275;box-shadow:0 5px 13px #45537b15}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}.card{background:#fff;border:2px solid #edf0fb;border-radius:18px;padding:14px}.card h3{margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.9}.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field input,.field select{border:2px solid #e1e8f6;border-radius:12px;padding:10px;background:white}.notice{background:#fff7db;border:1px solid #f3d77b;border-radius:14px;padding:12px;line-height:1.9;font-size:13px}.modal{position:fixed;inset:0;background:#1e2a4dcc;display:none;place-items:center;padding:16px;z-index:10}.modal.show{display:grid}.dialog{background:#fff;border-radius:25px;padding:22px;width:min(520px,100%);box-shadow:0 25px 70px #0004}.dialog h2{margin-top:0}.dialog input{width:100%;padding:12px;border:2px solid #dce5f6;border-radius:13px;margin:8px 0}.close{float:left;background:#f2f4fa;border-radius:10px;padding:6px 11px}.footer{text-align:center;padding:30px 10px;color:#73809e;font-size:12px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#28385f;color:white;padding:12px 18px;border-radius:14px;display:none;z-index:30;box-shadow:var(--shadow);max-width:90%;text-align:center}.toast.show{display:block}.exam-question{background:#fff;border:2px solid #e7edfa;border-radius:20px;padding:16px;margin:13px 0}.exam-question h3{margin:0 0 12px}.exam-options{display:grid;gap:9px}.exam-option{display:flex;gap:9px;align-items:center;background:#f4f7ff;border:1px solid #e1e8fa;border-radius:12px;padding:10px}.exam-answer{width:100%;min-height:90px;border:2px solid #dfe7f7;border-radius:13px;padding:11px}.exam-timer{font-size:19px;font-weight:900;color:#b83f66}.report-row{border:1px solid #e4eaf7;border-radius:14px;padding:12px;margin:9px 0;background:#fbfcff}.exam-toolbar{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.builder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.builder-grid textarea{width:100%;min-height:75px;border:2px solid #e1e8f6;border-radius:12px;padding:9px}.builder-grid input,.builder-grid select{width:100%;border:2px solid #e1e8f6;border-radius:12px;padding:9px}.builder-box{background:linear-gradient(135deg,#f4f8ff,#fff8eb);border:2px solid #e5ebfb;border-radius:18px;padding:14px;margin:14px 0}.builder-box h3{margin-top:0}.builder-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.grading-field{width:100%;max-width:160px;border:2px solid #dfe7f7;border-radius:10px;padding:8px}.signature{font-weight:800;color:#64749a;line-height:2}@media(max-width:700px){.loginbox{padding:15px}.loginrow{flex-direction:row;flex-wrap:nowrap;gap:7px}.loginrow input{min-width:0;padding:11px 9px;font-size:13px}.loginrow #studentLoginButton{padding:11px 12px;font-size:13px;white-space:nowrap}.grades{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grade{min-height:125px}.cards{grid-template-columns:1fr}.admin-grid{grid-template-columns:1fr}.wrap{padding:12px}.hero{padding:23px 14px}.nav{width:100%;justify-content:center}}
@@ -946,7 +946,8 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{opa
 #studentBar #studentLuckyBoxV1.is-opened .lucky-box-open-v1{display:block!important;opacity:1!important;animation:luckyBoxImageRevealV1 .32s ease-out both!important}
 #studentBar #studentLuckyBoxV1.is-opened{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 @keyframes luckyBoxImageRevealV1{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
-</style></head><body><main class="wrap">
+</style><link rel="manifest" href="./academy.webmanifest">
+</head><body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">🎓</div><div>آکادمی مسابقات و دانایی<small style="display:block;font-size:10px;color:#8792ac;letter-spacing:2px">GAME • LEARN • GROW</small></div></div><nav class="nav"><button type="button" onclick="academyOpenMembershipV1()">📝 عضویت</button><button onclick="openInfo('teacher')">👨‍🏫 پنل معلم</button><button onclick="openInfo('guide')">📘 راهنما</button><button onclick="openInfo('about')">⭐ درباره ما</button></nav></header>
 
 <section class="hero"><h1>به دنیای دانایی خوش آمدی!</h1><p><strong>(مخصوص پایه اول تا ششم)</strong></p><p>کدت را وارد کن، درس‌ها را کشف کن و با حل چالش‌ها امتیاز جمع کن.</p><div class="mascot">🚀 🧩 🌈 🏆</div></section>
@@ -1438,6 +1439,7 @@ async function studentLogin(){
  try{
   const payload=await callFunction('student-login',{national_id:nationalId});
   student=await setMemorySession(payload);teacher=null;
+  if(typeof window.academyRegisterPwaInstallV1==='function')window.academyRegisterPwaInstallV1();
   if(typeof window.academyUpdateOnlinePresenceV1==='function')window.academyUpdateOnlinePresenceV1();
   document.getElementById('teacherPanel').classList.remove('show');
   const loginBox=document.getElementById('studentLoginBox');if(loginBox)loginBox.style.display='none';
@@ -4234,7 +4236,7 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
     {key:'exams',label:'آزمون',items:['reports','grading','bank']},
     {key:'students',label:'دانش‌آموزان',items:['rewards','rankings','messages','online','live-message']},
     {key:'wheel',label:'چرخ شانس',items:['wheel-report-v6','wheel']},
-    {key:'tools',label:'سایر ابزارها',items:['other','backup']}
+    {key:'tools',label:'سایر ابزارها',items:['other','backup','pwa-installs']}
   ];
   const MENU=[
     {key:'code',group:'management',label:'🔐 تغییر کد مدیریت'},
@@ -4249,7 +4251,8 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
     {key:'online',group:'students',label:'🟢 شرکت‌کنندگان آنلاین'},
     {key:'live-message',group:'students',label:'⚡ پیام فوری به دانش‌آموزان'},
     {key:'other',group:'tools',label:'🧰 ابزارهای مدیریت'},
-    {key:'backup',group:'tools',label:'💾 پشتیبان‌گیری'}
+    {key:'backup',group:'tools',label:'💾 پشتیبان‌گیری'},
+    {key:'pwa-installs',group:'tools',label:'📲 آمار نصب اپلیکیشن'}
   ];
   const directChildren=el=>Array.from(el.children);
   function ensureBankColumn(){
@@ -4328,6 +4331,8 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
       const pane=document.createElement('section');pane.className='admin-pane-v84';pane.id='teacherAdminPaneV84_'+item.key;content.appendChild(pane);panes[item.key]=pane;
       button.addEventListener('click',()=>activate(item.key));
     });
+    panes['pwa-installs'].innerHTML='<section class="builder-box academy-pwa-install-admin-v1"><h2>📲 آمار نصب اپلیکیشن</h2><p class="muted">فهرست نصب‌های ثبت‌شدهٔ آکادمی روی دستگاه دانش‌آموزان. اطلاعات فقط برای مدیر اصلی قابل مشاهده است.</p><div class="academy-pwa-stats-grid-v1"><article class="academy-pwa-stat-v1"><strong id="academyPwaTotalInstallsV1">—</strong><span>تعداد نصب‌ها</span></article><article class="academy-pwa-stat-v1"><strong id="academyPwaUniqueStudentsV1">—</strong><span>دانش‌آموزان نصب‌کننده</span></article></div><div class="academy-pwa-install-toolbar-v1"><input id="academyPwaInstallSearchV1" type="search" placeholder="جست‌وجوی نام دانش‌آموز..." aria-label="جست‌وجوی نصب‌کنندگان"><button type="button" class="soft" onclick="loadPwaInstallStatsV1()">↻ به‌روزرسانی</button></div><p id="academyPwaInstallStatusV1" class="muted" role="status" aria-live="polite">برای مشاهدهٔ آمار، روی به‌روزرسانی بزنید.</p><div class="academy-pwa-table-wrap-v1"><table class="academy-pwa-table-v1"><thead><tr><th>دانش‌آموز</th><th>دستگاه</th><th>تاریخ نصب</th><th>آخرین فعالیت</th></tr></thead><tbody id="academyPwaInstallRowsV1"><tr><td colspan="4">هنوز اطلاعاتی بارگذاری نشده است.</td></tr></tbody></table></div></section>';
+
     // زیرعنوان‌های چرخ شانس در همان گروه منو قرار می‌گیرند؛ ماژول‌های موجود، محتوای آن‌ها را متصل می‌کنند.
     const wheelReportButton=document.createElement('button');
     wheelReportButton.type='button';wheelReportButton.dataset.section='wheel-report-v6';
@@ -4600,6 +4605,9 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
       nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.section===key));
       // رتبه‌بندی از قبل در ستون داخلی با display:none ساخته شده بود؛
       // با انتخاب منوی اصلی باید ستون آشکار و داده‌ها از RPC بارگذاری شوند.
+      if(key==='pwa-installs' && typeof window.loadPwaInstallStatsV1==='function'){
+        window.loadPwaInstallStatsV1();
+      }
       if(key==='live-message'){
         loadLiveMessageStudents();
       }
@@ -5410,7 +5418,13 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
   beginExam = async function(exam, child){
     // فقط آزمون «شمارش و سنجش ۲» در همان صفحه اجرا شود؛ سایر آزمون‌ها مسیر قبلی خود را حفظ می‌کنند.
     const examTitleV91 = String(exam?.title || '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\u200c\u200f]/g, ' ').replace(/\s+/g, ' ').trim();
-    const isCountMeasureExamV91 = /شمارش.*سنجش|سنجش.*شمارش/.test(examTitleV91);
+    const countMeasureLessonV91 = window.academySamePageCountMeasureLessonV1;
+    const matchesCountMeasureLessonV91 = !!countMeasureLessonV91 &&
+      Number(exam?.grade) === Number(countMeasureLessonV91.grade) &&
+      String(exam?.subject || '') === String(countMeasureLessonV91.subject || '') &&
+      Number(exam?.lesson_number) === Number(countMeasureLessonV91.lessonNumber);
+    const isCountMeasureExamV91 = /شمارش.*سنجش|سنجش.*شمارش/.test(examTitleV91) || matchesCountMeasureLessonV91;
+    if (matchesCountMeasureLessonV91) window.academySamePageCountMeasureLessonV1 = null;
     if (!academyV91IsMobile && !isCountMeasureExamV91) return academyV90BeginExam.apply(this, arguments);
     // روی موبایل پنجرهٔ جدید باز نمی‌کنیم؛ بعضی مرورگرها opener را حذف می‌کنند
     // و صفحهٔ handoff در نتیجه سفید می‌ماند. آزمون در همان صفحه اجرا می‌شود.
@@ -5572,6 +5586,15 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
     if(isMobile || isCountMeasureLessonV117){
       const pendingChild = window.academyPreopenedExamWindowV100;
       window.academyPreopenedExamWindowV100 = null;
+      if(isCountMeasureLessonV117){
+        // مسیر همان‌صفحه را تا زمان کلیک روی دکمهٔ آزمونِ همین درس نگه می‌داریم؛
+        // عنوان رکورد آزمون در پایگاه داده ممکن است با عنوان درس یکسان نباشد.
+        window.academySamePageCountMeasureLessonV1 = {
+          grade: Number(gradeNumber(currentGrade)),
+          subject: String(subjectDbName(currentSubject) || ''),
+          lessonNumber: Number(args[0])
+        };
+      }
       if(isCountMeasureLessonV117 && pendingChild && !pendingChild.closed){try{pendingChild.close();}catch(_){}}
       return openCatalogLessonExamV100Base.apply(this, args);
     }
@@ -8152,6 +8175,91 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
 })();
 </script>
 
+<style id="academyPwaInstallAdminStylesV1">
+.academy-pwa-install-admin-v1{display:block!important;min-width:0}
+.academy-pwa-stats-grid-v1{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.academy-pwa-stat-v1{border:1px solid #dce7f8;border-radius:18px;padding:18px;background:linear-gradient(140deg,#f2f8ff,#f7f3ff);display:flex;flex-direction:column;gap:6px;min-width:0}
+.academy-pwa-stat-v1 strong{font-size:clamp(25px,4vw,36px);line-height:1.25;color:#4056a5;font-weight:950;font-variant-numeric:tabular-nums}
+.academy-pwa-stat-v1 span{font-size:13px;color:#52617c;font-weight:800}
+.academy-pwa-install-toolbar-v1{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.academy-pwa-install-toolbar-v1 input{flex:1;min-width:190px;max-width:100%;border:1px solid #dce4f2;border-radius:12px;padding:11px 13px;font:inherit}
+.academy-pwa-table-wrap-v1{width:100%;overflow-x:auto;border:1px solid #e3eaf5;border-radius:14px}
+.academy-pwa-table-v1{width:100%;border-collapse:collapse;min-width:570px;background:#fff}
+.academy-pwa-table-v1 th,.academy-pwa-table-v1 td{padding:12px 10px;text-align:right;border-bottom:1px solid #edf1f7;font-size:13px;white-space:nowrap}
+.academy-pwa-table-v1 th{background:#f5f8ff;color:#46577e;font-weight:900}
+.academy-pwa-table-v1 tbody tr:last-child td{border-bottom:0}
+.academy-pwa-table-v1 tbody tr:nth-child(even){background:#fbfcff}
+@media(max-width:560px){.academy-pwa-stats-grid-v1{gap:8px}.academy-pwa-stat-v1{padding:13px}.academy-pwa-install-toolbar-v1{align-items:stretch}.academy-pwa-install-toolbar-v1 button{width:100%}}
+</style>
+<script id="academyPwaInstallTrackingV1">
+(function(){
+  const INSTALL_KEY='academy_pwa_installation_id_v1';
+  const JUST_INSTALLED_KEY='academy_pwa_just_installed_v1';
+  let cachedRows=[];
+  function isStandalone(){
+    try{return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;}catch(_){return false;}
+  }
+  function installationId(){
+    try{
+      let id=localStorage.getItem(INSTALL_KEY);
+      if(!id){id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('acm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));localStorage.setItem(INSTALL_KEY,id);}
+      return id;
+    }catch(_){return null;}
+  }
+  function platform(){
+    const ua=navigator.userAgent||'';
+    if(/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1))return 'iPad';
+    if(/iPhone|iPod/i.test(ua))return 'iPhone';
+    if(/Android/i.test(ua))return 'Android';
+    if(/Windows/i.test(ua))return 'Windows';
+    if(/Mac OS|Macintosh/i.test(ua))return 'macOS';
+    if(/Linux/i.test(ua))return 'Linux';
+    return 'Other';
+  }
+  window.academyRegisterPwaInstallV1=async function(){
+    if(!window.db&&!db)return false;
+    if(!student||teacher)return false;
+    let justInstalled=false;try{justInstalled=localStorage.getItem(JUST_INSTALLED_KEY)==='1';}catch(_){}
+    if(!isStandalone()&&!justInstalled)return false;
+    const token=installationId();if(!token)return false;
+    try{
+      const client=window.db||db;
+      const {error}=await client.from('academy_pwa_installs').upsert({student_id:student.id,installation_id:token,platform:platform(),last_seen_at:new Date().toISOString()},{onConflict:'student_id,installation_id'});
+      if(error)throw error;
+      try{localStorage.removeItem(JUST_INSTALLED_KEY);}catch(_){}
+      return true;
+    }catch(error){console.warn('[Academy PWA] install registration failed:',error?.message||error);return false;}
+  };
+  window.addEventListener('appinstalled',function(){try{localStorage.setItem(JUST_INSTALLED_KEY,'1');}catch(_){};if(typeof window.academyRegisterPwaInstallV1==='function')window.academyRegisterPwaInstallV1();});
+  function faDate(value){if(!value)return '—';const d=new Date(value);if(Number.isNaN(d.getTime()))return '—';return d.toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'});}
+  function renderRows(){
+    const body=document.getElementById('academyPwaInstallRowsV1');if(!body)return;
+    const q=(document.getElementById('academyPwaInstallSearchV1')?.value||'').trim().toLocaleLowerCase('fa');
+    const rows=cachedRows.filter(r=>((r.students?.first_name||'')+' '+(r.students?.last_name||'')).toLocaleLowerCase('fa').includes(q));
+    body.replaceChildren();
+    if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent=q?'دانش‌آموزی با این نام پیدا نشد.':'هنوز نصب ثبت‌شده‌ای وجود ندارد.';tr.appendChild(td);body.appendChild(tr);return;}
+    rows.forEach(r=>{const tr=document.createElement('tr');const name=((r.students?.first_name||'')+' '+(r.students?.last_name||'')).trim()||'دانش‌آموز نامشخص';[name,r.platform||'Other',faDate(r.installed_at),faDate(r.last_seen_at)].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.appendChild(td);});body.appendChild(tr);});
+  }
+  window.loadPwaInstallStatsV1=async function(){
+    const status=document.getElementById('academyPwaInstallStatusV1'),total=document.getElementById('academyPwaTotalInstallsV1'),unique=document.getElementById('academyPwaUniqueStudentsV1');
+    if(!status||!total||!unique)return;
+    if(!teacher?.is_admin){status.textContent='فقط مدیر اصلی به این آمار دسترسی دارد.';return;}
+    if(!db){status.textContent='اتصال به پایگاه داده آماده نیست.';return;}
+    status.textContent='در حال دریافت آمار نصب‌ها...';
+    try{
+      const {data,error}=await db.from('academy_pwa_installs').select('installation_id,student_id,platform,installed_at,last_seen_at,students(first_name,last_name)').order('installed_at',{ascending:false}).limit(5000);
+      if(error)throw error;
+      cachedRows=Array.isArray(data)?data:[];
+      total.textContent=cachedRows.length.toLocaleString('fa-IR');
+      unique.textContent=new Set(cachedRows.map(r=>r.student_id)).size.toLocaleString('fa-IR');
+      renderRows();status.textContent='اطلاعات با موفقیت به‌روزرسانی شد.';
+    }catch(error){status.textContent='دریافت آمار ناموفق بود: '+(error?.message||'خطای نامشخص');}
+  };
+  document.addEventListener('input',function(event){if(event.target?.id==='academyPwaInstallSearchV1')renderRows();});
+})();
+</script>
+
+<script src="./academy-pwa.js" defer></script>
 </body>\n<!-- ACADEMY WHEEL REPORT DEDICATED ADMIN MENU V6 -->
 <script id="academy-wheel-report-dedicated-menu-v6">
 (function(){
@@ -10444,5 +10552,3 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
  window.academyOpenClassmatesV1=openView;
 })();
 </script>
-
-<script src="./academy-pwa.js" defer></script>
