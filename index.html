@@ -950,7 +950,13 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{opa
 #studentBar #studentLuckyBoxV1.is-opened .lucky-box-open-v1{display:block!important;opacity:1!important;animation:luckyBoxImageRevealV1 .32s ease-out both!important}
 #studentBar #studentLuckyBoxV1.is-opened{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 @keyframes luckyBoxImageRevealV1{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
-</style></head><body><main class="wrap">
+</style>
+<style id="academy-admin-hide-identity-notices-v1">
+/* فقط حذف اعلان‌های هویتی و توضیح دسترسی از پنل مدیریت؛ بدون تغییر کنترل‌ها و دسترسی‌ها */
+#teacherPanel #teacherIdentity,
+#teacherPanel #teacherScope{display:none!important;visibility:hidden!important}
+</style>
+</head><body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">🎓</div><div>آکادمی مسابقات و دانایی<small style="display:block;font-size:10px;color:#8792ac;letter-spacing:2px">GAME • LEARN • GROW</small></div></div><nav class="nav"><button type="button" onclick="academyOpenMembershipV1()">📝 عضویت</button><button onclick="openInfo('teacher')">👨‍🏫 پنل معلم</button><button onclick="openInfo('guide')">📘 راهنما</button><button onclick="openInfo('about')">⭐ درباره ما</button></nav></header>
 
 <section class="hero"><h1>به دنیای دانایی خوش آمدی!</h1><p><strong>(مخصوص پایه اول تا ششم)</strong></p><p>کدت را وارد کن، درس‌ها را کشف کن و با حل چالش‌ها امتیاز جمع کن.</p><div class="mascot">🚀 🧩 🌈 🏆</div></section>
