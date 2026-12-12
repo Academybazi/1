@@ -950,13 +950,7 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{opa
 #studentBar #studentLuckyBoxV1.is-opened .lucky-box-open-v1{display:block!important;opacity:1!important;animation:luckyBoxImageRevealV1 .32s ease-out both!important}
 #studentBar #studentLuckyBoxV1.is-opened{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 @keyframes luckyBoxImageRevealV1{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
-</style>
-<style id="academy-admin-hide-identity-notices-v1">
-/* فقط حذف اعلان‌های هویتی و توضیح دسترسی از پنل مدیریت؛ بدون تغییر کنترل‌ها و دسترسی‌ها */
-#teacherPanel #teacherIdentity,
-#teacherPanel #teacherScope{display:none!important;visibility:hidden!important}
-</style>
-</head><body><main class="wrap">
+</style></head><body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">🎓</div><div>آکادمی مسابقات و دانایی<small style="display:block;font-size:10px;color:#8792ac;letter-spacing:2px">GAME • LEARN • GROW</small></div></div><nav class="nav"><button type="button" onclick="academyOpenMembershipV1()">📝 عضویت</button><button onclick="openInfo('teacher')">👨‍🏫 پنل معلم</button><button onclick="openInfo('guide')">📘 راهنما</button><button onclick="openInfo('about')">⭐ درباره ما</button></nav></header>
 
 <section class="hero"><h1>به دنیای دانایی خوش آمدی!</h1><p><strong>(مخصوص پایه اول تا ششم)</strong></p><p>کدت را وارد کن، درس‌ها را کشف کن و با حل چالش‌ها امتیاز جمع کن.</p><div class="mascot">🚀 🧩 🌈 🏆</div></section>
@@ -2341,7 +2335,7 @@ async function loadAcademyLeaderboard(){
   if(avatarError)throw new Error('دریافت آواتارهای انتخاب‌شده ممکن نشد. تابع پایگاه داده get_academy_leaderboard_avatars_v1 باید نصب شود. '+avatarError.message);
   (Array.isArray(avatarRows)?avatarRows:[]).forEach(p=>{
    const id=String(p.student_id||'').trim(),idx=Number(p.avatar_index);
-   if(id&&Number.isInteger(idx)&&idx>=0&&idx<20)avatarByStudentId[id]=idx;
+   if(id&&Number.isInteger(idx)&&idx>=0&&idx<21)avatarByStudentId[id]=idx;
   });
   const gradeNames={1:'اول',2:'دوم',3:'سوم',4:'چهارم',5:'پنجم',6:'ششم'};
   const palettes={1:'#e8f7ff',2:'#fff1e8',3:'#f0edff',4:'#e9fbf2',5:'#fff8df',6:'#fceefa'};
@@ -10441,7 +10435,7 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   if(!db)throw new Error('اتصال پایگاه داده برقرار نیست.');
   const {data,error}=await db.rpc('get_academy_top_students_v3');if(error)throw error;
   rosterRows=Array.isArray(data)?data.slice():[];
-  try{const {data:avatars,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');if(avatarError)throw avatarError;(Array.isArray(avatars)?avatars:[]).forEach(item=>{const id=String(item.student_id||'').trim(),idx=Number(item.avatar_index);if(id&&Number.isInteger(idx)&&idx>=0&&idx<20)avatarById[id]=idx})}catch(error){console.warn('دریافت آواتار همکلاسی‌ها ناموفق بود:',error)}
+  try{const {data:avatars,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');if(avatarError)throw avatarError;(Array.isArray(avatars)?avatars:[]).forEach(item=>{const id=String(item.student_id||'').trim(),idx=Number(item.avatar_index);if(id&&Number.isInteger(idx)&&idx>=0&&idx<21)avatarById[id]=idx})}catch(error){console.warn('دریافت آواتار همکلاسی‌ها ناموفق بود:',error)}
   rosterRows.sort((a,b)=>Number(a.grade)-Number(b.grade)||Number(a.rank||999999)-Number(b.rank||999999));return rosterRows;
  }
  function showStudentDetail(studentId){
