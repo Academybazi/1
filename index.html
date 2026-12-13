@@ -2335,7 +2335,7 @@ async function loadAcademyLeaderboard(){
   if(avatarError)throw new Error('دریافت آواتارهای انتخاب‌شده ممکن نشد. تابع پایگاه داده get_academy_leaderboard_avatars_v1 باید نصب شود. '+avatarError.message);
   (Array.isArray(avatarRows)?avatarRows:[]).forEach(p=>{
    const id=String(p.student_id||'').trim(),idx=Number(p.avatar_index);
-   if(id&&Number.isInteger(idx)&&idx>=0&&idx<21)avatarByStudentId[id]=idx;
+   if(id&&Number.isInteger(idx)&&idx>=0&&idx<20)avatarByStudentId[id]=idx;
   });
   const gradeNames={1:'اول',2:'دوم',3:'سوم',4:'چهارم',5:'پنجم',6:'ششم'};
   const palettes={1:'#e8f7ff',2:'#fff1e8',3:'#f0edff',4:'#e9fbf2',5:'#fff8df',6:'#fceefa'};
@@ -8188,6 +8188,71 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
 })();
 </script>
 
+
+<style id="academy-companion-ai-chat-v1-style">
+#academyCompanionAIChatV1{position:fixed;inset:0;z-index:1005000;background:#10182799;display:none;align-items:flex-end;justify-content:flex-start;padding:16px;box-sizing:border-box;direction:rtl}
+#academyCompanionAIChatV1.open{display:flex}
+#academyCompanionAIChatV1 .acai-panel{width:min(420px,calc(100vw - 24px));height:min(600px, min(78vh,720px));background:#fff;border:1px solid #d9e2f2;border-radius:20px;box-shadow:0 18px 60px #0005;display:flex;flex-direction:column;overflow:hidden;color:#24334f;font-family:inherit}
+#academyCompanionAIChatV1 .acai-head{padding:12px 15px;background:linear-gradient(120deg,#263e68,#536a9a);color:white;display:flex;align-items:center;justify-content:space-between;font-weight:900}
+#academyCompanionAIChatV1 button{cursor:pointer;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:800}
+#academyCompanionAIChatV1 .acai-close{background:#ffffff24;color:white}
+#academyCompanionAIChatV1 .acai-log{padding:12px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:9px;background:#f6f8fc}
+#academyCompanionAIChatV1 .acai-msg{max-width:88%;padding:9px 12px;border-radius:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#academyCompanionAIChatV1 .acai-msg.bot{align-self:flex-start;background:white;border:1px solid #e1e7f1}
+#academyCompanionAIChatV1 .acai-msg.user{align-self:flex-end;background:#e4efff;color:#203d6b}
+#academyCompanionAIChatV1 .acai-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e5eaf2}
+#academyCompanionAIChatV1 textarea{resize:none;min-height:42px;max-height:100px;flex:1;border:1px solid #ccd6e6;border-radius:12px;padding:9px;font:inherit;direction:rtl}
+#academyCompanionAIChatV1 .acai-send{background:#315b9b;color:white;min-width:62px}
+#academyCompanionAIChatV1 .acai-status{font-size:11px;color:#71809a;padding:0 12px 8px}
+#academyCompanionAIChatV1 .acai-buy-access{display:block;margin:0 12px 10px;padding:11px 14px;border-radius:12px;background:linear-gradient(110deg,#e7b83d,#f2d878);color:#49380b;font-weight:900}
+#academyCompanionAIChatV1 .acai-buy-access:disabled{opacity:.6;cursor:wait}
+@media(max-width:520px){#academyCompanionAIChatV1{padding:8px}#academyCompanionAIChatV1 .acai-panel{width:100%;height:min(72vh,580px)}}
+</style>
+<script id="academy-companion-ai-chat-v1-script">
+(function(){
+ 'use strict';
+ if(window.__academyCompanionAIChatV1)return;window.__academyCompanionAIChatV1=true;
+ const isStudent=()=>!!(typeof student!=='undefined'&&student&&!(typeof teacher!=='undefined'&&teacher));
+ let history=[],busy=false,accessGranted=false,accessChecking=false;
+ async function checkAccess(){
+  if(accessGranted)return true;if(accessChecking)return false;accessChecking=true;
+  const root=ensure(),status=root.querySelector('.acai-status'),input=root.querySelector('textarea'),sendButton=root.querySelector('.acai-send');
+  try{if(!db?.rpc)throw Error('اتصال پایگاه داده آماده نیست.');const {data,error}=await db.rpc('has_companion_ai_access_v1');if(error)throw error;
+   accessGranted=data===true||data===1||data?.has_access===true||data?.active===true||data?.success===true;
+   if(accessGranted){status.textContent='';input.disabled=false;sendButton.disabled=false;root.querySelector('.acai-buy-access')?.remove();}
+   else{status.textContent='برای فعال‌سازی دائمی گفت‌وگو با هوش مصنوعی، یک‌بار ۲۰ الماس پرداخت کن.';input.disabled=true;sendButton.disabled=true;
+    let buy=root.querySelector('.acai-buy-access');if(!buy){buy=document.createElement('button');buy.type='button';buy.className='acai-buy-access';buy.textContent='فعال‌سازی با ۲۰ الماس';buy.addEventListener('click',purchaseAccess);status.insertAdjacentElement('afterend',buy);}
+   }return accessGranted;
+  }catch(err){status.textContent='بررسی دسترسی هوش مصنوعی انجام نشد؛ دوباره تلاش کن.';console.warn('Companion AI access check:',err);return false}
+  finally{accessChecking=false}
+ }
+ async function purchaseAccess(){
+  const root=ensure(),status=root.querySelector('.acai-status'),buy=root.querySelector('.acai-buy-access');if(buy)buy.disabled=true;
+  status.textContent='در حال ثبت پرداخت یک‌بارهٔ ۲۰ الماس...';
+  try{const {data,error}=await db.rpc('purchase_companion_ai_access_v1');if(error)throw error;const result=Array.isArray(data)?data[0]:data;
+   const ok=result===true||result===1||result?.success===true||result?.purchased===true||result?.has_access===true;
+   if(!ok)throw Error(result?.message||'فعال‌سازی انجام نشد؛ موجودی الماس را بررسی کن.');
+   accessGranted=true;status.textContent='دسترسی هوش مصنوعی برای حساب تو فعال شد و برای پیام‌های بعدی هزینه‌ای کسر نمی‌شود.';
+   buy?.remove();root.querySelector('textarea').disabled=false;root.querySelector('.acai-send').disabled=false;
+   if(typeof refreshStudentCoinBalance==='function')await refreshStudentCoinBalance();
+  }catch(err){const message=String(err?.message||'پرداخت ناموفق بود.');status.textContent=/insufficient\s+diamonds/i.test(message)?'الماس کافی ندارید.':message;if(buy)buy.disabled=false}
+ }
+ function ensure(){let root=document.getElementById('academyCompanionAIChatV1');if(root)return root;
+ root=document.createElement('div');root.id='academyCompanionAIChatV1';root.innerHTML='<section class="acai-panel" role="dialog" aria-modal="true" aria-label="گفت‌وگو با شخصیت همراه"><header class="acai-head"><span>گفت‌وگو با شخصیت همراه</span><button type="button" class="acai-close">بستن</button></header><div class="acai-log" aria-live="polite"><div class="acai-msg bot">سلام! من همراه دانای تو هستم. چه چیزی را با هم یاد بگیریم؟</div></div><div class="acai-status" aria-live="polite"></div><form class="acai-form"><textarea maxlength="1500" placeholder="پیامت را بنویس…" aria-label="پیام" disabled></textarea><button class="acai-send" type="submit" disabled>ارسال</button></form></section>';
+ document.body.appendChild(root);root.addEventListener('click',e=>{if(e.target===root||e.target.closest('.acai-close'))root.classList.remove('open')});
+ root.querySelector('form').addEventListener('submit',send);return root;}
+ function add(text,role){const log=ensure().querySelector('.acai-log');const el=document.createElement('div');el.className='acai-msg '+role;el.textContent=text;log.appendChild(el);log.scrollTop=log.scrollHeight;}
+ async function send(e){e.preventDefault();if(busy)return;const root=ensure();if(!await checkAccess())return;const input=root.querySelector('textarea'),value=input.value.trim();if(!value)return;if(value.length>1500)return;input.value='';add(value,'user');history.push({role:'user',content:value});history=history.slice(-8);busy=true;const btn=root.querySelector('.acai-send'),status=root.querySelector('.acai-status');btn.disabled=true;status.textContent='در حال فکر کردن…';
+ try{if(typeof db==='undefined'||!db.functions||typeof db.functions.invoke!=='function')throw Error('اتصال امن آکادمی آماده نیست.');const {data,error}=await db.functions.invoke('companion-chat',{body:{messages:history}});if(error)throw error;if(!data?.ok||typeof data.answer!=='string')throw Error(data?.error||'پاسخی دریافت نشد.');history.push({role:'assistant',content:data.answer});history=history.slice(-8);add(data.answer,'bot');status.textContent='';}
+ catch(err){console.warn('Academy companion AI:',err);status.textContent='فعلاً پاسخ‌گویی در دسترس نیست؛ کمی بعد دوباره تلاش کن.';history.pop();}
+ finally{busy=false;btn.disabled=false;input.focus();}}
+ function open(){if(!isStudent())return;ensure().classList.add('open');checkAccess().then(ok=>{if(ok)ensure().querySelector('textarea').focus()});}
+ // در صفحه عادی، کلیک شخصیت پنجره گفت‌وگو را باز می‌کند؛ مسیر راهنمای آزمون بدون تغییر می‌ماند.
+ document.addEventListener('click',function(e){const target=e.target;if(!target||!target.closest)return;const mascot=target.closest('#academyProfessorDanaV1');if(!mascot||!isStudent())return;const exam=document.getElementById('examPanel');if(exam?.classList.contains('show'))return;e.preventDefault();e.stopImmediatePropagation();open();},true);
+ window.academyCompanionAIChatOpenV1=open;
+})();
+</script>
+
 </body>\n<!-- ACADEMY WHEEL REPORT DEDICATED ADMIN MENU V6 -->
 <script id="academy-wheel-report-dedicated-menu-v6">
 (function(){
@@ -10435,7 +10500,7 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   if(!db)throw new Error('اتصال پایگاه داده برقرار نیست.');
   const {data,error}=await db.rpc('get_academy_top_students_v3');if(error)throw error;
   rosterRows=Array.isArray(data)?data.slice():[];
-  try{const {data:avatars,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');if(avatarError)throw avatarError;(Array.isArray(avatars)?avatars:[]).forEach(item=>{const id=String(item.student_id||'').trim(),idx=Number(item.avatar_index);if(id&&Number.isInteger(idx)&&idx>=0&&idx<21)avatarById[id]=idx})}catch(error){console.warn('دریافت آواتار همکلاسی‌ها ناموفق بود:',error)}
+  try{const {data:avatars,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');if(avatarError)throw avatarError;(Array.isArray(avatars)?avatars:[]).forEach(item=>{const id=String(item.student_id||'').trim(),idx=Number(item.avatar_index);if(id&&Number.isInteger(idx)&&idx>=0&&idx<20)avatarById[id]=idx})}catch(error){console.warn('دریافت آواتار همکلاسی‌ها ناموفق بود:',error)}
   rosterRows.sort((a,b)=>Number(a.grade)-Number(b.grade)||Number(a.rank||999999)-Number(b.rank||999999));return rosterRows;
  }
  function showStudentDetail(studentId){
