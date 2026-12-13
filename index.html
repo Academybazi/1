@@ -242,7 +242,7 @@ body.exam-page-active{overflow:hidden!important}
 .leaderboard-student-name{display:block;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;word-break:normal;max-width:100%;line-height:1.9;}
 @media(max-width:700px){.grade-leaderboard-table{table-layout:fixed;width:100%;}.grade-leaderboard-table th:nth-child(2),.grade-leaderboard-table td:nth-child(2){width:auto;}.leaderboard-student-name{font-size:13px;}}
 
-/* تماس با معلم — نسخه ۱ */
+/* تماس با پشتیبانی — نسخه ۱ */
 #studentContactPanelV1{display:none;position:fixed!important;inset:0;z-index:10050;overflow-y:auto;margin:0;border:0;border-radius:0;background:#f5f8fd;padding:22px max(16px,calc((100vw - 760px)/2));box-shadow:none}#studentContactPanelV1.contact-page-open{display:block!important}#staffMessagesPanelV1{margin:16px 0;border:1px solid #dbe5f3;border-radius:20px;background:#fff;padding:18px;box-shadow:0 8px 24px rgba(35,67,110,.07)}
 #academyContactCornerV1{display:none;position:fixed;top:12px;right:14px;z-index:10040;width:44px;height:44px;border:0;border-radius:14px;background:#245b9b;color:#fff;font-size:22px;box-shadow:0 5px 18px rgba(20,55,100,.25);cursor:pointer}#academyContactCornerV1:focus-visible{outline:3px solid #f5b942;outline-offset:3px}#studentContactPanelV1 .contact-page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:760px;margin:0 auto 16px}#studentContactPanelV1 .contact-page-content{max-width:760px;margin:0 auto}#studentContactBackV1{border:0;border-radius:12px;padding:10px 15px;background:#e5eef9;color:#234d7c;font:inherit;font-weight:800;cursor:pointer}
 #studentContactPanelV1 h2,#staffMessagesPanelV1 h3{margin:0 0 10px;color:#254d82}
@@ -980,16 +980,15 @@ main.wrap > .hero.academy-main-banner-v1 {
   <div class="academy-wheel-side-v1"><button type="button" id="academyWheelSpinButtonV1" class="academy-wheel-spin-v1" onclick="spinAcademyWheelV1()">چرخاندن چرخ</button><p id="academyWheelMessageV1" class="academy-wheel-message-v1" role="status"></p><div class="academy-wheel-legend-v1" id="academyWheelLegendV1"></div></div>
  </div>
 </section>
-<section id="studentContactPanelV1" class="panel" style="display:none" aria-label="تماس با معلم">
- <div class="contact-page-head"><h2>✉️ تماس با معلم</h2><button id="studentContactBackV1" type="button" onclick="academyCloseStudentContactV1()">بازگشت</button></div><div class="contact-page-content">
- <p class="muted">درس و مبحث موردنظر را انتخاب کن، سپس سؤالت را برای معلم بفرست. پاسخ معلم در همین بخش نمایش داده می‌شود.</p>
+<section id="studentContactPanelV1" class="panel" style="display:none" aria-label="تماس با پشتیبانی">
+ <div class="contact-page-head"><h2>✉️ تماس با پشتیبانی</h2><button id="studentContactBackV1" type="button" onclick="academyCloseStudentContactV1()">بازگشت</button></div><div class="contact-page-content">
  <div class="contact-grid">
   <label>درس موردنظر<select id="studentContactSubjectV1" onchange="academyContactLessonsV1()"><option value="">انتخاب درس</option></select></label>
   <label>مبحث یا درس کتاب<select id="studentContactLessonV1"><option value="">ابتدا درس را انتخاب کن</option></select></label>
  </div>
  <label style="display:flex;flex-direction:column;gap:6px;margin-top:12px;font-weight:800;color:#42536e">متن سؤال<textarea id="studentContactTextV1" maxlength="2000" placeholder="سؤال خود را با جزئیات لازم بنویس..."></textarea></label>
- <button id="studentContactSendV1" class="btn contact-submit" type="button" onclick="academySendStudentMessageV1()">ارسال سؤال به معلم</button>
- <p id="studentContactStatusV1" class="muted" aria-live="polite">هر دانش‌آموز روزانه فقط یک سؤال می‌تواند ارسال کند.</p>
+ <button id="studentContactSendV1" class="btn contact-submit" type="button" onclick="academySendStudentMessageV1()">ارسال سؤال به پشتیبان</button>
+ <p id="studentContactStatusV1" class="muted" aria-live="polite">هر دانش‌آموز روزانه فقط یک سؤال می‌تواند برای پشتیبانی ارسال کند.</p>
  <h3 style="margin:18px 0 8px;color:#254d82">پیام‌ها و پاسخ‌های قبلی من</h3>
  <div id="studentContactHistoryV1"><div class="empty">برای مشاهده پیام‌ها وارد حساب دانش‌آموز شوید.</div></div>
 </div>
@@ -1466,7 +1465,7 @@ async function studentLogin(){
   const bar=document.getElementById('studentBar');bar.innerHTML='';const welcome=document.createElement('span');welcome.className='academy-student-welcome-v77';welcome.textContent='👋 خوش آمدی، '+student.first_name+' '+student.last_name;bar.appendChild(welcome);
   const exit=document.createElement('button');exit.className='soft academy-student-exit-v77';exit.textContent='🚪 خروج';exit.onclick=logoutStudent;welcome.appendChild(exit);bar.style.display='block';
   refreshStudentCoinBalance();
-  if(typeof academyEnsureContactCornerV1==='function')academyEnsureContactCornerV1();if(typeof academyInitStudentContactV1==='function')Promise.resolve().then(()=>academyInitStudentContactV1()).catch(e=>console.warn('آماده‌سازی بخش تماس با معلم انجام نشد:',e));
+  if(typeof academyEnsureContactCornerV1==='function')academyEnsureContactCornerV1();if(typeof academyInitStudentContactV1==='function')Promise.resolve().then(()=>academyInitStudentContactV1()).catch(e=>console.warn('آماده‌سازی بخش تماس با پشتیبانی انجام نشد:',e));
   if(status){status.textContent='';const hint=status.parentElement?.querySelectorAll('.hint')[1];if(hint)hint.style.display=''}
   applyGradeVisibility();
   const studentGradeNames={1:'اول',2:'دوم',3:'سوم',4:'چهارم',5:'پنجم',6:'ششم'};
@@ -2353,7 +2352,7 @@ async function loadAcademyLeaderboard(){
   if(avatarError)throw new Error('دریافت آواتارهای انتخاب‌شده ممکن نشد. تابع پایگاه داده get_academy_leaderboard_avatars_v1 باید نصب شود. '+avatarError.message);
   (Array.isArray(avatarRows)?avatarRows:[]).forEach(p=>{
    const id=String(p.student_id||'').trim(),idx=Number(p.avatar_index);
-   if(id&&Number.isInteger(idx)&&idx>=0&&idx<20)avatarByStudentId[id]=idx;
+   if(id&&Number.isInteger(idx)&&idx>=0&&idx<21)avatarByStudentId[id]=idx;
   });
   const gradeNames={1:'اول',2:'دوم',3:'سوم',4:'چهارم',5:'پنجم',6:'ششم'};
   const palettes={1:'#e8f7ff',2:'#fff1e8',3:'#f0edff',4:'#e9fbf2',5:'#fff8df',6:'#fceefa'};
@@ -6414,17 +6413,17 @@ const gifts=["دسته گلی از آسمان", "تنها او", "بانویی �
 })();
 </script>
 <script>
-// تماس با معلم: فهرست درس‌ها و مباحث از gradeLessonCatalog خوانده می‌شود.
+// تماس با پشتیبانی: فهرست درس‌ها و مباحث از gradeLessonCatalog خوانده می‌شود.
 function academyGradeNameV1(grade){return ({1:'اول',2:'دوم',3:'سوم',4:'چهارم',5:'پنجم',6:'ششم'})[Number(grade)]||'';}
 function academyContactSubjectLabelV1(dbSubject,grade){const catalog=gradeLessonCatalog[academyGradeNameV1(grade)]||{};return Object.keys(catalog).find(x=>subjectDbName(x)===dbSubject)||dbSubject;}
 function academyEnsureContactCornerV1(){
- let button=document.getElementById('academyContactCornerV1');if(!button){button=document.createElement('button');button.id='academyContactCornerV1';button.type='button';button.title='تماس با معلم';button.setAttribute('aria-label','تماس با معلم');button.textContent='✉';button.addEventListener('click',academyOpenStudentContactV1);document.body.appendChild(button);}
+ let button=document.getElementById('academyContactCornerV1');if(!button){button=document.createElement('button');button.id='academyContactCornerV1';button.type='button';button.title='تماس با پشتیبانی';button.setAttribute('aria-label','تماس با پشتیبانی');button.textContent='✉';button.addEventListener('click',academyOpenStudentContactV1);document.body.appendChild(button);}
  button.style.display=(student&&!teacher)?'grid':'none';button.style.placeItems='center';
 }
 async function academyOpenStudentContactV1(){if(!student||teacher){toast('ابتدا وارد حساب دانش‌آموز شوید.');return;}const panel=document.getElementById('studentContactPanelV1');if(!panel)return;panel.classList.add('contact-page-open');panel.style.display='block';document.body.style.overflow='hidden';await academyLoadMyMessagesV1();academyMarkStudentRepliesSeenV1();}
 function academyCloseStudentContactV1(){const panel=document.getElementById('studentContactPanelV1');if(panel){panel.classList.remove('contact-page-open');panel.style.display='none';}document.body.style.overflow='';}
 function academyIsTodayTehran(value){if(!value)return false;try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value))===new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch(_){return false;}}
-function academyApplyDailyContactLimitV1(rows){const sent=(rows||[]).some(m=>academyIsTodayTehran(m.created_at));const button=document.getElementById('studentContactSendV1'),status=document.getElementById('studentContactStatusV1');if(button){button.disabled=sent;button.textContent=sent?'سهمیه امروز استفاده شده':'ارسال سؤال به معلم';}if(status&&sent)status.textContent='امروز یک سؤال ارسال کرده‌ای. امکان ارسال سؤال جدید از فردا دوباره فعال می‌شود.';else if(status)status.textContent='هنوز می‌توانی امروز یک سؤال برای معلم بفرستی.';}
+function academyApplyDailyContactLimitV1(rows){const sent=(rows||[]).some(m=>academyIsTodayTehran(m.created_at));const button=document.getElementById('studentContactSendV1'),status=document.getElementById('studentContactStatusV1');if(button){button.disabled=sent;button.textContent=sent?'سهمیه امروز استفاده شده':'ارسال سؤال به پشتیبان';}if(status&&sent)status.textContent='امروز یک سؤال ارسال کرده‌ای. امکان ارسال سؤال جدید از فردا دوباره فعال می‌شود.';else if(status)status.textContent='هنوز می‌توانی امروز یک سؤال برای پشتیبان بفرستی.';}
 function academyInitStudentContactV1(){
  const panel=document.getElementById('studentContactPanelV1'),subject=document.getElementById('studentContactSubjectV1');if(!panel||!student||teacher)return;
  panel.classList.remove('contact-page-open');panel.style.display='none';academyEnsureContactCornerV1();const catalog=gradeLessonCatalog[academyGradeNameV1(student.grade)]||{};
@@ -6450,15 +6449,15 @@ async function academySendStudentMessageV1(){
 function academyStudentReplyStorageKeyV1(){const sid=student?.id||student?.student_id||student?.user_id||'current';return 'academy_student_seen_teacher_replies_v1_'+String(sid);}
 function academyStudentSeenReplyIdsV1(){try{return new Set(JSON.parse(localStorage.getItem(academyStudentReplyStorageKeyV1())||'[]'));}catch(_){return new Set();}}
 function academyStudentReplyIdV1(m){return String(m?.id||((m?.created_at||'')+'|'+(m?.replied_at||'')+'|'+(m?.subject||'')));}
-function academyUpdateStudentReplyBadgeV1(count){const button=document.getElementById('academyContactCornerV1');if(!button)return;let badge=document.getElementById('academyStudentReplyUnreadBadgeV1');if(!badge){badge=document.createElement('span');badge.id='academyStudentReplyUnreadBadgeV1';badge.setAttribute('aria-label','تعداد پاسخ‌های جدید معلم');button.appendChild(badge);}const n=Math.max(0,Number(count)||0);badge.textContent=new Intl.NumberFormat('fa-IR').format(n);badge.hidden=n===0;button.title=n?`${n} پاسخ جدید از معلم`:'تماس با معلم';}
+function academyUpdateStudentReplyBadgeV1(count){const button=document.getElementById('academyContactCornerV1');if(!button)return;let badge=document.getElementById('academyStudentReplyUnreadBadgeV1');if(!badge){badge=document.createElement('span');badge.id='academyStudentReplyUnreadBadgeV1';badge.setAttribute('aria-label','تعداد پاسخ‌های جدید پشتیبان');button.appendChild(badge);}const n=Math.max(0,Number(count)||0);badge.textContent=new Intl.NumberFormat('fa-IR').format(n);badge.hidden=n===0;button.title=n?`${n} پاسخ جدید از پشتیبانی`:'تماس با پشتیبانی';}
 function academyUpdateStudentReplyCountFromRowsV1(rows){const seen=academyStudentSeenReplyIdsV1();const unread=(rows||[]).filter(m=>String(m?.reply||'').trim()&&!seen.has(academyStudentReplyIdV1(m)));academyUpdateStudentReplyBadgeV1(unread.length);return unread.length;}
 function academyMarkStudentRepliesSeenV1(){const root=document.getElementById('studentContactHistoryV1');if(!root||!student||teacher)return;const cards=[...root.querySelectorAll('.contact-message')];const seen=academyStudentSeenReplyIdsV1();window.__academyStudentReplyRowsV1?.forEach(m=>{if(String(m?.reply||'').trim())seen.add(academyStudentReplyIdV1(m));});try{localStorage.setItem(academyStudentReplyStorageKeyV1(),JSON.stringify([...seen]));}catch(_){}academyUpdateStudentReplyBadgeV1(0);}
 async function academyRefreshStudentReplyBadgeV1(){if(!student||teacher||!db)return;try{const {data,error}=await db.rpc('get_my_student_messages');if(error)throw error;window.__academyStudentReplyRowsV1=data||[];academyUpdateStudentReplyCountFromRowsV1(window.__academyStudentReplyRowsV1);}catch(e){console.warn('بروزرسانی نشانگر پاسخ جدید معلم انجام نشد:',e);}}
 async function academyLoadMyMessagesV1(){
  const root=document.getElementById('studentContactHistoryV1');if(!root||!student||teacher||!db)return;root.innerHTML='<div class="empty">در حال دریافت پیام‌ها...</div>';
  try{const {data,error}=await db.rpc('get_my_student_messages');if(error)throw error;const rows=data||[];window.__academyStudentReplyRowsV1=rows;academyUpdateStudentReplyCountFromRowsV1(rows);academyApplyDailyContactLimitV1(rows);if(!rows.length){root.innerHTML='<div class="empty">هنوز پیامی ارسال نکرده‌ای.</div>';return;}
- root.innerHTML=rows.map(m=>`<article class="contact-message"><div class="meta">${escapeHtml(m.subject||'')} · ${escapeHtml(m.lesson_title||'')} · ${escapeHtml(academyFormatDateV1(m.created_at))}</div><div style="line-height:1.9;white-space:pre-wrap">${escapeHtml(m.message)}</div>${m.reply?`<div class="reply"><b>پاسخ معلم:</b><div style="white-space:pre-wrap">${escapeHtml(m.reply)}</div><div class="meta">${escapeHtml(academyFormatDateV1(m.replied_at))}</div></div>`:'<div class="meta" style="margin-top:8px;color:#a66b14">در انتظار پاسخ معلم</div>'}</article>`).join('');
- }catch(e){root.innerHTML=`<div class="empty">دریافت پیام‌ها انجام نشد. ${escapeHtml(e.message||'')}. پس از اجرای SQL قابلیت تماس با معلم، دوباره تلاش کن.</div>`;}
+ root.innerHTML=rows.map(m=>`<article class="contact-message"><div class="meta">${escapeHtml(m.subject||'')} · ${escapeHtml(m.lesson_title||'')} · ${escapeHtml(academyFormatDateV1(m.created_at))}</div><div style="line-height:1.9;white-space:pre-wrap">${escapeHtml(m.message)}</div>${m.reply?`<div class="reply"><b>پاسخ پشتیبان:</b><div style="white-space:pre-wrap">${escapeHtml(m.reply)}</div><div class="meta">${escapeHtml(academyFormatDateV1(m.replied_at))}</div></div>`:'<div class="meta" style="margin-top:8px;color:#a66b14">در انتظار پاسخ پشتیبانی</div>'}</article>`).join('');
+ }catch(e){root.innerHTML=`<div class="empty">دریافت پیام‌ها انجام نشد. ${escapeHtml(e.message||'')}. پس از اجرای SQL قابلیت تماس با پشتیبانی، دوباره تلاش کن.</div>`;}
 }
 function academyInitStaffMessagesV1(){
  if(!teacher||!db)return;const grade=document.getElementById('staffMessageGradeV1'),subject=document.getElementById('staffMessageSubjectV1');if(!grade||!subject)return;
@@ -6477,7 +6476,7 @@ async function academyLoadStaffMessagesV1(){
 }
 async function academyAdminDeleteStudentMessageV1(id,button){if(!teacher?.is_admin){toast('حذف پیام فقط در اختیار مدیر اصلی است.');return;}if(!confirm('این پیام دانش‌آموز حذف شود؟ این عملیات قابل بازگشت نیست.'))return;if(button){button.disabled=true;button.textContent='در حال حذف...';}try{const {data,error}=await db.rpc('admin_delete_student_message',{p_message_id:id});if(error)throw error;if(data===false||data?.ok===false)throw Error(data?.error||'حذف پیام انجام نشد.');toast('پیام دانش‌آموز حذف شد.');await academyLoadStaffMessagesV1();}catch(e){toast('حذف پیام انجام نشد: '+(e.message||'خطای نامشخص'));if(button){button.disabled=false;button.textContent='حذف پیام';}}}
 async function academyReplyStudentMessageV1(id,button){const input=document.getElementById('staffReplyV1_'+id),reply=input?.value.trim();if(!reply||reply.length>2000){toast('پاسخ باید بین ۱ تا ۲۰۰۰ نویسه باشد.');return;}if(button?.disabled)return;if(button){button.disabled=true;button.textContent='در حال ثبت...';}try{const {data,error}=await db.rpc('reply_student_message',{p_message_id:id,p_reply:reply});if(error)throw error;toast('پاسخ ثبت شد.');await academyLoadStaffMessagesV1();}catch(e){toast('ثبت پاسخ انجام نشد: '+(e.message||'خطای نامشخص'));if(button){button.disabled=false;button.textContent='ثبت پاسخ';}}}
-// نمایش دکمهٔ آیکونی تماس با معلم فقط برای دانش‌آموز واردشده.
+// نمایش دکمهٔ آیکونی تماس با پشتیبانی فقط برای دانش‌آموز واردشده.
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',academyEnsureContactCornerV1,{once:true});else academyEnsureContactCornerV1();
 </script>
 
@@ -8238,15 +8237,15 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
   try{if(!db?.rpc)throw Error('اتصال پایگاه داده آماده نیست.');const {data,error}=await db.rpc('has_companion_ai_access_v1');if(error)throw error;
    accessGranted=data===true||data===1||data?.has_access===true||data?.active===true||data?.success===true;
    if(accessGranted){status.textContent='';input.disabled=false;sendButton.disabled=false;root.querySelector('.acai-buy-access')?.remove();}
-   else{status.textContent='برای فعال‌سازی دائمی گفت‌وگو با هوش مصنوعی، یک‌بار ۲۰ الماس پرداخت کن.';input.disabled=true;sendButton.disabled=true;
-    let buy=root.querySelector('.acai-buy-access');if(!buy){buy=document.createElement('button');buy.type='button';buy.className='acai-buy-access';buy.textContent='فعال‌سازی با ۲۰ الماس';buy.addEventListener('click',purchaseAccess);status.insertAdjacentElement('afterend',buy);}
+   else{status.textContent='برای فعال‌سازی دائمی گفت‌وگو با هوش مصنوعی، یک‌بار ۱۵ الماس پرداخت کن.';input.disabled=true;sendButton.disabled=true;
+    let buy=root.querySelector('.acai-buy-access');if(!buy){buy=document.createElement('button');buy.type='button';buy.className='acai-buy-access';buy.textContent='فعال‌سازی با ۱۵ الماس';buy.addEventListener('click',purchaseAccess);status.insertAdjacentElement('afterend',buy);}
    }return accessGranted;
   }catch(err){status.textContent='بررسی دسترسی هوش مصنوعی انجام نشد؛ دوباره تلاش کن.';console.warn('Companion AI access check:',err);return false}
   finally{accessChecking=false}
  }
  async function purchaseAccess(){
   const root=ensure(),status=root.querySelector('.acai-status'),buy=root.querySelector('.acai-buy-access');if(buy)buy.disabled=true;
-  status.textContent='در حال ثبت پرداخت یک‌بارهٔ ۲۰ الماس...';
+  status.textContent='در حال ثبت پرداخت یک‌بارهٔ ۱۵ الماس...';
   try{const {data,error}=await db.rpc('purchase_companion_ai_access_v1');if(error)throw error;const result=Array.isArray(data)?data[0]:data;
    const ok=result===true||result===1||result?.success===true||result?.purchased===true||result?.has_access===true;
    if(!ok)throw Error(result?.message||'فعال‌سازی انجام نشد؛ موجودی الماس را بررسی کن.');
@@ -10518,7 +10517,7 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   if(!db)throw new Error('اتصال پایگاه داده برقرار نیست.');
   const {data,error}=await db.rpc('get_academy_top_students_v3');if(error)throw error;
   rosterRows=Array.isArray(data)?data.slice():[];
-  try{const {data:avatars,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');if(avatarError)throw avatarError;(Array.isArray(avatars)?avatars:[]).forEach(item=>{const id=String(item.student_id||'').trim(),idx=Number(item.avatar_index);if(id&&Number.isInteger(idx)&&idx>=0&&idx<20)avatarById[id]=idx})}catch(error){console.warn('دریافت آواتار همکلاسی‌ها ناموفق بود:',error)}
+  try{const {data:avatars,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');if(avatarError)throw avatarError;(Array.isArray(avatars)?avatars:[]).forEach(item=>{const id=String(item.student_id||'').trim(),idx=Number(item.avatar_index);if(id&&Number.isInteger(idx)&&idx>=0&&idx<21)avatarById[id]=idx})}catch(error){console.warn('دریافت آواتار همکلاسی‌ها ناموفق بود:',error)}
   rosterRows.sort((a,b)=>Number(a.grade)-Number(b.grade)||Number(a.rank||999999)-Number(b.rank||999999));return rosterRows;
  }
  function showStudentDetail(studentId){
