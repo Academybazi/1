@@ -4280,7 +4280,7 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
   const MENU_GROUPS=[
     {key:'management',label:'بخش مدیریت',items:['code','teachers','students']},
     {key:'exams',label:'آزمون',items:['reports','grading','bank']},
-    {key:'students',label:'دانش‌آموزان',items:['rewards','rankings','messages','online','live-message']},
+    {key:'students',label:'دانش‌آموزان',items:['rewards','rankings','messages','online','live-message','push-grade']},
     {key:'wheel',label:'چرخ شانس',items:['wheel-report-v6','wheel']},
     {key:'tools',label:'سایر ابزارها',items:['other','backup']}
   ];
@@ -4296,6 +4296,7 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
     {key:'messages',group:'students',label:'📨 پیام‌های دانش‌آموزان'},
     {key:'online',group:'students',label:'🟢 شرکت‌کنندگان آنلاین'},
     {key:'live-message',group:'students',label:'⚡ پیام فوری به دانش‌آموزان'},
+    {key:'push-grade',group:'students',label:'🔔 ارسال اعلان به یک پایه'},
     {key:'other',group:'tools',label:'🧰 ابزارهای مدیریت'},
     {key:'banners',group:'tools',label:'🖼️ مدیریت بنرها'},
     {key:'backup',group:'tools',label:'💾 پشتیبان‌گیری'}
@@ -4627,6 +4628,45 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
     });
     loadLiveMessageStudents();
 
+    // اعلان پوش به همه اشتراک‌های فعال دانش‌آموزان یک پایه؛ مستقل از پیام داخلی.
+    panes['push-grade'].innerHTML='<section class="builder-box"><h2>🔔 ارسال اعلان به دانش‌آموزان</h2><p class="muted">اعلان فقط برای دانش‌آموزان پایه انتخاب‌شده و دستگاه‌هایی ارسال می‌شود که اعلان آکادمی را فعال کرده‌اند.</p><div class="admin-grid"><label class="field">انتخاب پایه<select id="academyPushGradeV1"><option value="">انتخاب پایه</option><option value="1">پایه اول</option><option value="2">پایه دوم</option><option value="3">پایه سوم</option><option value="4">پایه چهارم</option><option value="5">پایه پنجم</option></select></label><label class="field" style="grid-column:1/-1">متن اعلان<textarea id="academyPushMessageV1" maxlength="500" rows="4" placeholder="متن اعلان را بنویسید..."></textarea></label></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn blue" id="academyPushSendGradeV1">ارسال اعلان</button><button type="button" class="soft" id="academyPushHistoryRefreshV1">به‌روزرسانی وضعیت ارسال‌ها</button></div><p id="academyPushAdminStatusV1" class="muted" role="status" aria-live="polite"></p><h3 style="margin-top:20px">📋 وضعیت ارسال اعلان‌ها</h3><div id="academyPushHistoryV1"><p class="muted">برای مشاهده سوابق، کمی صبر کنید.</p></div></section>';
+    const pushGrade=document.getElementById('academyPushGradeV1');
+    const pushMessage=document.getElementById('academyPushMessageV1');
+    const pushStatus=document.getElementById('academyPushAdminStatusV1');
+    const pushSend=document.getElementById('academyPushSendGradeV1');
+    const pushHistory=document.getElementById('academyPushHistoryV1');
+    const pushHistoryRefresh=document.getElementById('academyPushHistoryRefreshV1');
+    async function loadAcademyPushHistoryV1(){
+      if(!pushHistory)return;
+      pushHistory.textContent='در حال دریافت سوابق...';
+      try{
+        const result=await callFunction('academy-push',{action:'list_campaigns'});
+        if(!result?.ok)throw Error(result?.error||'دریافت سوابق ناموفق بود.');
+        const rows=Array.isArray(result.campaigns)?result.campaigns:[];
+        if(!rows.length){pushHistory.textContent='هنوز اعلانی از پنل مدیر ارسال نشده است.';return;}
+        const table=document.createElement('table');table.style.width='100%';table.style.borderCollapse='collapse';
+        const head=document.createElement('tr');
+        ['تاریخ','پایه','متن اعلان','موفق','ناموفق','وضعیت'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:8px;border-bottom:1px solid var(--border,#ddd);text-align:right';head.appendChild(th)});
+        table.appendChild(head);
+        rows.forEach(row=>{const tr=document.createElement('tr');const vals=[row.created_at?new Date(row.created_at).toLocaleString('fa-IR'):'—','پایه '+row.grade,row.message||'',String(row.sent_count??0)+' / '+String(row.target_subscriptions??0),String(row.failed_count??0),row.status==='completed'?'تکمیل‌شده':row.status==='partial'?'نیمه‌موفق':row.status==='sending'?'در حال ارسال':'ناموفق'];vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;td.style.cssText='padding:8px;border-bottom:1px solid var(--border,#ddd);vertical-align:top';if(i===2)td.style.minWidth='180px';tr.appendChild(td)});table.appendChild(tr)});
+        pushHistory.replaceChildren(table);
+      }catch(error){pushHistory.textContent='دریافت وضعیت ارسال ناموفق بود: '+(error?.message||'خطای نامشخص')}
+    }
+    pushSend?.addEventListener('click',async()=>{
+      const grade=Number(pushGrade?.value||0);const message=String(pushMessage?.value||'').trim();
+      if(!grade){if(pushStatus)pushStatus.textContent='ابتدا پایه را انتخاب کنید.';return;}
+      if(!message||message.length>500){if(pushStatus)pushStatus.textContent='متن اعلان را وارد کنید؛ حداکثر ۵۰۰ نویسه.';return;}
+      pushSend.disabled=true;if(pushStatus)pushStatus.textContent='در حال ارسال اعلان به دستگاه‌های فعال این پایه...';
+      try{
+        const result=await callFunction('academy-push',{action:'send_to_grade',grade,body:message});
+        if(!result?.ok)throw Error(result?.error||'ارسال اعلان انجام نشد.');
+        if(pushStatus)pushStatus.textContent='ارسال پایان یافت؛ '+fa(result.sent||0)+' ارسال موفق، '+fa(result.failed||0)+' ناموفق، '+fa(result.total||0)+' دستگاه هدف از '+fa(result.target_students||0)+' دانش‌آموز پایه '+fa(grade)+'.';
+        if(pushMessage)pushMessage.value='';await loadAcademyPushHistoryV1();
+      }catch(error){if(pushStatus)pushStatus.textContent='ارسال اعلان ناموفق بود: '+(error?.message||'خطای نامشخص');}
+      finally{pushSend.disabled=false;}
+    });
+    pushHistoryRefresh?.addEventListener('click',loadAcademyPushHistoryV1);
+
     // پشتیبان‌گیری
     const backup=kids.find(node=>node.id==='academyBackupV62'||node.querySelector?.('#academyBackupV62'));
     move('backup',[backup]);
@@ -4679,6 +4719,9 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
       // با انتخاب منوی اصلی باید ستون آشکار و داده‌ها از RPC بارگذاری شوند.
       if(key==='live-message'){
         loadLiveMessageStudents();
+      }
+      if(key==='push-grade'){
+        loadAcademyPushHistoryV1();
       }
       if(key==='online'){
         const onlineList=document.getElementById('academyTeacherOnlineRosterListV1');
@@ -9397,6 +9440,7 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
 
 
 
+<script src="./academy-pwa.js" defer data-academy-push-bootstrap="v1"></script>
 </html>
 <script id="academy-home-scroll-cleanup-v1">
 (function(){
