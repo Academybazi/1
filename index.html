@@ -8343,30 +8343,8 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
  // لایهٔ نهایی: اگر هر کد دیگری نوار پیشرفت را دوباره افزود، آن را حذف می‌کنیم.
  const body=document.getElementById('examBody');
  if(body&&!body.dataset.sentenceProgressGuard){body.dataset.sentenceProgressGuard='1';const observer=new MutationObserver(()=>{if(hasSentenceOrdering())body.querySelector('.academy-kid-progress')?.remove();});observer.observe(body,{childList:true,subtree:true});}
- // تایمر قابل مشاهده برای همهٔ آزمون‌ها، از جمله مرتب‌سازی جملات.
- function ensureTimer(){
-  const top=document.querySelector('#examPanel .exam-topbar');if(!top)return null;
-  let bar=top.querySelector('#academyVisibleExamTimer');
-  if(!bar){bar=document.createElement('div');bar.id='academyVisibleExamTimer';bar.className='exam-timer-bar';bar.setAttribute('role','timer');bar.setAttribute('aria-live','off');bar.innerHTML='<span class="academy-visible-timer-label">زمان آزمون</span> <strong class="exam-timer" id="academyVisibleExamTimerValue">--:--</strong>';top.appendChild(bar);}
-  return bar;
- }
- const timerStyle=document.createElement('style');timerStyle.textContent='#academyVisibleExamTimer{display:block!important;text-align:center;padding:10px 14px;margin-top:8px;border-radius:14px;background:linear-gradient(90deg,#fff4d9,#eaf5ff)!important;border:1px solid #f0dfb5;font-weight:900}#academyVisibleExamTimer .exam-timer{display:inline-block;direction:ltr;min-width:76px;font-size:24px;color:#b43d70;margin-right:8px}';document.head.appendChild(timerStyle);
- let visibleTimerInterval=null;
- function paintTimer(){
-  const bar=ensureTimer();if(!bar)return;
-  const value=bar.querySelector('#academyVisibleExamTimerValue');if(!value)return;
-  const started=Date.parse(typeof activeAttempt!=='undefined'?activeAttempt?.started_at:null)||Date.now();
-  const limit=Math.max(0,Number(typeof activeAttempt!=='undefined'?activeAttempt?.duration_seconds:0)||Number(typeof activeExam!=='undefined'?activeExam?.duration_seconds:0)||0);
-  const deadline=Number(typeof examDeadline!=='undefined'?examDeadline:0)>0?Number(examDeadline):(limit>0?started+limit*1000:0);
-  const seconds=deadline?Math.max(0,Math.ceil((deadline-Date.now())/1000)):Math.max(0,Math.floor((Date.now()-started)/1000));
-  const mm=String(Math.floor(seconds/60)).padStart(2,'0'),ss=String(seconds%60).padStart(2,'0');
-  value.textContent=(mm+':'+ss).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-  const label=bar.querySelector('.academy-visible-timer-label');if(label)label.textContent=deadline?'زمان باقی‌مانده':'زمان سپری‌شده';
- }
- const baseClock=window.startExamClock;
- if(typeof baseClock==='function')window.startExamClock=function(){const r=baseClock.apply(this,arguments);if(visibleTimerInterval)clearInterval(visibleTimerInterval);ensureTimer();paintTimer();visibleTimerInterval=setInterval(paintTimer,1000);return r;};
- const baseLeave=window.leaveExam;if(typeof baseLeave==='function')window.leaveExam=function(){if(visibleTimerInterval){clearInterval(visibleTimerInterval);visibleTimerInterval=null;}return baseLeave.apply(this,arguments);};
- document.addEventListener('click',e=>{if(e.target.closest('#examActions button'))setTimeout(paintTimer,0);});
+ // از ساخت تایمر دوم جلوگیری می‌شود؛ نوار اصلی آزمون توسط موتور اصلی مدیریت می‌شود.
+
 })();
 </script>
 
@@ -11105,3 +11083,29 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
 .academy-sentence-order-buttons button:disabled{opacity:.28;cursor:not-allowed;}
 .academy-sentence-order-buttons button:focus-visible{outline:3px solid #7c9df5;outline-offset:2px;}
 </style>
+
+<style id="academy-report-hide-countdown-only-style-v1">
+/* فقط نوار زمان‌سنجِ آزمون در حالت کارنامه پنهان می‌شود؛ مدت ثبت‌شده در examMeta دست‌نخورده است. */
+#examPanel.academy-report-shown .exam-topbar .exam-timer-bar,
+#examPanel.academy-report-shown .exam-topbar #academyVisibleExamTimer,
+#examPanel.academy-report-shown .exam-topbar .academy-matching-clock{display:none!important}
+</style>
+<script id="academy-report-hide-countdown-only-v1">
+(function(){
+ 'use strict';
+ const panel=document.getElementById('examPanel');
+ if(!panel||!window.MutationObserver)return;
+ function syncReportTimer(){
+  const isReport=!!panel.querySelector('#examBody .academy-result-summary');
+  if(!isReport){panel.classList.remove('academy-report-shown');return;}
+  panel.classList.add('academy-report-shown');
+  // تایمر فقط از نوار بالای آزمون حذف می‌شود؛ متن مدت آزمون در examMeta باقی می‌ماند.
+  panel.querySelectorAll('.exam-topbar .exam-timer-bar, .exam-topbar .academy-matching-clock').forEach(node=>node.remove());
+  if(window.__academyMatchingClockInterval){clearInterval(window.__academyMatchingClockInterval);window.__academyMatchingClockInterval=null;}
+  if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null;}
+ }
+ const observer=new MutationObserver(syncReportTimer);
+ observer.observe(panel,{childList:true,subtree:true});
+ syncReportTimer();
+})();
+</script>
