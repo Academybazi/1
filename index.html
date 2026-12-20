@@ -258,6 +258,23 @@ body.exam-page-active{overflow:hidden!important}
 #staffMessagesPanelV1 .staff-message textarea{min-height:75px;margin-top:8px}
 #staffMessagesPanelV1 .empty,#studentContactPanelV1 .empty{padding:16px;text-align:center;color:#718096;background:#f7f9fc;border-radius:12px}
 @media(max-width:620px){#studentContactPanelV1 .contact-grid,#staffMessagesPanelV1 .staff-filters{grid-template-columns:1fr}#studentContactPanelV1,#staffMessagesPanelV1{padding:13px}}
+
+/* Sentence-building multi-question editor: scoped additions to the existing question builder. */
+.academy-sentence-lines-builder{border:1px solid #cbd9ed;border-radius:14px;background:#f8fbff;padding:14px;margin:8px 0}
+.academy-sentence-lines-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;color:#244d7d}
+.academy-sentence-lines-heading span{font-size:12px;color:#64748b;background:#e8f1fc;border-radius:20px;padding:5px 10px}
+.academy-sentence-line-row{display:grid;grid-template-columns:34px minmax(0,1fr) 62px;gap:8px;align-items:center;margin:8px 0}
+.academy-sentence-line-number{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#e4eefb;color:#28588e;font-weight:800}
+.academy-sentence-line-input{width:100%;min-width:0;padding:11px 12px;border:1px solid #c6d4e5;border-radius:10px;background:#fff;font:inherit;text-align:right;direction:rtl}
+.academy-sentence-line-input:focus{outline:2px solid #9bc5f3;border-color:#4b8acb}
+.academy-sentence-line-remove{border:1px solid #e4bcbc;border-radius:9px;background:#fff5f5;color:#a33b3b;padding:8px 5px;cursor:pointer}
+.academy-sentence-line-remove:disabled{opacity:.35;cursor:not-allowed}
+.academy-sentence-line-add{margin-top:6px;border:1px dashed #6e9bc9;border-radius:10px;background:#edf5ff;color:#245b91;padding:10px 15px;font:inherit;font-weight:700;cursor:pointer}
+.academy-sentence-lines-builder>.muted{margin:12px 0 0;line-height:1.9}
+.academy-sentence-lines-preview{display:grid;gap:9px;margin-top:12px;padding:12px;border-radius:10px;background:#fff;border:1px solid #e0e9f4}
+.academy-sentence-lines-preview>div{padding:7px 0;border-bottom:1px solid #edf1f6}
+.academy-sentence-lines-preview>div:last-child{border-bottom:0}
+@media(max-width:520px){.academy-sentence-lines-builder{padding:9px}.academy-sentence-line-row{grid-template-columns:28px minmax(0,1fr) 52px;gap:5px}.academy-sentence-line-input{padding:9px 7px;font-size:14px}.academy-sentence-line-remove{font-size:12px;padding:8px 2px}}
 </style>
 <style id="academyBankTabV78">
 #teacherWorkTabsV30{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
@@ -984,6 +1001,9 @@ main.wrap > #studentLoginBox.loginbox { margin-top: 0 !important; }
 </style>
 
 <style id="academy-sentence-ordering-styles">.academy-sentence-order-list{list-style:none;padding:0;margin:14px 0;display:grid;gap:9px}.academy-sentence-order-item{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid #d8e2ee;border-radius:13px;background:#fff;cursor:grab;user-select:none;touch-action:pan-y}.academy-sentence-order-item:active{cursor:grabbing}.academy-sentence-order-item.is-dragging{opacity:.45}.academy-sentence-order-item.is-drop-target{border:2px dashed #4386c6;background:#eef6ff}.academy-sentence-order-grip{font-size:22px;color:#66809b;flex:0 0 auto}.academy-sentence-order-item span:last-child{line-height:1.9;flex:1}</style>
+<style id="academy-sentence-building-styles">
+.academy-sentence-build-area{margin:12px 0;padding:12px;border:1px solid var(--border,#d8dee8);border-radius:14px;background:var(--card,#fff)}.academy-sentence-build-area>b{display:block;margin-bottom:9px}.academy-sentence-build-selected,.academy-sentence-build-remaining,.academy-sentence-build-preview{display:flex;flex-wrap:wrap;gap:8px;min-height:42px;align-items:center}.academy-sentence-build-word,.academy-sentence-build-preview span{border:1px solid #9aa8ba;border-radius:10px;padding:9px 13px;background:var(--surface,#f5f7fb);color:inherit;font:inherit;cursor:pointer}.academy-sentence-build-word.selected{background:#e7f2ff;border-color:#4388ce}.academy-sentence-build-word:focus-visible{outline:3px solid #4388ce;outline-offset:2px}
+</style>
 </head><body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">🎓</div><div>آکادمی مسابقات و دانایی<small style="display:block;font-size:10px;color:#8792ac;letter-spacing:2px">GAME • LEARN • GROW</small></div></div><nav class="nav"><button type="button" onclick="academyOpenMembershipV1()">📝 عضویت</button><button onclick="openInfo('teacher')">👨‍🏫 پنل معلم</button><button onclick="openInfo('guide')">📘 راهنما</button><button onclick="openInfo('about')">⭐ درباره ما</button></nav></header>
 
@@ -1528,7 +1548,7 @@ function val(id){return document.getElementById(id).value.trim()}
 async function logoutTeacher(){try{if(db)await db.auth.signOut()}finally{document.body.classList.remove('academy-hide-home-hero-for-staff-v1');teacher=null;if(typeof window.academyStopTeacherOnlineRosterV1==='function')window.academyStopTeacherOnlineRosterV1();if(typeof window.academyUpdateOnlinePresenceV1==='function')window.academyUpdateOnlinePresenceV1();const studentCode=document.getElementById('studentCode');if(studentCode)studentCode.value='';const teacherCode=document.getElementById('teacherCode');if(teacherCode)teacherCode.value='';document.getElementById('teacherPanel').classList.remove('show');document.getElementById('learningPanel').classList.remove('show');const loginBox=document.getElementById('studentLoginBox');if(loginBox)loginBox.style.display='';applyGradeVisibility();}}
 async function logoutStudent(){const _bar=document.getElementById('studentBar');if(_bar)_bar.style.display='none';document.getElementById('academyAssistantCharacterChangeV1')?.style.setProperty('display','none');document.getElementById('academyProfessorDanaV1')?.style.setProperty('display','none');document.getElementById('academyProfessorDanaMessageV1')?.classList.remove('show');studentCoinBalanceRequest++;document.getElementById('studentCoinBalance')?.remove();try{if(db)await db.auth.signOut()}finally{student=null;if(typeof window.academyUpdateOnlinePresenceV1==='function')window.academyUpdateOnlinePresenceV1();const studentCode=document.getElementById('studentCode');if(studentCode)studentCode.value='';const teacherCode=document.getElementById('teacherCode');if(teacherCode)teacherCode.value='';document.getElementById('studentBar').style.display='none';document.getElementById('studentBar').innerHTML='';const contactPanel=document.getElementById('studentContactPanelV1');if(contactPanel){contactPanel.style.display='none';contactPanel.classList.remove('contact-page-open');}const contactCorner=document.getElementById('academyContactCornerV1');if(contactCorner)contactCorner.style.display='none';document.body.style.overflow='';document.getElementById('studentLoginBox').style.display='';document.getElementById('learningPanel').classList.remove('show');applyGradeVisibility();toast('از حساب خارج شدید.')}}
 // قرارداد موتور سؤال‌ساز مشترک: انواع سؤال و قالب داده؛ ارزیابی نهایی سمت سرور/موتور انجام می‌شود.
-const QUESTION_TYPES=['single_choice','multiple_choice','true_false','yes_no','short_answer','essay','fill_blank','word_completion','numeric','image_identification','image_ordering','matching','matching_pairs','drag_drop','word_building','maze','pattern','sentence_ordering','crossword','guess_word','reading_comprehension','listening','video_response','multi_step_problem','map_chart_table'];
+const QUESTION_TYPES=['single_choice','multiple_choice','true_false','yes_no','short_answer','essay','fill_blank','word_completion','numeric','image_identification','image_ordering','matching','matching_pairs','drag_drop','word_building','maze','pattern','sentence_ordering','sentence_building','crossword','guess_word','reading_comprehension','listening','video_response','multi_step_problem','map_chart_table'];
 function validateQuestion(q){if(!q||!QUESTION_TYPES.includes(q.type))throw Error('نوع سؤال پشتیبانی نمی‌شود');if(!q.prompt||!String(q.prompt).trim())throw Error('متن سؤال الزامی است');if(['single_choice','multiple_choice'].includes(q.type)&&(!Array.isArray(q.options)||q.options.length<2))throw Error('برای این سؤال دست‌کم دو گزینه لازم است');return true}
 window.AcademyQuestionEngine={types:QUESTION_TYPES,validate:validateQuestion,score:(questions,answers)=>questions.reduce((s,q,i)=>s+(JSON.stringify(answers[i])===JSON.stringify(q.correct)?(q.points||1):0),0)};
 
@@ -1674,8 +1694,22 @@ async function showCatalogLesson(lessonNumber,lessonTitle,popup=null){
   });
  }catch(e){if(popup&&!popup.closed)popup.close();info.innerHTML='<div class="notice">دریافت آزمون ناموفق بود: '+escapeHtml(e.message)+'</div>';}
 }
+function academySentenceBuildToggle(questionId,wordId){questionId=String(questionId);wordId=String(wordId);const q=activeQuestions.find(x=>String(x.id)===questionId);if(!q||q.question_type!=='sentence_building')return;const items=window._academySentenceBuildItems?.[questionId]||[];if(!items.some(x=>String(x.id)===wordId))return;const current=Array.isArray(activeAnswers[questionId])?[...activeAnswers[questionId].map(String)]:[];const at=current.indexOf(wordId);if(at>=0)current.splice(at,1);else if(current.length<items.length)current.push(wordId);activeAnswers[questionId]=current;const card=document.querySelector('.exam-question[data-question-id="'+CSS.escape(questionId)+'"]');const host=card?.querySelector('[data-question-control]');if(host)host.innerHTML=renderAnswerControl(q,0);saveOneAnswer(questionId,current);}window.academySentenceBuildToggle=academySentenceBuildToggle;
 function renderAnswerControl(q,index){
  const type=q.question_type,value=activeAnswers[q.id];let opts=q.options;
+ if(type==='sentence_building'){
+  let items=Array.isArray(q.options?.items)?q.options.items:[];
+  if(typeof q.options==='string'){try{items=JSON.parse(q.options)?.items||[]}catch(_){items=[]}}
+  items=items.map(x=>({id:String(x.id),text:String(x.text??'')})).filter(x=>x.id&&x.text);
+  const selected=Array.isArray(value)?value.map(String):[];
+  let remaining=items.filter(x=>!selected.includes(x.id));
+  if(!value){remaining=[...remaining];for(let i=remaining.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[remaining[i],remaining[j]]=[remaining[j],remaining[i]];}if(remaining.length>1&&remaining.every((x,i)=>x.id===items[i].id))remaining.push(remaining.shift());}
+  window._academySentenceBuildItems=window._academySentenceBuildItems||{};window._academySentenceBuildItems[q.id]=items;
+  const wordById=Object.fromEntries(items.map(x=>[x.id,x.text]));
+  const selectedHtml=selected.map(id=>'<button type="button" class="academy-sentence-build-word selected" onclick="academySentenceBuildToggle(\''+escapeHtml(q.id)+'\',\''+escapeHtml(id)+'\')">'+escapeHtml(wordById[id]||'')+'</button>').join('');
+  const remainingHtml=remaining.map(x=>'<button type="button" class="academy-sentence-build-word" onclick="academySentenceBuildToggle(\''+escapeHtml(q.id)+'\',\''+escapeHtml(x.id)+'\')">'+escapeHtml(x.text)+'</button>').join('');
+  return '<p class="academy-rainbow-help">با کلیک روی کلمه‌ها، جمله را به ترتیب صحیح بساز. برای برگرداندن هر کلمه، دوباره روی آن کلیک کن.</p><div class="academy-sentence-build-area"><b>جملهٔ شما</b><div class="academy-sentence-build-selected">'+(selectedHtml||'<span class="muted">کلمه‌ها را از پایین انتخاب کن…</span>')+'</div></div><div class="academy-sentence-build-area"><b>کلمه‌ها</b><div class="academy-sentence-build-remaining">'+(remainingHtml||'<span class="muted">همهٔ کلمه‌ها انتخاب شده‌اند.</span>')+'</div></div>';
+ }
  if(type==='sentence_ordering'){
   let items=Array.isArray(q.options?.items)?q.options.items:[];
   if(typeof q.options==='string'){try{items=JSON.parse(q.options)?.items||[]}catch(_){items=[]}}
@@ -1836,11 +1870,11 @@ function academyStaffIsCorrect(q,answer){let key=q.answer_key;if(key&&typeof key
 function academyIsOrdinaryMatchingQuestion(q){if(q?.question_type==='matching')return true;let o=q?.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){return false}}return !!(q?.question_type==='short_answer'&&o&&typeof o==='object'&&!Array.isArray(o)&&o.ui==='matching');}
 function academyStaffPracticeResult(auto){
  const body=document.getElementById('examBody');let score=0,max=0;body.innerHTML='';
- activeQuestions.forEach((q,i)=>{const pts=Number(q.points)||0;max+=pts;const ok=academyStaffIsCorrect(q,activeAnswers[q.id]);if(ok)score+=pts;const card=document.createElement('article');card.className='exam-question';const title=`<h3>سؤال ${fa(i+1)} · ${escapeHtml(safeText(q.prompt))}</h3>`;if(academyIsOrdinaryMatchingQuestion(q)){card.innerHTML=title;}else{const answer=q.answer_key&&typeof q.answer_key==='object'?(q.answer_key.value??q.answer_key.answer??q.answer_key.correct??q.answer_key):q.answer_key;card.innerHTML=title+`<p>پاسخ شما: ${escapeHtml(safeText(activeAnswers[q.id]??'بدون پاسخ'))}</p><p><b>${ok?'پاسخ درست':'پاسخ نادرست'}</b> · ${ok?'آفرین!':'پاسخ صحیح: '+escapeHtml(safeText(answer??'در کلید پاسخ ثبت نشده است.'))}</p><p class="muted">امتیاز این سؤال: ${fa(ok?pts:0)} از ${fa(pts)}</p>`;}body.appendChild(card)});
+ activeQuestions.forEach((q,i)=>{const pts=Number(q.points)||0;max+=pts;const answer=activeAnswers[q.id];const ordering=String(q.question_type||'').toLowerCase()==='sentence_ordering';let key=q.answer_key;if(typeof key==='string'){try{key=JSON.parse(key)}catch(_){key=[]}}if(key&&typeof key==='object'&&!Array.isArray(key))key=key.value??key.answer??key.correct??[];key=Array.isArray(key)?key.map(String):[];const submitted=Array.isArray(answer)?answer.map(String):[];const matched=ordering?key.reduce((n,v,i)=>n+(String(submitted[i]??'')===String(v)?1:0),0):0;const ok=ordering?(key.length>0&&submitted.length===key.length&&matched===key.length):academyStaffIsCorrect(q,answer);const earned=ordering?(key.length&&submitted.length===key.length?pts*matched/key.length:0):(ok?pts:0);score+=earned;const card=document.createElement('article');card.className='exam-question';card.dataset.questionId=String(q.id);const title=`<h3>سؤال ${fa(i+1)} · ${escapeHtml(safeText(q.prompt))}</h3>`;if(academyIsOrdinaryMatchingQuestion(q)){card.innerHTML=title;}else{const answer=q.answer_key&&typeof q.answer_key==='object'?(q.answer_key.value??q.answer_key.answer??q.answer_key.correct??q.answer_key):q.answer_key;card.innerHTML=title+`<p>پاسخ شما: ${escapeHtml(safeText(activeAnswers[q.id]??'بدون پاسخ'))}</p><p><b>${ok?'پاسخ درست':'پاسخ نادرست'}</b> · ${ok?'آفرین!':'پاسخ صحیح: '+escapeHtml(safeText(answer??'در کلید پاسخ ثبت نشده است.'))}</p><p class="muted">امتیاز این سؤال: ${fa(earned)} از ${fa(pts)}</p>`;}body.appendChild(card)});
  document.getElementById('examHeading').textContent='نتیجه تمرین مدیر/معلم';document.getElementById('examMeta').textContent=`امتیاز تمرین: ${fa(score)} از ${fa(max)} · مدت: ${fa(Math.max(0,Math.floor((Date.now()-new Date(activeAttempt.started_at).getTime())/1000)))} ثانیه`+(auto?' · زمان به پایان رسید.':'')+' · این نتیجه در رتبه‌بندی دانش‌آموزان ثبت نشده است.';
  document.getElementById('examActions').replaceChildren();activeAttempt=null;
 }
-function renderExamQuestions(){const body=document.getElementById('examBody');const panel=document.getElementById('examPanel');panel?.classList.toggle('academy-pairs-integrated',activeQuestions.some(q=>{if(q?.question_type!=='matching_pairs')return false;let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){o=null}}return !!o&&o.ui==='matching_pairs'}));body.innerHTML='';activeQuestions.forEach((q,i)=>{const card=document.createElement('article');card.className='exam-question';const title=document.createElement('h3');title.textContent=`سؤال ${fa(i+1)} · ${safeText(q.prompt)}`;card.appendChild(title);if(q.media&&q.media.image_data_uri){const img=document.createElement('img');img.className='academy-rainbow-image';img.src=q.media.image_data_uri;img.alt=q.media.image_alt||'تصویر آموزشی سؤال';img.loading='eager';card.appendChild(img);if(q.media.caption){const cap=document.createElement('p');cap.className='muted';cap.style.textAlign='center';cap.textContent=q.media.caption;card.appendChild(cap);}}else if(q.media&&Object.keys(q.media).length){const m=document.createElement('p');m.className='muted';m.textContent='رسانه یا تصویر همراه سؤال در داده آزمون موجود است.';card.appendChild(m)}const ctl=document.createElement('div');ctl.innerHTML=renderAnswerControl(q,i);card.appendChild(ctl);const feedback=document.createElement('div');feedback.className='question-feedback';feedback.id='feedback_'+q.id;feedback.setAttribute('aria-live','polite');feedback.hidden=academyIsOrdinaryMatchingQuestion(q);card.appendChild(feedback);body.appendChild(card)});document.getElementById('examActions').innerHTML=(activeAttempt?.staffPractice?'<button class="soft" type="button" onclick="leaveExam()">بازگشت به صفحه قبل</button> ':'')+(activeAttempt?.staffPractice?'<button class="btn pink" onclick="finishExam(false)">پایان آزمون</button>':'<button class="btn pink" onclick="finishExam(false)">پایان و ثبت پاسخ‌ها</button>')}
+function renderExamQuestions(){const body=document.getElementById('examBody');const panel=document.getElementById('examPanel');panel?.classList.toggle('academy-pairs-integrated',activeQuestions.some(q=>{if(q?.question_type!=='matching_pairs')return false;let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){o=null}}return !!o&&o.ui==='matching_pairs'}));body.innerHTML='';activeQuestions.forEach((q,i)=>{const card=document.createElement('article');card.className='exam-question';card.dataset.questionId=String(q.id);const title=document.createElement('h3');title.textContent=`سؤال ${fa(i+1)} · ${safeText(q.prompt)}`;card.appendChild(title);if(q.media&&q.media.image_data_uri){const img=document.createElement('img');img.className='academy-rainbow-image';img.src=q.media.image_data_uri;img.alt=q.media.image_alt||'تصویر آموزشی سؤال';img.loading='eager';card.appendChild(img);if(q.media.caption){const cap=document.createElement('p');cap.className='muted';cap.style.textAlign='center';cap.textContent=q.media.caption;card.appendChild(cap);}}else if(q.media&&Object.keys(q.media).length){const m=document.createElement('p');m.className='muted';m.textContent='رسانه یا تصویر همراه سؤال در داده آزمون موجود است.';card.appendChild(m)}const ctl=document.createElement('div');ctl.dataset.questionControl='1';ctl.innerHTML=renderAnswerControl(q,i);card.appendChild(ctl);const feedback=document.createElement('div');feedback.className='question-feedback';feedback.id='feedback_'+q.id;feedback.setAttribute('aria-live','polite');feedback.hidden=academyIsOrdinaryMatchingQuestion(q);card.appendChild(feedback);body.appendChild(card)});document.getElementById('examActions').innerHTML=(activeAttempt?.staffPractice?'<button class="soft" type="button" onclick="leaveExam()">بازگشت به صفحه قبل</button> ':'')+(activeAttempt?.staffPractice?'<button class="btn pink" onclick="confirmFinishExam()">پایان آزمون</button>':'<button class="btn pink" onclick="confirmFinishExam()">پایان و ثبت پاسخ‌ها</button>')}
 /* تایمر مرکزی آکادمی: همهٔ مسیرهای آزمون از startExamClock استفاده می‌کنند. */
 function startExamClock(){
  // فقط موتور زمان‌بندی و پایان خودکار آزمون فعال می‌ماند؛ نمایشگر بالایی حذف شده است.
@@ -1904,6 +1938,7 @@ window.academyStopExamClock=function(label='آزمون پایان یافت'){
  // نمایشگر بالایی حذف شده؛ موتور زمان‌سنج فقط نمایشگر داخلی جورچین را به‌روزرسانی می‌کند.
 };
 
+function confirmFinishExam(){if(confirm('آیا مطمئن هستید که می‌خواهید آزمون را پایان دهید و پاسخ‌ها را ثبت کنید؟'))finishExam(false)}
 async function finishExam(auto){if(!activeAttempt)return;try{if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null}if(examTimer){clearInterval(examTimer);examTimer=null}examDeadline=null;if(activeAttempt.staffPractice){academyStaffPracticeResult(auto);return;}const wait=document.getElementById('examMeta');if(wait)wait.textContent='لطفا صبر کنید در حال آماده سازی کارنامه';const action=document.querySelector('#examActions button');if(action)action.disabled=true;await answerSaveQueue;await (window.__academyMatchingPenaltyQueue||Promise.resolve());await (window.__academyMatchingPairsPenaltyQueue||Promise.resolve());const {data,error}=await db.rpc('finish_exam_attempt',{p_attempt_id:activeAttempt.attempt_id});if(error)throw error;const result=await db.rpc('get_student_exam_result',{p_attempt_id:activeAttempt.attempt_id});if(result.error)throw result.error;renderStudentResult(result.data,auto)}catch(e){toast('ثبت پایان آزمون انجام نشد: '+e.message);const action=document.querySelector('#examActions button');if(action)action.disabled=false}}
 function renderStudentResult(r,auto){
  if(window.__academyMatchingClockInterval){clearInterval(window.__academyMatchingClockInterval);window.__academyMatchingClockInterval=null;}
@@ -2065,7 +2100,7 @@ async function createStudentV21(){
 
 // نسخه ۲۲: سازنده آزمون، ویرایش سؤال‌ها و تصحیح پاسخ‌های تشریحی
 const QUESTION_TYPES_V22=[
- ['single_choice','چهارگزینه‌ای'],['word_building','جورچین حروف'],['matching_pairs','جفت‌کلمات'],['sentence_ordering','مرتب کردن جملات'],
+ ['single_choice','چهارگزینه‌ای'],['word_building','جورچین حروف'],['matching_pairs','جفت‌کلمات'],['sentence_ordering','مرتب کردن جملات'],['sentence_building','جمله‌سازی'],
  ['essay','تشریحی'],['fill_blank','جای خالی'],['short_answer','پاسخ کوتاه'],['matching','وصل‌کردنی']
 ];
 let builderExamV22=null,currentReportExamV22=null;
@@ -2200,6 +2235,18 @@ function newQuestionFormV22(q={}){
   const matchSettings=matchingData?.settings||{};
   specific=`<section class="academy-match-builder"><div class="academy-match-builder-title"><b>ساخت سؤال وصل‌کردنی</b><span>هر ردیف، یک جفت صحیح است</span></div><div class="academy-match-edit-head"><span>ردیف</span><span>ستون اول</span><span></span><span>ستون دوم</span><span></span></div><div id="academyMatchEditRows">${rowHtml}</div><button type="button" class="academy-match-add-row" onclick="academyMatchBuilderAddRow()">＋ افزودن جفت جدید</button><p class="muted">در آزمون، دانش‌آموز با کشیدن خط از هر مورد ستون اول به پاسخ ستون دوم وصل می‌کند.</p><div class="academy-match-settings"><label><input type="checkbox" id="v22MatchPenaltyEnabled" ${matchSettings.penalty_enabled?'checked':''}> کسر نمره بابت هر اتصال اشتباه</label><label class="field">مقدار کسر نمره برای هر اشتباه<input id="v22MatchPenaltyPoints" type="number" min="0" step="0.01" value="${escapeHtml(matchSettings.penalty_per_wrong??0.25)}"></label><label><input type="checkbox" id="v22MatchHintEnabled" ${matchSettings.hint_enabled?'checked':''}> فعال‌سازی راهنما برای دانش‌آموز</label><label class="field">متن راهنما<textarea id="v22MatchHintText" rows="2" placeholder="راهنمای این سؤال را بنویسید">${escapeHtml(matchSettings.hint_text||'')}</textarea></label></div></section><input type="hidden" id="v22QOptions" value=""><input type="hidden" id="v22QKey" value="">`;
  }
+ else if(type==='sentence_building'){
+  const savedItems=Array.isArray(q.options?.items)?q.options.items:[];
+  const sentence=savedItems.length?savedItems.map(x=>String(x.text??'')).join(' '):(typeof q.answer_key==='string'?q.answer_key:'');
+  const initialRows=sentence?[sentence]:[''];
+  specific=`<section class="academy-sentence-lines-builder" style="grid-column:1/-1">
+   <div class="academy-sentence-lines-heading"><b>جمله‌ها را وارد کنید</b><span>هر کادر یک سؤال مستقل است</span></div>
+   <div id="academySentenceLines">${initialRows.map((line,i)=>`<div class="academy-sentence-line-row"><span class="academy-sentence-line-number">${i+1}</span><input class="academy-sentence-line-input" value="${escapeHtml(line)}" placeholder="جمله ${i+1} را در یک خط وارد کنید" aria-label="جمله مستقل ${i+1}"><button type="button" class="academy-sentence-line-remove" onclick="academySentenceLineRemove(this)" aria-label="حذف جمله" ${initialRows.length===1?'disabled':''}>حذف</button></div>`).join('')}</div>
+   <button type="button" class="academy-sentence-line-add" onclick="academySentenceLineAdd()">＋ افزودن جمله</button>
+   <p class="muted">هر جمله‌ای که در یک کادر وارد می‌کنید، یک سؤال جداگانه خواهد بود. کلمه‌های هر جمله در آزمون به‌صورت تصادفی نمایش داده می‌شوند. دانش‌آموز با کلیک آن‌ها را مرتب می‌کند؛ فقط ترتیب کاملاً صحیح نمره می‌گیرد.</p>
+   <div class="academy-sentence-lines-preview"><b>پیش‌نمایش جمله‌های واردشده</b><div id="academySentenceLinesPreview">${initialRows.map((line,i)=>`<div>${i+1}. ${escapeHtml(line||'—')}</div>`).join('')}</div></div>
+  </section><input type="hidden" id="v22QOptions" value="${escapeHtml(sentence)}"><input type="hidden" id="v22QKey" value="">`;
+ }
  else if(type==='sentence_ordering'){
   const sentences=Array.isArray(q.answer_key)?q.answer_key:(Array.isArray(q.options)?q.options:[]);
   specific=`<label class="field" style="grid-column:1/-1">جمله‌ها را به ترتیب صحیح داستان، هر جمله در یک خط وارد کنید<textarea id="v22QOptions" rows="7" placeholder="ابتدا ...\nسپس ...\nدر پایان ...">${escapeHtml(sentences.join('\n'))}</textarea></label><p class="muted" style="grid-column:1/-1">دانش‌آموز جمله‌ها را به‌صورت نامرتب می‌بیند و با کشیدن و جابه‌جایی، ترتیب درست داستان را مشخص می‌کند. هر جمله‌ای که در جایگاه درست باشد، یک پاسخ درست محسوب می‌شود.</p><input type="hidden" id="v22QKey" value="">`;
@@ -2216,6 +2263,26 @@ function newQuestionFormV22(q={}){
 
  </div><div class="builder-actions"><button class="btn blue" onclick="saveQuestionV22('${q.id||''}',this)">ذخیره سؤال</button><button class="soft" onclick="previewQuestionV31()">پیش‌نمایش سؤال</button><button class="soft" onclick="document.getElementById('v22QuestionForm').innerHTML=''">لغو</button></div></div>`;
 }
+function academySentenceLineSync(){
+ const host=document.getElementById('academySentenceLines');if(!host)return;
+ const rows=[...host.querySelectorAll('.academy-sentence-line-row')];
+ rows.forEach((row,i)=>{const n=row.querySelector('.academy-sentence-line-number');if(n)n.textContent=String(i+1);const input=row.querySelector('.academy-sentence-line-input');if(input)input.setAttribute('aria-label','جمله مستقل '+(i+1));const remove=row.querySelector('.academy-sentence-line-remove');if(remove)remove.disabled=rows.length===1;});
+ const values=rows.map(row=>row.querySelector('.academy-sentence-line-input')?.value.trim()||'');
+ const hidden=document.getElementById('v22QOptions');if(hidden)hidden.value=values[0]||'';
+ const preview=document.getElementById('academySentenceLinesPreview');if(preview)preview.innerHTML=values.map((v,i)=>'<div>'+fa(i+1)+'. '+escapeHtml(v||'—')+'</div>').join('');
+}
+function academySentenceLineAdd(){
+ const host=document.getElementById('academySentenceLines');if(!host)return;
+ if(host.querySelectorAll('.academy-sentence-line-row').length>=50){toast('حداکثر ۵۰ جمله می‌توانید وارد کنید.');return;}
+ const row=document.createElement('div');row.className='academy-sentence-line-row';
+ row.innerHTML='<span class="academy-sentence-line-number"></span><input class="academy-sentence-line-input" placeholder="جمله جدید را در یک خط وارد کنید"><button type="button" class="academy-sentence-line-remove" onclick="academySentenceLineRemove(this)" aria-label="حذف جمله">حذف</button>';
+ host.appendChild(row);academySentenceLineSync();row.querySelector('input')?.focus();
+}
+function academySentenceLineRemove(button){
+ const host=document.getElementById('academySentenceLines');if(!host||host.querySelectorAll('.academy-sentence-line-row').length<=1)return;
+ button?.closest('.academy-sentence-line-row')?.remove();academySentenceLineSync();
+}
+if(!window.__academySentenceLineInputBound){window.__academySentenceLineInputBound=true;document.addEventListener('input',e=>{if(e.target?.classList?.contains('academy-sentence-line-input'))academySentenceLineSync();});}
 function editQuestionV22(id){const q=(window._v22Questions||[]).find(x=>x.id===id);if(q){newQuestionFormV22(q);const target=document.querySelector('#v22QuestionEditor .builder-box h4');target?.scrollIntoView({behavior:'smooth',block:'start'});}}
 function parseJsonOrStringV22(s,emptyValue){const t=(s||'').trim();if(!t)return emptyValue;try{return JSON.parse(t)}catch{return t}}
 async function saveQuestionV22(id,button){
@@ -2244,6 +2311,16 @@ async function saveQuestionV22(id,button){
    const matchingSettings={penalty_enabled:!!document.getElementById('v22MatchPenaltyEnabled')?.checked,penalty_per_wrong:Math.max(0,Number(document.getElementById('v22MatchPenaltyPoints')?.value)||0),hint_enabled:!!document.getElementById('v22MatchHintEnabled')?.checked,hint_text:String(document.getElementById('v22MatchHintText')?.value||'').trim()};
    options={ui:'matching',pairs:pairs.map(a=>({left:a[0],choices:[a[1]]})),settings:matchingSettings};
    answer_key=pairs.map(a=>[a[0],a[1]]);
+  }else if(question_type==='sentence_building'){
+   const sentenceRows=[...document.querySelectorAll('#academySentenceLines .academy-sentence-line-input')].map(x=>x.value.replace(/\s+/g,' ').trim());
+   if(sentenceRows.length>1)throw Error('ساختار چندجمله‌ای آماده بازبینی است؛ پس از تأیید شما اتصال ذخیره گروهی را انجام می‌دهم.');
+   if(!sentenceRows[0])throw Error('جمله صحیح را وارد کنید.');
+   const sentence=sentenceRows[0];
+   const words=sentence.split(' ').filter(Boolean);
+   if(words.length<2)throw Error('برای جمله‌سازی، جمله‌ای با دست‌کم دو کلمه وارد کنید.');
+   if(words.length>50||words.some(x=>x.length>120))throw Error('جمله حداکثر می‌تواند ۵۰ کلمه داشته باشد و طول هر کلمه از ۱۲۰ نویسه بیشتر نباشد.');
+   const items=words.map((text,i)=>({id:'word_'+i,text}));
+   options={ui:'sentence_building',version:1,items};answer_key=items.map(x=>x.id);
   }else if(question_type==='sentence_ordering'){
    const sentences=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
    if(sentences.length<2)throw Error('برای مرتب کردن جملات، دست‌کم دو جمله در خط‌های جداگانه وارد کنید.');
@@ -2286,6 +2363,10 @@ function previewQuestionV31(){
   if(pairs.length<2){toast('برای پیش‌نمایش دست‌کم دو جفت کامل وارد کنید.');return;}
   const right=pairs.map(x=>x[1]).sort(()=>Math.random()-.5);
   body='<div class="academy-match-preview"><div><b>ستون اول</b>'+pairs.map((x,i)=>`<div class="academy-match-preview-item">${escapeHtml(x[0])}</div>`).join('')+'</div><div><b>ستون دوم · ترتیب تصادفی</b>'+right.map(x=>`<div class="academy-match-preview-item">${escapeHtml(x)}</div>`).join('')+'</div></div>';
+ }else if(type==='sentence_building'){
+  const rows=[...document.querySelectorAll('#academySentenceLines .academy-sentence-line-input')].map(x=>x.value.replace(/\s+/g,' ').trim());
+  if(!rows.length||rows.some(x=>x.split(' ').filter(Boolean).length<2)){toast('همه کادرها را کامل کنید؛ هر جمله باید دست‌کم دو کلمه داشته باشد.');return;}
+  body='<div class="academy-sentence-lines-preview">'+rows.map((sentence,i)=>{const words=sentence.split(' ').filter(Boolean);return '<div><b>سؤال '+fa(i+1)+'</b><div class="academy-sentence-build-preview">'+[...words].sort(()=>Math.random()-.5).map(x=>'<span>'+escapeHtml(x)+'</span>').join('')+'</div></div>';}).join('')+'</div><p class="muted">هر خط یک سؤال مستقل است؛ کلمه‌های هر سؤال جداگانه به‌هم‌ریخته می‌شوند.</p>';
  }else if(type==='sentence_ordering'){
   const sentences=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   if(sentences.length<2){toast('برای مرتب کردن، دست‌کم دو جمله وارد کنید.');return;}
@@ -2898,16 +2979,46 @@ teacherLogin=async function(){await academyV54TeacherLogin();if(teacher?.is_admi
 
   newQuestionFormV22=function(q={}){
     const form=document.getElementById('v22QuestionForm');if(!form)return;
-    const isMatching=q.question_type==='matching';
-    const opts=Array.isArray(q.options)?q.options.map(optionText):[];
-    const optionsDisplay=isMatching?JSON.stringify(q.options||{ui:'matching',pairs:[]},null,2):opts.join('\n');
+    const type=q.question_type||'single_choice';
+    const opts=Array.isArray(q.options)?q.options:(typeof q.options==='string'?(()=>{try{return JSON.parse(q.options)}catch(_){return []}})():q.options||[]);
+    const isMatching=type==='matching';
+    const plainOpts=Array.isArray(opts)?opts.map(optionText):[];
+    const optionsDisplay=isMatching?JSON.stringify(opts||{ui:'matching',pairs:[]},null,2):plainOpts.join('\n');
     const key=answerText(q.answer_key);
-    const correctIndex=opts.findIndex(x=>String(x)===String(key??''));
-    const correctOptions='<option value="">گزینه صحیح را انتخاب کنید</option>'+opts.map((x,i)=>`<option value="${i}" ${i===correctIndex?'selected':''}>${fa(i+1)}. ${escapeHtml(x)}</option>`).join('');
+    const correctIndex=plainOpts.findIndex(x=>String(x)===String(key??''));
+    const correctOptions='<option value="">گزینه صحیح را انتخاب کنید</option>'+plainOpts.map((x,i)=>`<option value="${i}" ${i===correctIndex?'selected':''}>${fa(i+1)}. ${escapeHtml(x)}</option>`).join('');
+    const typeOptions=QUESTION_TYPES_V22.map(t=>`<option value="${t[0]}" ${type===t[0]?'selected':''}>${t[1]}</option>`).join('');
+    const positionDefault=Math.max(0,...(window._v22Questions||[]).map(x=>Number(x.position)||0))+1;
+    const position=q.position||positionDefault;
+    if(type==='sentence_building'){
+      let items=Array.isArray(opts?.items)?opts.items:[];
+      const byId=new Map(items.map(x=>[String(x.id),String(x.text??'')]));
+      const ordered=Array.isArray(q.answer_key)?q.answer_key.map(id=>byId.get(String(id))).filter(x=>x!==undefined):items.map(x=>String(x.text??''));
+      const sentence=ordered.join(' ');
+      const rows=[sentence||''];
+      form.innerHTML=`<div class="builder-box"><h4>${q.id?'ویرایش سؤال جمله‌سازی':'ساخت سؤال جمله‌سازی'}</h4>
+       <div class="builder-grid">
+        <label class="field">نوع سؤال<select id="v22QType" onchange="newQuestionFormV22({id:'${q.id||''}',question_type:this.value,position:document.getElementById('v22QPosition')?.value,points:document.getElementById('v22QPoints')?.value,prompt:document.getElementById('v22QPrompt')?.value})">${typeOptions}</select></label>
+        <label class="field">شماره شروع سؤال<input id="v22QPosition" type="number" min="1" max="500" value="${position}"></label>
+        <label class="field">بارم هر سؤال<input id="v22QPoints" type="number" min="0" step="0.25" value="${q.points??1}"></label>
+        <label class="field" style="grid-column:1/-1">متن دستور سؤال<textarea id="v22QPrompt" placeholder="مثلاً: کلمه‌ها را مرتب کن و جمله درست بساز.">${escapeHtml(q.prompt||'کلمه‌ها را مرتب کن و جمله درست بساز.')}</textarea></label>
+       </div>
+       <section class="academy-sentence-lines-builder">
+        <div class="academy-sentence-lines-heading"><b>جمله‌ها را وارد کنید</b><span>هر کادر یک سؤال مستقل است</span></div>
+        <div id="academySentenceLines">${rows.map((line,i)=>`<div class="academy-sentence-line-row"><span class="academy-sentence-line-number">${i+1}</span><input class="academy-sentence-line-input" value="${escapeHtml(line)}" placeholder="جمله ${i+1} را در یک خط وارد کنید" aria-label="جمله مستقل ${i+1}"><button type="button" class="academy-sentence-line-remove" onclick="academySentenceLineRemove(this)" ${rows.length===1?'disabled':''}>حذف</button></div>`).join('')}</div>
+        <button type="button" class="academy-sentence-line-add" onclick="academySentenceLineAdd()">＋ افزودن جمله</button>
+        <p class="muted">هر کادر یک سؤال مستقل می‌سازد. کلمه‌های همان جمله در آزمون جابه‌جا نمایش داده می‌شوند و دانش‌آموز باید آن‌ها را به ترتیب درست انتخاب کند. فقط ترتیب کاملاً صحیح نمره می‌گیرد.</p>
+        <div class="academy-sentence-lines-preview"><b>پیش‌نمایش جمله‌ها</b><div id="academySentenceLinesPreview"></div></div>
+       </section>
+       <div class="builder-actions"><button class="btn blue" onclick="saveQuestionV22('${q.id||''}')">ذخیره سؤال‌ها</button><button class="soft" onclick="previewQuestionV31()">پیش‌نمایش سؤال‌ها</button><button class="soft" onclick="document.getElementById('v22QuestionForm').innerHTML=''">لغو</button></div>
+       <p class="muted">شمارهٔ هر سؤال به‌صورت مستقل ثبت می‌شود. سؤال‌های قبلی آزمون دست‌نخورده می‌مانند.</p></div>`;
+      if(typeof academySentenceLineSync==='function')academySentenceLineSync();
+      return;
+    }
     form.innerHTML=`<div class="builder-box"><h4>${q.id?'ویرایش سؤال':'سؤال جدید'}</h4>
       <div class="builder-grid">
-        <label class="field">نوع سؤال<select id="v22QType" onchange="refreshQuestionKeyEditorV60()">${QUESTION_TYPES_V22.map(t=>`<option value="${t[0]}" ${q.question_type===t[0]?'selected':''}>${t[1]}</option>`).join('')}</select></label>
-        <label class="field">شماره سؤال<input id="v22QPosition" type="number" min="1" value="${q.position||((window._v22Questions||[]).length+1)}"></label>
+        <label class="field">نوع سؤال<select id="v22QType" onchange="newQuestionFormV22({id:'${q.id||''}',question_type:this.value,position:document.getElementById('v22QPosition')?.value,points:document.getElementById('v22QPoints')?.value,prompt:document.getElementById('v22QPrompt')?.value})">${typeOptions}</select></label>
+        <label class="field">شماره سؤال<input id="v22QPosition" type="number" min="1" value="${position}"></label>
         <label class="field">بارم سؤال<input id="v22QPoints" type="number" min="0" step="0.25" value="${q.points??1}"></label>
         <label class="field">متن سؤال<textarea id="v22QPrompt" placeholder="متن سؤال را بنویسید">${escapeHtml(q.prompt||'')}</textarea></label>
         <label class="field">گزینه‌ها / ساختار سؤال<textarea id="v22QOptions" oninput="refreshSingleChoiceAnswerV60()" placeholder="برای وصل‌کردنی، JSON شامل ui و pairs وارد کنید">${escapeHtml(optionsDisplay)}</textarea></label>
@@ -2924,6 +3035,34 @@ teacherLogin=async function(){await academyV54TeacherLogin();if(teacher?.is_admi
     try{
       if(!builderExamV22)throw Error('ابتدا آزمون را انتخاب کنید.');
       const prompt=val('v22QPrompt').trim(),position=Number(val('v22QPosition')),points=Number(val('v22QPoints')),question_type=val('v22QType');
+      if(question_type==='sentence_building'){
+        if(!prompt||prompt.length>500)throw Error('متن دستور سؤال را وارد کنید (حداکثر ۵۰۰ نویسه).');
+        if(!Number.isInteger(position)||position<1||position>500||!Number.isFinite(points)||points<0||points>1000)throw Error('شماره شروع یا بارم سؤال معتبر نیست.');
+        const lines=[...document.querySelectorAll('#academySentenceLines .academy-sentence-line-input')].map(x=>x.value.replace(/\s+/g,' ').trim());
+        if(!lines.length||lines.length>50||lines.some(x=>!x))throw Error('همه کادرها را کامل کنید؛ حداکثر ۵۰ جمله مجاز است.');
+        const parsed=lines.map((sentence,index)=>({sentence,words:sentence.split(' ').filter(Boolean),index}));
+        if(parsed.some(x=>x.words.length<2||x.words.length>50||x.words.some(w=>w.length>120)))throw Error('هر جمله باید بین ۲ تا ۵۰ کلمه داشته باشد و طول هر کلمه حداکثر ۱۲۰ نویسه باشد.');
+        const existing=(window._v22Questions||[]).find(x=>String(x.id)===String(id||''));
+        const occupied=new Set((window._v22Questions||[]).filter(x=>String(x.id)!==String(id||'')).map(x=>Number(x.position)));
+        const positions=[];
+        if(existing){positions.push(Number(existing.position));let n=Math.max(0,...(window._v22Questions||[]).map(x=>Number(x.position)||0))+1;for(let i=1;i<parsed.length;i++){while(occupied.has(n))n++;if(n>500)throw Error('برای همه جمله‌ها شماره سؤال خالی وجود ندارد.');positions.push(n);occupied.add(n++);}}
+        else {let n=position;for(let i=0;i<parsed.length;i++){while(occupied.has(n))n++;if(n>500)throw Error('برای همه جمله‌ها شماره سؤال خالی وجود ندارد.');positions.push(n);occupied.add(n++);}}
+        const rows=parsed.map((entry,i)=>{const items=entry.words.map((word,j)=>({id:'w'+j,text:word}));return {position:positions[i],question_type:'sentence_building',prompt,options:{ui:'sentence_building',version:1,items},answer_key:items.map(x=>x.id),points,media:{},is_active:true};});
+        const button=document.querySelector('#v22QuestionForm .builder-actions .btn.blue');if(button){button.disabled=true;button.dataset.busy='1';button.textContent='در حال ذخیره سؤال‌ها...';}
+        try{
+          let result;
+          if(existing){
+            if(rows.length!==1)throw Error('برای ویرایش، هر سؤال مستقل را جداگانه باز کنید. برای افزودن چند سؤال جدید از «افزودن سؤال جدید» استفاده کنید.');
+            result=await callFunction('academy-admin',{action:'save_question',exam_id:builderExamV22.id,question_id:existing.id,...rows[0]});
+          }else{
+            result=await callFunction('academy-admin',{action:'save_sentence_building_batch',exam_id:builderExamV22.id,questions:rows});
+          }
+          if(!result?.ok)throw Error(result?.error||'ذخیره سؤال‌ها انجام نشد.');
+          toast(existing?'سؤال جمله‌سازی ویرایش شد.':`${fa(rows.length)} سؤال جمله‌سازی به‌صورت یکجا ذخیره شد.`);
+          await selectBuilderExamV22(builderExamV22.id);
+        }finally{if(button){button.disabled=false;delete button.dataset.busy;button.textContent='ذخیره سؤال‌ها';}}
+        return;
+      }
       if(!prompt||!position||points<0)throw Error('متن سؤال، شماره و بارم را بررسی کنید.');
       const optionsText=val('v22QOptions').trim();
       let options=optionsText?optionsText.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):[];
@@ -3624,7 +3763,12 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
           const {error} = await db.rpc('save_exam_answer_with_feedback',{
             p_attempt_id:attemptId,
             p_question_id:questionId,
-            p_answer:answer
+            p_answer:(()=>{
+              const question=(Array.isArray(activeQuestions)?activeQuestions:[]).find(q=>String(q.id)===String(questionId));
+              return window.academyNormalizeSentenceOrderingAnswerForServer
+                ? window.academyNormalizeSentenceOrderingAnswerForServer(question,answer)
+                : answer;
+            })()
           });
           if(error) throw error;
         }
@@ -8377,6 +8521,49 @@ window.addEventListener('academy-leaderboard-online-updated-v1',()=>{
   }
 })();
 </script>
+
+<script id="academy-sentence-ordering-legacy-answer-compat-v1">
+(function(){
+ 'use strict';
+ // سازگاری محدود برای سؤال‌های قدیمی مرتب‌سازی که items آن‌ها متن ساده است.
+ // رابط کاربر همچنان شناسه‌ها را نگه می‌دارد؛ فقط قالب ارسالی به RPC با answer_key هماهنگ می‌شود.
+ if(typeof window.saveOneAnswer!=='function'||window.saveOneAnswer.__legacyOrderingCompatV1)return;
+ const base=window.saveOneAnswer;
+ function readJson(value){if(typeof value==='string'){try{return JSON.parse(value)}catch(_){return value}}return value}
+ function serverValue(q,answer){
+  if(String(q?.question_type||q?.type||'').toLowerCase()!=='sentence_ordering'||!Array.isArray(answer))return answer;
+  const opts=readJson(q.options)||{};const rows=Array.isArray(opts.items)?opts.items:[];
+  if(!rows.length)return answer;
+  const map={};let hasLegacy=false;
+  rows.forEach((row,i)=>{if(typeof row==='string'){map['legacy_'+i]=row;hasLegacy=true}else if(row&&typeof row==='object'&&row.id!=null)map[String(row.id)]=String(row.text??'')});
+  if(!hasLegacy)return answer;
+  let key=readJson(q.answer_key);
+  if(key&&typeof key==='object'&&!Array.isArray(key))key=key.value??key.answer??key.correct??[];
+  if(!Array.isArray(key))return answer.map(id=>map[String(id)]??String(id));
+  const keyValues=key.map(String),idValues=answer.map(String),textValues=idValues.map(id=>String(map[id]??id));
+  const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+  // اگر کلید قدیمی به‌صورت متن جمله‌هاست، متن‌ها را بفرست؛ اگر شناسه‌ای است، شناسه‌ها را حفظ کن.
+  if(same(keyValues,textValues))return textValues;
+  if(same(keyValues,idValues))return idValues;
+  const keySet=new Set(keyValues);
+  if(keyValues.every(v=>Object.values(map).includes(v)))return textValues;
+  if(keyValues.every(v=>Object.prototype.hasOwnProperty.call(map,v)))return idValues;
+  // قالب قدیمیِ رشته‌ای، بدون کلید قابل تشخیص: قرارداد قدیمی بر مبنای متن بوده است.
+  return textValues;
+ }
+ const wrapped=function(questionId,answer){
+  try{
+   const q=(Array.isArray(window.activeQuestions)?window.activeQuestions:[]).find(x=>String(x.id)===String(questionId));
+   if(q&&String(q.question_type||q.type||'').toLowerCase()==='sentence_ordering')return base.call(this,questionId,serverValue(q,answer));
+  }catch(e){console.warn('Legacy sentence-ordering answer compatibility:',e)}
+  return base.apply(this,arguments);
+ };
+ wrapped.__legacyOrderingCompatV1=true;
+ window.saveOneAnswer=wrapped;
+ try{saveOneAnswer=wrapped}catch(_){}
+})();
+</script>
+
 </body>\n<!-- ACADEMY WHEEL REPORT DEDICATED ADMIN MENU V6 -->
 <script id="academy-wheel-report-dedicated-menu-v6">
 (function(){
@@ -11069,8 +11256,13 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   window.academySentenceDrop=window.academySentenceDropFixed;
   academySentenceDrop=window.academySentenceDropFixed;
  }
+ // Sentence-building answers are ordered arrays too: never sort IDs when grading.
+ const parseKey=(q)=>{let k=q?.answer_key;if(typeof k==='string'){try{k=JSON.parse(k)}catch(_){}}if(k&&typeof k==='object'&&!Array.isArray(k))k=k.value??k.answer??k.correct??[];return Array.isArray(k)?k.map(String):[]};
+ const isSentenceBuild=q=>String(q?.question_type||q?.type||'').toLowerCase()==='sentence_building';
+ if(typeof academyStaffIsCorrect==='function'&&!academyStaffIsCorrect.__academySentenceBuildExact){const base=academyStaffIsCorrect;const wrapped=function(q,answer){if(isSentenceBuild(q)){const submitted=Array.isArray(answer)?answer.map(String):[];const key=parseKey(q);return key.length>0&&submitted.length===key.length&&submitted.every((v,i)=>v===key[i]);}return base.apply(this,arguments)};wrapped.__academySentenceBuildExact=true;academyStaffIsCorrect=wrapped;window.academyStaffIsCorrect=wrapped;}
+ function sentenceBuildText(q,ids){if(!Array.isArray(ids)||!ids.length)return 'بدون پاسخ';const opts=parsedOptions(q),rows=Array.isArray(opts.items)?opts.items:[],map={};rows.forEach((x,i)=>{if(typeof x==='string')map['legacy_'+i]=x;else if(x&&x.id!=null)map[String(x.id)]=String(x.text??'')});return ids.map(id=>map[String(id)]||'متن کلمه در اطلاعات سؤال موجود نیست').join(' ')}
  // Convert sentence IDs into the exact teacher-entered text in preview results.
- if(typeof academyStaffPracticeResult==='function'&&!academyStaffPracticeResult.__academySentencePreviewV3){const base=academyStaffPracticeResult;const wrapped=function(auto){const out=base.apply(this,arguments);try{const body=document.getElementById('examBody');(Array.isArray(activeQuestions)?activeQuestions:[]).forEach((q,index)=>{if(!isOrdering(q))return;const card=body?.querySelectorAll('.exam-question')?.[index];if(!card)return;const ids=readDraft(q),key=answerKey(q),ok=ids.length===key.length&&key.length>0&&ids.every((v,i)=>v===key[i]);const ps=card.querySelectorAll('p');if(ps[0])ps[0].textContent='پاسخ شما: '+sentenceText(q,ids);if(ps[1])ps[1].innerHTML='<b>'+(ok?'پاسخ درست':'پاسخ نادرست')+'</b> · '+(ok?'آفرین!':'پاسخ صحیح: '+(sentenceText(q,key)||'متن پاسخ در اطلاعات سؤال موجود نیست'));if(ps[2])ps[2].textContent='امتیاز این سؤال: '+(ok?(Number(q.points)||0):0)+' از '+(Number(q.points)||0);});}catch(e){console.warn('نمایش پاسخ متنی مرتب‌سازی:',e)}return out};wrapped.__academySentencePreviewV3=true;academyStaffPracticeResult=wrapped;window.academyStaffPracticeResult=wrapped;}
+ if(typeof academyStaffPracticeResult==='function'&&!academyStaffPracticeResult.__academySentencePreviewV3){const base=academyStaffPracticeResult;const wrapped=function(auto){const out=base.apply(this,arguments);try{const body=document.getElementById('examBody');(Array.isArray(activeQuestions)?activeQuestions:[]).forEach((q,index)=>{const card=body?.querySelectorAll('.exam-question')?.[index];if(!card)return;const ps=card.querySelectorAll('p');if(isOrdering(q)){const ids=readDraft(q),key=answerKey(q),matched=key.reduce((n,v,i)=>n+(String(ids[i]??'')===String(v)?1:0),0),ok=ids.length===key.length&&key.length>0&&matched===key.length,points=Math.max(0,Number(q.points)||0),earned=key.length&&ids.length===key.length?points*matched/key.length:0;if(ps[0])ps[0].textContent='پاسخ شما: '+sentenceText(q,ids);if(ps[1])ps[1].innerHTML='<b>'+(ok?'پاسخ درست':'پاسخ نادرست')+'</b> · '+(ok?'آفرین!':'جایگاه‌های درست: '+fa(matched)+' از '+fa(key.length)+' · پاسخ صحیح: '+(sentenceText(q,key)||'متن پاسخ در اطلاعات سؤال موجود نیست'));if(ps[2])ps[2].textContent='امتیاز این سؤال: '+fa(earned)+' از '+fa(points);return;}if(isSentenceBuild(q)){const ids=Array.isArray(activeAnswers?.[q.id])?activeAnswers[q.id].map(String):[],key=parseKey(q),ok=ids.length===key.length&&key.length>0&&ids.every((v,i)=>v===key[i]);if(ps[0])ps[0].textContent='پاسخ شما: '+sentenceBuildText(q,ids);if(ps[1])ps[1].innerHTML='<b>'+(ok?'پاسخ درست':'پاسخ نادرست')+'</b> · '+(ok?'آفرین!':'پاسخ صحیح: '+sentenceBuildText(q,key));if(ps[2])ps[2].textContent='امتیاز این سؤال: '+(ok?(Number(q.points)||0):0)+' از '+(Number(q.points)||0);}});}catch(e){console.warn('نمایش پاسخ متنی مرتب‌سازی:',e)}return out};wrapped.__academySentencePreviewV3=true;academyStaffPracticeResult=wrapped;window.academyStaffPracticeResult=wrapped;}
  // Re-submit the final visible order immediately before finalizing a real student attempt.
  if(typeof finishExam==='function'&&!finishExam.__academySentenceFlushV3){const base=finishExam;const wrapped=async function(auto){if(activeAttempt&&!activeAttempt.staffPractice&&!activeAttempt.preview){const qs=(Array.isArray(activeQuestions)?activeQuestions:[]).filter(isOrdering);for(const q of qs){const ids=readDraft(q);if(ids.length){activeAnswers[q.id]=ids.slice();saveOneAnswer(q.id,ids.slice())}}await (answerSaveQueue||Promise.resolve());const errors=window.__academyAnswerSaveErrors||{};const failed=qs.filter(q=>errors[String(q.id)]);if(failed.length){toast('ثبت پاسخ مرتب‌سازی کامل نشد؛ اتصال را بررسی و دوباره پایان آزمون را بزنید.');const meta=document.getElementById('examMeta');if(meta)meta.textContent='ذخیره پاسخ مرتب‌سازی ناموفق بود؛ آزمون هنوز نهایی نشده است.';return;}}return base.apply(this,arguments)};wrapped.__academySentenceFlushV3=true;finishExam=wrapped;window.finishExam=wrapped;}
 })();
@@ -11107,5 +11299,26 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
  const observer=new MutationObserver(syncReportTimer);
  observer.observe(panel,{childList:true,subtree:true});
  syncReportTimer();
+})();
+</script>
+
+<script id="academy-sentence-ordering-finalization-normalizer-v1">
+(function(){
+ 'use strict';
+ function parse(value){if(typeof value==='string'){try{return JSON.parse(value)}catch(_){return value}}return value}
+ window.academyNormalizeSentenceOrderingAnswerForServer=function(q,answer){
+  if(!q||String(q.question_type||q.type||'').toLowerCase()!=='sentence_ordering'||!Array.isArray(answer))return answer;
+  const opts=parse(q.options)||{};const rows=Array.isArray(opts.items)?opts.items:[];if(!rows.length)return answer;
+  const map={};let legacy=false;
+  rows.forEach((row,i)=>{if(typeof row==='string'){map['legacy_'+i]=row;legacy=true}else if(row&&typeof row==='object'&&row.id!=null)map[String(row.id)]=String(row.text??'')});
+  if(!legacy)return answer;
+  let key=parse(q.answer_key);if(key&&typeof key==='object'&&!Array.isArray(key))key=key.value??key.answer??key.correct??[];
+  if(!Array.isArray(key))return answer.map(id=>map[String(id)]??String(id));
+  const keys=key.map(String),ids=answer.map(String),texts=ids.map(id=>String(map[id]??id));
+  const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+  if(same(keys,texts)||keys.every(v=>Object.values(map).includes(v)))return texts;
+  if(same(keys,ids)||keys.every(v=>Object.prototype.hasOwnProperty.call(map,v)))return ids;
+  return texts;
+ };
 })();
 </script>
