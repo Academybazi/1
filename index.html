@@ -1071,7 +1071,7 @@ main.wrap > #studentLoginBox.loginbox { margin-top: 0 !important; }
 
 </div>
 <div id="teacherReports"><section class="builder-box" id="academyWheelTeacherReportV1" style="margin:16px 0;background:linear-gradient(135deg,#fffdf1,#f1f8ff);border:1px solid #dce7f7;border-radius:18px;padding:16px"><h3>🎡 گزارش چرخ شانس دانش‌آموزان</h3><p class="muted">فهرست شرکت‌کنندگان؛ امتیاز خالص و سکه‌های برنده‌شده هر نفر جداگانه نمایش داده می‌شود.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>نمایش گزارش <select id="academyWheelReportPeriodV1"><option value="week">هفته جاری</option><option value="all" selected>همه سوابق</option></select></label><button type="button" class="soft" onclick="loadAcademyWheelTeacherReportV1()">به‌روزرسانی گزارش</button></div><p id="academyWheelTeacherReportStatusV1" class="muted" role="status" aria-live="polite">برای مشاهده گزارش وارد پنل معلم شوید.</p><div id="academyWheelTeacherReportTableV1"></div></section></div></section>
-<section id="examPanel" class="panel exam-page"><div class="exam-topbar"><div class="panelhead"><h2 id="examHeading" tabindex="-1">مسابقه آموزشی</h2><button class="soft" type="button" onclick="academyRequestReportExit()">بازگشت به انتخاب درس‌ها</button></div><div id="examMeta" class="notice exam-meta-info" role="status" aria-live="polite"></div></div><div id="examBody"></div><div class="actions" id="examActions"></div></section>
+<section id="examPanel" class="panel exam-page"><div class="exam-topbar"><div class="panelhead"><h2 id="examHeading" tabindex="-1">مسابقه آموزشی</h2><button class="soft" type="button" onclick="academyRequestReportExit()">بازگشت به انتخاب درس‌ها</button></div><div id="academyExamTimerBar" class="exam-timer-bar" hidden role="timer" aria-live="off"><span id="academyExamTimerLabel">زمان سپری‌شده</span> <strong id="academyVisibleExamTimer" class="exam-timer" dir="ltr">۰۰:۰۰</strong></div><div id="examMeta" class="notice exam-meta-info" role="status" aria-live="polite"></div></div><div id="examBody"></div><div class="actions" id="examActions"></div></section>
 <div class="footer"><span dir="ltr">© 2026 DANA Academy · All Rights Reserved</span><br><span dir="ltr">Powered by Sarabandi</span></div></main>
 
 <div id="academyMembershipModalV1" class="am-overlay" style="display:none" role="dialog" aria-modal="true">
@@ -1702,8 +1702,19 @@ function renderAnswerControl(q,index){
   if(typeof q.options==='string'){try{items=JSON.parse(q.options)?.items||[]}catch(_){items=[]}}
   items=items.map(x=>({id:String(x.id),text:String(x.text??'')})).filter(x=>x.id&&x.text);
   const selected=Array.isArray(value)?value.map(String):[];
-  let remaining=items.filter(x=>!selected.includes(x.id));
-  if(!value){remaining=[...remaining];for(let i=remaining.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[remaining[i],remaining[j]]=[remaining[j],remaining[i]];}if(remaining.length>1&&remaining.every((x,i)=>x.id===items[i].id))remaining.push(remaining.shift());}
+  // Keep one randomized word order per question for the entire attempt.
+  // Re-rendering after a click must never rebuild the remaining list from source order.
+  window._academySentenceBuildOrder=window._academySentenceBuildOrder||{};
+  const itemIds=items.map(x=>x.id);
+  let stableOrder=window._academySentenceBuildOrder[q.id];
+  if(!Array.isArray(stableOrder)||stableOrder.length!==itemIds.length||itemIds.some(id=>!stableOrder.includes(id))){
+   stableOrder=itemIds.slice();
+   for(let i=stableOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[stableOrder[i],stableOrder[j]]=[stableOrder[j],stableOrder[i]];}
+   if(stableOrder.length>1&&stableOrder.every((id,i)=>id===itemIds[i]))stableOrder.push(stableOrder.shift());
+   window._academySentenceBuildOrder[q.id]=stableOrder.slice();
+  }
+  const itemById=Object.fromEntries(items.map(x=>[x.id,x]));
+  const remaining=stableOrder.filter(id=>!selected.includes(id)).map(id=>itemById[id]).filter(Boolean);
   window._academySentenceBuildItems=window._academySentenceBuildItems||{};window._academySentenceBuildItems[q.id]=items;
   const wordById=Object.fromEntries(items.map(x=>[x.id,x.text]));
   const selectedHtml=selected.map(id=>'<button type="button" class="academy-sentence-build-word selected" onclick="academySentenceBuildToggle(\''+escapeHtml(q.id)+'\',\''+escapeHtml(id)+'\')">'+escapeHtml(wordById[id]||'')+'</button>').join('');
@@ -1870,17 +1881,21 @@ function academyStaffIsCorrect(q,answer){let key=q.answer_key;if(key&&typeof key
 function academyIsOrdinaryMatchingQuestion(q){if(q?.question_type==='matching')return true;let o=q?.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){return false}}return !!(q?.question_type==='short_answer'&&o&&typeof o==='object'&&!Array.isArray(o)&&o.ui==='matching');}
 function academyStaffPracticeResult(auto){
  const body=document.getElementById('examBody');let score=0,max=0;body.innerHTML='';
- activeQuestions.forEach((q,i)=>{const pts=Number(q.points)||0;max+=pts;const answer=activeAnswers[q.id];const ordering=String(q.question_type||'').toLowerCase()==='sentence_ordering';let key=q.answer_key;if(typeof key==='string'){try{key=JSON.parse(key)}catch(_){key=[]}}if(key&&typeof key==='object'&&!Array.isArray(key))key=key.value??key.answer??key.correct??[];key=Array.isArray(key)?key.map(String):[];const submitted=Array.isArray(answer)?answer.map(String):[];const matched=ordering?key.reduce((n,v,i)=>n+(String(submitted[i]??'')===String(v)?1:0),0):0;const ok=ordering?(key.length>0&&submitted.length===key.length&&matched===key.length):academyStaffIsCorrect(q,answer);const earned=ordering?(key.length&&submitted.length===key.length?pts*matched/key.length:0):(ok?pts:0);score+=earned;const card=document.createElement('article');card.className='exam-question';card.dataset.questionId=String(q.id);const title=`<h3>سؤال ${fa(i+1)} · ${escapeHtml(safeText(q.prompt))}</h3>`;if(academyIsOrdinaryMatchingQuestion(q)){card.innerHTML=title;}else{const answer=q.answer_key&&typeof q.answer_key==='object'?(q.answer_key.value??q.answer_key.answer??q.answer_key.correct??q.answer_key):q.answer_key;card.innerHTML=title+`<p>پاسخ شما: ${escapeHtml(safeText(activeAnswers[q.id]??'بدون پاسخ'))}</p><p><b>${ok?'پاسخ درست':'پاسخ نادرست'}</b> · ${ok?'آفرین!':'پاسخ صحیح: '+escapeHtml(safeText(answer??'در کلید پاسخ ثبت نشده است.'))}</p><p class="muted">امتیاز این سؤال: ${fa(earned)} از ${fa(pts)}</p>`;}body.appendChild(card)});
+ activeQuestions.forEach((q,i)=>{const pts=Number(q.points)||0;max+=pts;const ok=academyStaffIsCorrect(q,activeAnswers[q.id]);if(ok)score+=pts;const card=document.createElement('article');card.className='exam-question';card.dataset.questionId=String(q.id);const title=`<h3>سؤال ${fa(i+1)} · ${escapeHtml(safeText(q.prompt))}</h3>`;if(academyIsOrdinaryMatchingQuestion(q)){card.innerHTML=title;}else{const answer=q.answer_key&&typeof q.answer_key==='object'?(q.answer_key.value??q.answer_key.answer??q.answer_key.correct??q.answer_key):q.answer_key;card.innerHTML=title+`<p>پاسخ شما: ${escapeHtml(safeText(activeAnswers[q.id]??'بدون پاسخ'))}</p><p><b>${ok?'پاسخ درست':'پاسخ نادرست'}</b> · ${ok?'آفرین!':'پاسخ صحیح: '+escapeHtml(safeText(answer??'در کلید پاسخ ثبت نشده است.'))}</p><p class="muted">امتیاز این سؤال: ${fa(ok?pts:0)} از ${fa(pts)}</p>`;}body.appendChild(card)});
  document.getElementById('examHeading').textContent='نتیجه تمرین مدیر/معلم';document.getElementById('examMeta').textContent=`امتیاز تمرین: ${fa(score)} از ${fa(max)} · مدت: ${fa(Math.max(0,Math.floor((Date.now()-new Date(activeAttempt.started_at).getTime())/1000)))} ثانیه`+(auto?' · زمان به پایان رسید.':'')+' · این نتیجه در رتبه‌بندی دانش‌آموزان ثبت نشده است.';
  document.getElementById('examActions').replaceChildren();activeAttempt=null;
 }
 function renderExamQuestions(){const body=document.getElementById('examBody');const panel=document.getElementById('examPanel');panel?.classList.toggle('academy-pairs-integrated',activeQuestions.some(q=>{if(q?.question_type!=='matching_pairs')return false;let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){o=null}}return !!o&&o.ui==='matching_pairs'}));body.innerHTML='';activeQuestions.forEach((q,i)=>{const card=document.createElement('article');card.className='exam-question';card.dataset.questionId=String(q.id);const title=document.createElement('h3');title.textContent=`سؤال ${fa(i+1)} · ${safeText(q.prompt)}`;card.appendChild(title);if(q.media&&q.media.image_data_uri){const img=document.createElement('img');img.className='academy-rainbow-image';img.src=q.media.image_data_uri;img.alt=q.media.image_alt||'تصویر آموزشی سؤال';img.loading='eager';card.appendChild(img);if(q.media.caption){const cap=document.createElement('p');cap.className='muted';cap.style.textAlign='center';cap.textContent=q.media.caption;card.appendChild(cap);}}else if(q.media&&Object.keys(q.media).length){const m=document.createElement('p');m.className='muted';m.textContent='رسانه یا تصویر همراه سؤال در داده آزمون موجود است.';card.appendChild(m)}const ctl=document.createElement('div');ctl.dataset.questionControl='1';ctl.innerHTML=renderAnswerControl(q,i);card.appendChild(ctl);const feedback=document.createElement('div');feedback.className='question-feedback';feedback.id='feedback_'+q.id;feedback.setAttribute('aria-live','polite');feedback.hidden=academyIsOrdinaryMatchingQuestion(q);card.appendChild(feedback);body.appendChild(card)});document.getElementById('examActions').innerHTML=(activeAttempt?.staffPractice?'<button class="soft" type="button" onclick="leaveExam()">بازگشت به صفحه قبل</button> ':'')+(activeAttempt?.staffPractice?'<button class="btn pink" onclick="confirmFinishExam()">پایان آزمون</button>':'<button class="btn pink" onclick="confirmFinishExam()">پایان و ثبت پاسخ‌ها</button>')}
 /* تایمر مرکزی آکادمی: همهٔ مسیرهای آزمون از startExamClock استفاده می‌کنند. */
 function startExamClock(){
- // فقط موتور زمان‌بندی و پایان خودکار آزمون فعال می‌ماند؛ نمایشگر بالایی حذف شده است.
+ // از نمایشگر موجود در سربرگ استفاده می‌شود؛ موتور زمان‌بندی قبلی حفظ شده و تایمر تازه‌ای ساخته نمی‌شود.
  if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null;}
  if(examTimer){clearInterval(examTimer);examTimer=null;}
  const meta=document.getElementById('examMeta');
+ const visibleTimerBar=document.getElementById('academyExamTimerBar');
+ const visibleTimer=document.getElementById('academyVisibleExamTimer');
+ const visibleTimerLabel=document.getElementById('academyExamTimerLabel');
+ if(visibleTimerBar)visibleTimerBar.hidden=false;
  const started=Date.parse(activeAttempt?.started_at)||Date.now();
  const configuredLimit=Math.max(0,Number(activeAttempt?.duration_seconds)||Number(activeExam?.duration_seconds)||0);
  if(!(Number(examDeadline)>0)&&configuredLimit>0)examDeadline=started+configuredLimit*1000;
@@ -1896,6 +1911,9 @@ function startExamClock(){
   const clockLabel=puzzleClock?.parentElement?.querySelector('small');
   const elapsed=Math.max(0,Math.floor((now-started)/1000));
   const shownSeconds=deadline?Math.max(0,Math.ceil((deadline-now)/1000)):elapsed;
+  if(visibleTimer)visibleTimer.textContent=fa(String(Math.floor(shownSeconds/60)).padStart(2,'0'))+':'+fa(String(shownSeconds%60).padStart(2,'0'));
+  if(visibleTimerLabel)visibleTimerLabel.textContent=deadline?'زمان باقی‌مانده':'زمان سپری‌شده';
+  if(visibleTimerBar)visibleTimerBar.classList.toggle('exam-timer-expiring',!!deadline&&shownSeconds<=60);
   if(puzzleClock){
    const mm=fa(String(Math.floor(shownSeconds/60)).padStart(2,'0'));
    const ss=fa(String(shownSeconds%60)).padStart(2,'0');
@@ -5681,6 +5699,7 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
   const academyV91IsMobile = (() => {
     const ua = String(navigator.userAgent || '');
     return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+      Number(navigator.maxTouchPoints || 0) > 0 ||
       (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints) > 1);
   })();
   beginExam = async function(exam, child){
@@ -5839,6 +5858,7 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
     // بنابراین نباید پنجرهٔ about:blank رزرو شود.
     const ua = String(navigator.userAgent || '');
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+      Number(navigator.maxTouchPoints || 0) > 0 ||
       (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints) > 1);
     if(isMobile){
       window.academyPreopenedExamWindowV100 = null;
@@ -11262,7 +11282,7 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
  if(typeof academyStaffIsCorrect==='function'&&!academyStaffIsCorrect.__academySentenceBuildExact){const base=academyStaffIsCorrect;const wrapped=function(q,answer){if(isSentenceBuild(q)){const submitted=Array.isArray(answer)?answer.map(String):[];const key=parseKey(q);return key.length>0&&submitted.length===key.length&&submitted.every((v,i)=>v===key[i]);}return base.apply(this,arguments)};wrapped.__academySentenceBuildExact=true;academyStaffIsCorrect=wrapped;window.academyStaffIsCorrect=wrapped;}
  function sentenceBuildText(q,ids){if(!Array.isArray(ids)||!ids.length)return 'بدون پاسخ';const opts=parsedOptions(q),rows=Array.isArray(opts.items)?opts.items:[],map={};rows.forEach((x,i)=>{if(typeof x==='string')map['legacy_'+i]=x;else if(x&&x.id!=null)map[String(x.id)]=String(x.text??'')});return ids.map(id=>map[String(id)]||'متن کلمه در اطلاعات سؤال موجود نیست').join(' ')}
  // Convert sentence IDs into the exact teacher-entered text in preview results.
- if(typeof academyStaffPracticeResult==='function'&&!academyStaffPracticeResult.__academySentencePreviewV3){const base=academyStaffPracticeResult;const wrapped=function(auto){const out=base.apply(this,arguments);try{const body=document.getElementById('examBody');(Array.isArray(activeQuestions)?activeQuestions:[]).forEach((q,index)=>{const card=body?.querySelectorAll('.exam-question')?.[index];if(!card)return;const ps=card.querySelectorAll('p');if(isOrdering(q)){const ids=readDraft(q),key=answerKey(q),matched=key.reduce((n,v,i)=>n+(String(ids[i]??'')===String(v)?1:0),0),ok=ids.length===key.length&&key.length>0&&matched===key.length,points=Math.max(0,Number(q.points)||0),earned=key.length&&ids.length===key.length?points*matched/key.length:0;if(ps[0])ps[0].textContent='پاسخ شما: '+sentenceText(q,ids);if(ps[1])ps[1].innerHTML='<b>'+(ok?'پاسخ درست':'پاسخ نادرست')+'</b> · '+(ok?'آفرین!':'جایگاه‌های درست: '+fa(matched)+' از '+fa(key.length)+' · پاسخ صحیح: '+(sentenceText(q,key)||'متن پاسخ در اطلاعات سؤال موجود نیست'));if(ps[2])ps[2].textContent='امتیاز این سؤال: '+fa(earned)+' از '+fa(points);return;}if(isSentenceBuild(q)){const ids=Array.isArray(activeAnswers?.[q.id])?activeAnswers[q.id].map(String):[],key=parseKey(q),ok=ids.length===key.length&&key.length>0&&ids.every((v,i)=>v===key[i]);if(ps[0])ps[0].textContent='پاسخ شما: '+sentenceBuildText(q,ids);if(ps[1])ps[1].innerHTML='<b>'+(ok?'پاسخ درست':'پاسخ نادرست')+'</b> · '+(ok?'آفرین!':'پاسخ صحیح: '+sentenceBuildText(q,key));if(ps[2])ps[2].textContent='امتیاز این سؤال: '+(ok?(Number(q.points)||0):0)+' از '+(Number(q.points)||0);}});}catch(e){console.warn('نمایش پاسخ متنی مرتب‌سازی:',e)}return out};wrapped.__academySentencePreviewV3=true;academyStaffPracticeResult=wrapped;window.academyStaffPracticeResult=wrapped;}
+ if(typeof academyStaffPracticeResult==='function'&&!academyStaffPracticeResult.__academySentencePreviewV3){const base=academyStaffPracticeResult;const wrapped=function(auto){const out=base.apply(this,arguments);try{const body=document.getElementById('examBody');(Array.isArray(activeQuestions)?activeQuestions:[]).forEach((q,index)=>{const card=body?.querySelectorAll('.exam-question')?.[index];if(!card)return;const ps=card.querySelectorAll('p');if(isOrdering(q)){const ids=readDraft(q),key=answerKey(q),ok=ids.length===key.length&&key.length>0&&ids.every((v,i)=>v===key[i]);if(ps[0])ps[0].textContent='پاسخ شما: '+sentenceText(q,ids);if(ps[1])ps[1].innerHTML='<b>'+(ok?'پاسخ درست':'پاسخ نادرست')+'</b> · '+(ok?'آفرین!':'پاسخ صحیح: '+(sentenceText(q,key)||'متن پاسخ در اطلاعات سؤال موجود نیست'));if(ps[2])ps[2].textContent='امتیاز این سؤال: '+(ok?(Number(q.points)||0):0)+' از '+(Number(q.points)||0);return;}if(isSentenceBuild(q)){const ids=Array.isArray(activeAnswers?.[q.id])?activeAnswers[q.id].map(String):[],key=parseKey(q),ok=ids.length===key.length&&key.length>0&&ids.every((v,i)=>v===key[i]);if(ps[0])ps[0].textContent='پاسخ شما: '+sentenceBuildText(q,ids);if(ps[1])ps[1].innerHTML='<b>'+(ok?'پاسخ درست':'پاسخ نادرست')+'</b> · '+(ok?'آفرین!':'پاسخ صحیح: '+sentenceBuildText(q,key));if(ps[2])ps[2].textContent='امتیاز این سؤال: '+(ok?(Number(q.points)||0):0)+' از '+(Number(q.points)||0);}});}catch(e){console.warn('نمایش پاسخ متنی مرتب‌سازی:',e)}return out};wrapped.__academySentencePreviewV3=true;academyStaffPracticeResult=wrapped;window.academyStaffPracticeResult=wrapped;}
  // Re-submit the final visible order immediately before finalizing a real student attempt.
  if(typeof finishExam==='function'&&!finishExam.__academySentenceFlushV3){const base=finishExam;const wrapped=async function(auto){if(activeAttempt&&!activeAttempt.staffPractice&&!activeAttempt.preview){const qs=(Array.isArray(activeQuestions)?activeQuestions:[]).filter(isOrdering);for(const q of qs){const ids=readDraft(q);if(ids.length){activeAnswers[q.id]=ids.slice();saveOneAnswer(q.id,ids.slice())}}await (answerSaveQueue||Promise.resolve());const errors=window.__academyAnswerSaveErrors||{};const failed=qs.filter(q=>errors[String(q.id)]);if(failed.length){toast('ثبت پاسخ مرتب‌سازی کامل نشد؛ اتصال را بررسی و دوباره پایان آزمون را بزنید.');const meta=document.getElementById('examMeta');if(meta)meta.textContent='ذخیره پاسخ مرتب‌سازی ناموفق بود؛ آزمون هنوز نهایی نشده است.';return;}}return base.apply(this,arguments)};wrapped.__academySentenceFlushV3=true;finishExam=wrapped;window.finishExam=wrapped;}
 })();
@@ -11281,6 +11301,8 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
 #examPanel.academy-report-shown .exam-topbar .exam-timer-bar,
 #examPanel.academy-report-shown .exam-topbar #academyVisibleExamTimer,
 #examPanel.academy-report-shown .exam-topbar .academy-matching-clock{display:none!important}
+#examPanel .exam-timer-bar.exam-timer-expiring{background:#fff0ef!important;color:#a52d36!important}
+#examPanel .exam-timer-bar.exam-timer-expiring .exam-timer{color:#a52d36!important}
 </style>
 <script id="academy-report-hide-countdown-only-v1">
 (function(){
@@ -11292,7 +11314,7 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   if(!isReport){panel.classList.remove('academy-report-shown');return;}
   panel.classList.add('academy-report-shown');
   // تایمر فقط از نوار بالای آزمون حذف می‌شود؛ متن مدت آزمون در examMeta باقی می‌ماند.
-  panel.querySelectorAll('.exam-topbar .exam-timer-bar, .exam-topbar .academy-matching-clock').forEach(node=>node.remove());
+  // عناصر زمان‌سنج از DOM حذف نمی‌شوند؛ فقط با کلاس academy-report-shown در کارنامه پنهان می‌مانند.
   if(window.__academyMatchingClockInterval){clearInterval(window.__academyMatchingClockInterval);window.__academyMatchingClockInterval=null;}
   if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null;}
  }
