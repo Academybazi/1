@@ -1071,7 +1071,7 @@ main.wrap > #studentLoginBox.loginbox { margin-top: 0 !important; }
 
 </div>
 <div id="teacherReports"><section class="builder-box" id="academyWheelTeacherReportV1" style="margin:16px 0;background:linear-gradient(135deg,#fffdf1,#f1f8ff);border:1px solid #dce7f7;border-radius:18px;padding:16px"><h3>🎡 گزارش چرخ شانس دانش‌آموزان</h3><p class="muted">فهرست شرکت‌کنندگان؛ امتیاز خالص و سکه‌های برنده‌شده هر نفر جداگانه نمایش داده می‌شود.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>نمایش گزارش <select id="academyWheelReportPeriodV1"><option value="week">هفته جاری</option><option value="all" selected>همه سوابق</option></select></label><button type="button" class="soft" onclick="loadAcademyWheelTeacherReportV1()">به‌روزرسانی گزارش</button></div><p id="academyWheelTeacherReportStatusV1" class="muted" role="status" aria-live="polite">برای مشاهده گزارش وارد پنل معلم شوید.</p><div id="academyWheelTeacherReportTableV1"></div></section></div></section>
-<section id="examPanel" class="panel exam-page"><div class="exam-topbar"><div class="panelhead"><h2 id="examHeading" tabindex="-1">مسابقه آموزشی</h2><button class="soft" type="button" onclick="academyRequestReportExit()">بازگشت به انتخاب درس‌ها</button></div><div id="academyExamTimerBar" class="exam-timer-bar" hidden role="timer" aria-live="off"><span id="academyExamTimerLabel">زمان سپری‌شده</span> <strong id="academyVisibleExamTimer" class="exam-timer" dir="ltr">۰۰:۰۰</strong></div><div id="examMeta" class="notice exam-meta-info" role="status" aria-live="polite"></div></div><div id="examBody"></div><div class="actions" id="examActions"></div></section>
+<section id="examPanel" class="panel exam-page"><div class="exam-topbar"><div class="panelhead"><h2 id="examHeading" tabindex="-1">مسابقه آموزشی</h2><button class="soft" type="button" onclick="academyRequestReportExit()">بازگشت به انتخاب درس‌ها</button></div><div id="examMeta" class="notice exam-meta-info" role="status" aria-live="polite"></div></div><div id="examBody"></div><div class="actions" id="examActions"></div></section>
 <div class="footer"><span dir="ltr">© 2026 DANA Academy · All Rights Reserved</span><br><span dir="ltr">Powered by Sarabandi</span></div></main>
 
 <div id="academyMembershipModalV1" class="am-overlay" style="display:none" role="dialog" aria-modal="true">
@@ -1702,19 +1702,8 @@ function renderAnswerControl(q,index){
   if(typeof q.options==='string'){try{items=JSON.parse(q.options)?.items||[]}catch(_){items=[]}}
   items=items.map(x=>({id:String(x.id),text:String(x.text??'')})).filter(x=>x.id&&x.text);
   const selected=Array.isArray(value)?value.map(String):[];
-  // Keep one randomized word order per question for the entire attempt.
-  // Re-rendering after a click must never rebuild the remaining list from source order.
-  window._academySentenceBuildOrder=window._academySentenceBuildOrder||{};
-  const itemIds=items.map(x=>x.id);
-  let stableOrder=window._academySentenceBuildOrder[q.id];
-  if(!Array.isArray(stableOrder)||stableOrder.length!==itemIds.length||itemIds.some(id=>!stableOrder.includes(id))){
-   stableOrder=itemIds.slice();
-   for(let i=stableOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[stableOrder[i],stableOrder[j]]=[stableOrder[j],stableOrder[i]];}
-   if(stableOrder.length>1&&stableOrder.every((id,i)=>id===itemIds[i]))stableOrder.push(stableOrder.shift());
-   window._academySentenceBuildOrder[q.id]=stableOrder.slice();
-  }
-  const itemById=Object.fromEntries(items.map(x=>[x.id,x]));
-  const remaining=stableOrder.filter(id=>!selected.includes(id)).map(id=>itemById[id]).filter(Boolean);
+  let remaining=items.filter(x=>!selected.includes(x.id));
+  if(!value){remaining=[...remaining];for(let i=remaining.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[remaining[i],remaining[j]]=[remaining[j],remaining[i]];}if(remaining.length>1&&remaining.every((x,i)=>x.id===items[i].id))remaining.push(remaining.shift());}
   window._academySentenceBuildItems=window._academySentenceBuildItems||{};window._academySentenceBuildItems[q.id]=items;
   const wordById=Object.fromEntries(items.map(x=>[x.id,x.text]));
   const selectedHtml=selected.map(id=>'<button type="button" class="academy-sentence-build-word selected" onclick="academySentenceBuildToggle(\''+escapeHtml(q.id)+'\',\''+escapeHtml(id)+'\')">'+escapeHtml(wordById[id]||'')+'</button>').join('');
@@ -1888,14 +1877,10 @@ function academyStaffPracticeResult(auto){
 function renderExamQuestions(){const body=document.getElementById('examBody');const panel=document.getElementById('examPanel');panel?.classList.toggle('academy-pairs-integrated',activeQuestions.some(q=>{if(q?.question_type!=='matching_pairs')return false;let o=q.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){o=null}}return !!o&&o.ui==='matching_pairs'}));body.innerHTML='';activeQuestions.forEach((q,i)=>{const card=document.createElement('article');card.className='exam-question';card.dataset.questionId=String(q.id);const title=document.createElement('h3');title.textContent=`سؤال ${fa(i+1)} · ${safeText(q.prompt)}`;card.appendChild(title);if(q.media&&q.media.image_data_uri){const img=document.createElement('img');img.className='academy-rainbow-image';img.src=q.media.image_data_uri;img.alt=q.media.image_alt||'تصویر آموزشی سؤال';img.loading='eager';card.appendChild(img);if(q.media.caption){const cap=document.createElement('p');cap.className='muted';cap.style.textAlign='center';cap.textContent=q.media.caption;card.appendChild(cap);}}else if(q.media&&Object.keys(q.media).length){const m=document.createElement('p');m.className='muted';m.textContent='رسانه یا تصویر همراه سؤال در داده آزمون موجود است.';card.appendChild(m)}const ctl=document.createElement('div');ctl.dataset.questionControl='1';ctl.innerHTML=renderAnswerControl(q,i);card.appendChild(ctl);const feedback=document.createElement('div');feedback.className='question-feedback';feedback.id='feedback_'+q.id;feedback.setAttribute('aria-live','polite');feedback.hidden=academyIsOrdinaryMatchingQuestion(q);card.appendChild(feedback);body.appendChild(card)});document.getElementById('examActions').innerHTML=(activeAttempt?.staffPractice?'<button class="soft" type="button" onclick="leaveExam()">بازگشت به صفحه قبل</button> ':'')+(activeAttempt?.staffPractice?'<button class="btn pink" onclick="confirmFinishExam()">پایان آزمون</button>':'<button class="btn pink" onclick="confirmFinishExam()">پایان و ثبت پاسخ‌ها</button>')}
 /* تایمر مرکزی آکادمی: همهٔ مسیرهای آزمون از startExamClock استفاده می‌کنند. */
 function startExamClock(){
- // از نمایشگر موجود در سربرگ استفاده می‌شود؛ موتور زمان‌بندی قبلی حفظ شده و تایمر تازه‌ای ساخته نمی‌شود.
+ // فقط موتور زمان‌بندی و پایان خودکار آزمون فعال می‌ماند؛ نمایشگر بالایی حذف شده است.
  if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null;}
  if(examTimer){clearInterval(examTimer);examTimer=null;}
  const meta=document.getElementById('examMeta');
- const visibleTimerBar=document.getElementById('academyExamTimerBar');
- const visibleTimer=document.getElementById('academyVisibleExamTimer');
- const visibleTimerLabel=document.getElementById('academyExamTimerLabel');
- if(visibleTimerBar)visibleTimerBar.hidden=false;
  const started=Date.parse(activeAttempt?.started_at)||Date.now();
  const configuredLimit=Math.max(0,Number(activeAttempt?.duration_seconds)||Number(activeExam?.duration_seconds)||0);
  if(!(Number(examDeadline)>0)&&configuredLimit>0)examDeadline=started+configuredLimit*1000;
@@ -1911,9 +1896,6 @@ function startExamClock(){
   const clockLabel=puzzleClock?.parentElement?.querySelector('small');
   const elapsed=Math.max(0,Math.floor((now-started)/1000));
   const shownSeconds=deadline?Math.max(0,Math.ceil((deadline-now)/1000)):elapsed;
-  if(visibleTimer)visibleTimer.textContent=fa(String(Math.floor(shownSeconds/60)).padStart(2,'0'))+':'+fa(String(shownSeconds%60).padStart(2,'0'));
-  if(visibleTimerLabel)visibleTimerLabel.textContent=deadline?'زمان باقی‌مانده':'زمان سپری‌شده';
-  if(visibleTimerBar)visibleTimerBar.classList.toggle('exam-timer-expiring',!!deadline&&shownSeconds<=60);
   if(puzzleClock){
    const mm=fa(String(Math.floor(shownSeconds/60)).padStart(2,'0'));
    const ss=fa(String(shownSeconds%60)).padStart(2,'0');
@@ -2412,6 +2394,42 @@ function formatReportTime(value){
  try{return new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit'}).format(d)}catch{return d.toLocaleTimeString().slice(0,5)}
 }
 function formatReportDuration(value){const n=Math.max(0,Math.floor(Number(value)||0));const h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=n%60;const two=x=>String(x).padStart(2,'0');return fa(h?`${two(h)}:${two(m)}:${two(sec)}`:`${two(m)}:${two(sec)}`)}
+
+function academyReportParseValueV1(value){
+ if(typeof value!=='string')return value;
+ const raw=value.trim();
+ if(!raw)return '';
+ if((raw[0]==='['&&raw.endsWith(']'))||(raw[0]==='{'&&raw.endsWith('}'))){
+  try{return JSON.parse(raw)}catch(_){}
+ }
+ return value;
+}
+function academyReportAnswerTextV1(entry,question){
+ const raw=academyReportParseValueV1(entry?.student_answer);
+ if(raw==null||raw==='')return 'بدون پاسخ';
+ let answer=raw;
+ if(answer&&typeof answer==='object'&&!Array.isArray(answer)){
+  answer=answer.answer??answer.value??answer.order??answer.items??answer.selected??answer.words??answer;
+ }
+ const type=String(question?.question_type||entry?.question_type||'').toLowerCase();
+ let options=academyReportParseValueV1(question?.options);
+ if(typeof options==='string'){try{options=JSON.parse(options)}catch(_){options={}}}
+ if(!options||typeof options!=='object')options={};
+ const items=Array.isArray(options.items)?options.items:[];
+ if(type==='sentence_building'||type==='sentence_ordering'){
+  const byId=new Map();
+  items.forEach((item,index)=>{
+   if(typeof item==='string')byId.set('legacy_'+index,item);
+   else if(item&&item.id!=null)byId.set(String(item.id),String(item.text??item.label??''));
+  });
+  const ids=Array.isArray(answer)?answer:(typeof answer==='string'?[answer]:[]);
+  const words=ids.map(id=>byId.get(String(id))??String(id)).filter(Boolean);
+  if(words.length)return type==='sentence_building'?words.join(' '):words.join('\n');
+ }
+ if(Array.isArray(answer))return answer.map(x=>safeText(x)).join('، ');
+ return safeText(answer);
+}
+
 async function showExamReportV22(ex){
  if(!teacherCanAccessExam(ex)){toast('شما فقط به گزارش پایه و درس‌های مجاز خود دسترسی دارید.');return;}
  currentReportExamV22=ex;const reportList=document.getElementById('v22ReportList');const root=reportList?.closest('.builder-box')||document.getElementById('teacherReports');
@@ -2420,6 +2438,14 @@ async function showExamReportV22(ex){
   const fn=teacher.is_admin?'get_admin_exam_report':'get_teacher_exam_report';
   const {data,error}=await db.rpc(fn,{p_exam_id:ex.id});if(error)throw error;
   let rows=Array.isArray(data)?data:[];
+  // برای تبدیل شناسه‌های پاسخ به متن، متن و گزینه‌های سؤال را از همان فهرست مجاز سؤال‌های آزمون می‌خوانیم.
+  let reportQuestionsById=new Map();
+  try{
+   const questionResult=await callFunction('academy-admin',{action:'list_questions',exam_id:ex.id});
+   if(questionResult?.ok&&Array.isArray(questionResult.questions)){
+    reportQuestionsById=new Map(questionResult.questions.map(q=>[String(q.id),q]));
+   }
+  }catch(questionLoadError){console.warn('دریافت متن سؤال‌ها برای گزارش کامل نشد:',questionLoadError);}
   const hiddenDeleted=window._academyDeletedAttemptIdsV32 instanceof Set?window._academyDeletedAttemptIdsV32:new Set();
   rows=rows.filter(r=>!hiddenDeleted.has(String(r.attempt_id||r.id||'')));
   const ids=rows.map(r=>r.attempt_id||r.id).filter(Boolean);
@@ -2448,8 +2474,9 @@ async function showExamReportV22(ex){
    const wrong=r.wrong_answers||[],pending=r.pending_review||[];
    let details='';
    if(participated&&(wrong.length||pending.length)){
-    const wrongHtml=wrong.map(w=>`<p class="muted">سؤال ${fa(w.position)} · پاسخ دانش‌آموز: ${escapeHtml(safeText(w.student_answer))} · پاسخ صحیح: ${escapeHtml(safeText(w.correct_answer))}</p>`).join('');
-    const pendingHtml=pending.map(w=>`<div class="builder-box"><b>نیازمند تصحیح دستی · سؤال ${fa(w.position)}</b><p>${escapeHtml(w.prompt||'')}</p><p>پاسخ دانش‌آموز: ${escapeHtml(safeText(w.student_answer??'بدون پاسخ'))}</p><p class="muted">حداکثر امتیاز: ${fa(w.max_points??0)}</p><div class="builder-actions"><label>امتیاز: <input class="grading-field" type="number" min="0" max="${Number(w.max_points)||0}" step="0.25" id="grade_${w.question_id}_${r._attemptId}" value="0"></label><input class="grading-field" id="feedback_${w.question_id}_${r._attemptId}" placeholder="بازخورد معلم (اختیاری)"><button class="btn blue" onclick="submitGradeV22('${r._attemptId}','${w.question_id}',${Number(w.max_points)||0})">ثبت تصحیح</button></div></div>`).join('');
+    const reportAnswerFor=w=>academyReportAnswerTextV1(w,reportQuestionsById.get(String(w.question_id||'')));
+    const wrongHtml=wrong.map(w=>`<p class="muted" style="white-space:pre-wrap">سؤال ${fa(w.position)} · پاسخ دانش‌آموز: ${escapeHtml(reportAnswerFor(w))} · پاسخ صحیح: ${escapeHtml(safeText(w.correct_answer))}</p>`).join('');
+    const pendingHtml=pending.map(w=>`<div class="builder-box"><b>نیازمند تصحیح دستی · سؤال ${fa(w.position)}</b><p>${escapeHtml(w.prompt||'')}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">پاسخ دانش‌آموز: ${escapeHtml(reportAnswerFor(w))}</p><p class="muted">حداکثر امتیاز: ${fa(w.max_points??0)}</p><div class="builder-actions"><label>امتیاز: <input class="grading-field" type="number" min="0" max="${Number(w.max_points)||0}" step="0.25" id="grade_${w.question_id}_${r._attemptId}" value="0"></label><input class="grading-field" id="feedback_${w.question_id}_${r._attemptId}" placeholder="بازخورد معلم (اختیاری)"><button class="btn blue" onclick="submitGradeV22('${r._attemptId}','${w.question_id}',${Number(w.max_points)||0})">ثبت تصحیح</button></div></div>`).join('');
     details=`<tr class="report-details-row"><td colspan="8"><details><summary>مرور پاسخ‌ها و تصحیح دستی</summary>${wrongHtml}${pendingHtml}</details></td></tr>`;
    }
    const studentId=String(r.student_id||'');
@@ -2502,18 +2529,21 @@ async function loadAcademyLeaderboard(){
   // همان مقدار ذخیره‌شده در پنل شخصی؛ دریافت از RPC امن چون سیاست RLS
   // معمولاً اجازهٔ خواندن تنظیمات خصوصیِ سایر دانش‌آموزان را نمی‌دهد.
   const avatarByStudentId={};
-  const {data:avatarRows,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v1');
-  if(avatarError)throw new Error('دریافت آواتارهای انتخاب‌شده ممکن نشد. تابع پایگاه داده get_academy_leaderboard_avatars_v1 باید نصب شود. '+avatarError.message);
+  const {data:avatarRows,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');
+  if(avatarError)throw new Error('دریافت عکس‌های پروفایل ممکن نشد: '+avatarError.message);
+  const customAvatarByStudentId={};
   (Array.isArray(avatarRows)?avatarRows:[]).forEach(p=>{
    const id=String(p.student_id||'').trim(),idx=Number(p.avatar_index);
-   if(id&&Number.isInteger(idx)&&idx>=0&&idx<21)avatarByStudentId[id]=idx;
+   if(!id)return;
+   if(Number.isInteger(idx)&&idx>=0&&idx<21)avatarByStudentId[id]=idx;
+   if(typeof p.custom_avatar_data_url==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(p.custom_avatar_data_url))customAvatarByStudentId[id]=p.custom_avatar_data_url;
   });
   const gradeNames={1:'اول',2:'دوم',3:'سوم',4:'چهارم',5:'پنجم',6:'ششم'};
   const palettes={1:'#e8f7ff',2:'#fff1e8',3:'#f0edff',4:'#e9fbf2',5:'#fff8df',6:'#fceefa'};
   root.className='leaderboard-loading';
   root.innerHTML=`<div class="grade-leaderboard-grid">${[5,4,1,2,3,6].map(g=>{
    const list=rows.filter(r=>Number(r.grade)===g).sort((a,b)=>Number(a.rank||999999)-Number(b.rank||999999)).slice(0,10);
-   const content=list.length?`<div class="grade-leaderboard-scroll" tabindex="0" aria-label="رتبه‌بندی ده دانش‌آموز برتر پایه ${gradeNames[g]}"><table class="grade-leaderboard-table"><thead><tr><th>رتبه</th><th>نام و نام خانوادگی دانش‌آموز</th><th>آزمون</th><th>مجموع امتیاز</th></tr></thead><tbody>${list.map((r,i)=>{const avatarIndex=avatarByStudentId[String(r.student_id||'').trim()];const face=typeof window.academyGetAvatarHtmlV124==='function'&&Number.isInteger(avatarIndex)?window.academyGetAvatarHtmlV124(avatarIndex):'👤';return `<tr><td><span class="rank-medal">${i===0?'🥇':i===1?'🥈':i===2?'🥉':fa(i+1)}</span></td><td><span class="leaderboard-name-wrap"><span class="leaderboard-avatar${avatarIndex===20?' leaderboard-avatar-phoenix-v1':''}" role="img" aria-label="${Number.isInteger(avatarIndex)?'آواتار انتخاب‌شدهٔ دانش‌آموز':'آواتار انتخاب نشده'}">${face}</span><span class="leaderboard-student-name">${escapeHtml(r.student_name||'—')}</span><span class="leaderboard-online-dot-v1" data-student-id="${escapeHtml(String(r.student_id||''))}" title="آنلاین" aria-label="آنلاین"${window.academyIsStudentOnlineV1?.(r.student_id)?'':' hidden'}></span></span></td><td>${fa(Number(r.completed_exams||0))}</td><td><b>${fa(Number(r.total_score||0))}</b></td></tr>`}).join('')}</tbody></table></div>`:'';
+   const content=list.length?`<div class="grade-leaderboard-scroll" tabindex="0" aria-label="رتبه‌بندی ده دانش‌آموز برتر پایه ${gradeNames[g]}"><table class="grade-leaderboard-table"><thead><tr><th>رتبه</th><th>نام و نام خانوادگی دانش‌آموز</th><th>آزمون</th><th>مجموع امتیاز</th></tr></thead><tbody>${list.map((r,i)=>{const sid=String(r.student_id||'').trim(),avatarIndex=avatarByStudentId[sid],customAvatar=customAvatarByStudentId[sid];const face=customAvatar?`<img src="${escapeHtml(customAvatar)}" alt="عکس پروفایل" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:typeof window.academyGetAvatarHtmlV124==='function'&&Number.isInteger(avatarIndex)?window.academyGetAvatarHtmlV124(avatarIndex):'👤';return `<tr><td><span class="rank-medal">${i===0?'🥇':i===1?'🥈':i===2?'🥉':fa(i+1)}</span></td><td><span class="leaderboard-name-wrap"><span class="leaderboard-avatar${!customAvatar&&avatarIndex===20?' leaderboard-avatar-phoenix-v1':''}" role="img" aria-label="${Number.isInteger(avatarIndex)?'آواتار انتخاب‌شدهٔ دانش‌آموز':'آواتار انتخاب نشده'}">${face}</span><span class="leaderboard-student-name">${escapeHtml(r.student_name||'—')}</span><span class="leaderboard-online-dot-v1" data-student-id="${escapeHtml(String(r.student_id||''))}" title="آنلاین" aria-label="آنلاین"${window.academyIsStudentOnlineV1?.(r.student_id)?'':' hidden'}></span></span></td><td>${fa(Number(r.completed_exams||0))}</td><td><b>${fa(Number(r.total_score||0))}</b></td></tr>`}).join('')}</tbody></table></div>`:'';
    return `<section class="grade-leaderboard-card${list.length?'':' grade-leaderboard-card-empty'}" style="--grade-tint:${palettes[g]}"><h3>🏅 پایه ${gradeNames[g]}</h3>${content}</section>`;
   }).join('')}</div>`;
  }catch(e){root.innerHTML='<div class="notice">دریافت رتبه‌بندی ناموفق بود: '+escapeHtml(e.message)+'</div>';}
@@ -3781,12 +3811,7 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
           const {error} = await db.rpc('save_exam_answer_with_feedback',{
             p_attempt_id:attemptId,
             p_question_id:questionId,
-            p_answer:(()=>{
-              const question=(Array.isArray(activeQuestions)?activeQuestions:[]).find(q=>String(q.id)===String(questionId));
-              return window.academyNormalizeSentenceOrderingAnswerForServer
-                ? window.academyNormalizeSentenceOrderingAnswerForServer(question,answer)
-                : answer;
-            })()
+            p_answer:answer
           });
           if(error) throw error;
         }
@@ -3957,6 +3982,8 @@ openCatalogLessonExam=async function(lessonNumber,lessonTitle){
     }
    }
    const avatarHtml=(pref)=>{
+    const custom=typeof pref?.custom_avatar_data_url==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(pref.custom_avatar_data_url)?pref.custom_avatar_data_url:'';
+    if(custom)return `<span style="display:inline-flex;align-items:center;gap:7px;white-space:nowrap"><img src="${escapeHtml(custom)}" alt="عکس پروفایل" loading="lazy" style="width:38px;height:38px;display:inline-block;object-fit:cover;border-radius:50%;background:#eef2f8;border:1px solid #d5deea"><span>عکس شخصی</span></span>`;
     const raw=pref?.avatar_index,idx=Number(raw);
     if(raw===null||raw===undefined||!Number.isInteger(idx)||idx<0)return '<span class="muted">انتخاب نشده</span>';
     const art=typeof window.academyGetAvatarHtmlV124==='function'?window.academyGetAvatarHtmlV124(idx):'👤';
@@ -5699,7 +5726,6 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
   const academyV91IsMobile = (() => {
     const ua = String(navigator.userAgent || '');
     return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
-      Number(navigator.maxTouchPoints || 0) > 0 ||
       (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints) > 1);
   })();
   beginExam = async function(exam, child){
@@ -5858,7 +5884,6 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
     // بنابراین نباید پنجرهٔ about:blank رزرو شود.
     const ua = String(navigator.userAgent || '');
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
-      Number(navigator.maxTouchPoints || 0) > 0 ||
       (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints) > 1);
     if(isMobile){
       window.academyPreopenedExamWindowV100 = null;
@@ -10798,10 +10823,10 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
 (function(){
  'use strict';
  const viewId='academyClassmatesViewV1',gradeNames={1:'اول',2:'دوم',3:'سوم',4:'چهارم',5:'پنجم',6:'ششم'};
- let rosterRows=[],avatarById={};
+ let rosterRows=[],avatarById={},customAvatarById={};
  const faNum=value=>{try{return new Intl.NumberFormat('fa-IR').format(Number(value)||0)}catch(_){return String(value??0)}};
  const safe=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
- function avatarHtml(row){const idx=avatarById[String(row.student_id||'').trim()];return Number.isInteger(idx)&&typeof window.academyGetAvatarHtmlV124==='function'?window.academyGetAvatarHtmlV124(idx):'👤'}
+ function avatarHtml(row){const id=String(row.student_id||'').trim(),custom=customAvatarById[id];if(custom)return `<img src="${safe(custom)}" alt="عکس پروفایل" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;const idx=avatarById[id];return Number.isInteger(idx)&&typeof window.academyGetAvatarHtmlV124==='function'?window.academyGetAvatarHtmlV124(idx):'👤'}
  function medal(rank){const n=Number(rank);return n===1?'🥇':n===2?'🥈':n===3?'🥉':'🏅'}
  function viewRoot(){
   let root=document.getElementById(viewId);
@@ -10811,6 +10836,7 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
  function closeView(){document.getElementById(viewId)?.classList.remove('open');document.body.classList.remove('academy-companion-temporarily-hidden');document.body.style.overflow='';window.academyProfessorDanaForceSyncV8?.()}
  function openView(){if(!student||teacher){window.toast?.('ابتدا به حساب دانش‌آموز وارد شوید.');return}document.body.classList.add('academy-companion-temporarily-hidden');const root=viewRoot();root.classList.add('open');document.body.style.overflow='hidden';showRoster()}
  function showRoster(){
+  rosterRows=[];avatarById={};customAvatarById={};
   const root=viewRoot(),status=root.querySelector('.acm-status'),content=root.querySelector('.acm-content');
   root.querySelector('.acm-title').textContent='همکلاسی‌های من';status.textContent='در حال دریافت فهرست دانش‌آموزان...';content.innerHTML='';
   loadRoster().then(rows=>{
@@ -10833,7 +10859,7 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   if(!db)throw new Error('اتصال پایگاه داده برقرار نیست.');
   const {data,error}=await db.rpc('get_academy_top_students_v3');if(error)throw error;
   rosterRows=Array.isArray(data)?data.slice():[];
-  try{const {data:avatars,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');if(avatarError)throw avatarError;(Array.isArray(avatars)?avatars:[]).forEach(item=>{const id=String(item.student_id||'').trim(),idx=Number(item.avatar_index);if(id&&Number.isInteger(idx)&&idx>=0&&idx<21)avatarById[id]=idx})}catch(error){console.warn('دریافت آواتار همکلاسی‌ها ناموفق بود:',error)}
+  try{const {data:avatars,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');if(avatarError)throw avatarError;(Array.isArray(avatars)?avatars:[]).forEach(item=>{const id=String(item.student_id||'').trim(),idx=Number(item.avatar_index);if(!id)return;if(Number.isInteger(idx)&&idx>=0&&idx<21)avatarById[id]=idx;if(typeof item.custom_avatar_data_url==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(item.custom_avatar_data_url))customAvatarById[id]=item.custom_avatar_data_url})}catch(error){console.warn('دریافت عکس پروفایل همکلاسی‌ها ناموفق بود:',error)}
   rosterRows.sort((a,b)=>Number(a.grade)-Number(b.grade)||Number(a.rank||999999)-Number(b.rank||999999));return rosterRows;
  }
  function showStudentDetail(studentId){
@@ -11301,8 +11327,6 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
 #examPanel.academy-report-shown .exam-topbar .exam-timer-bar,
 #examPanel.academy-report-shown .exam-topbar #academyVisibleExamTimer,
 #examPanel.academy-report-shown .exam-topbar .academy-matching-clock{display:none!important}
-#examPanel .exam-timer-bar.exam-timer-expiring{background:#fff0ef!important;color:#a52d36!important}
-#examPanel .exam-timer-bar.exam-timer-expiring .exam-timer{color:#a52d36!important}
 </style>
 <script id="academy-report-hide-countdown-only-v1">
 (function(){
@@ -11314,33 +11338,12 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   if(!isReport){panel.classList.remove('academy-report-shown');return;}
   panel.classList.add('academy-report-shown');
   // تایمر فقط از نوار بالای آزمون حذف می‌شود؛ متن مدت آزمون در examMeta باقی می‌ماند.
-  // عناصر زمان‌سنج از DOM حذف نمی‌شوند؛ فقط با کلاس academy-report-shown در کارنامه پنهان می‌مانند.
+  panel.querySelectorAll('.exam-topbar .exam-timer-bar, .exam-topbar .academy-matching-clock').forEach(node=>node.remove());
   if(window.__academyMatchingClockInterval){clearInterval(window.__academyMatchingClockInterval);window.__academyMatchingClockInterval=null;}
   if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null;}
  }
  const observer=new MutationObserver(syncReportTimer);
  observer.observe(panel,{childList:true,subtree:true});
  syncReportTimer();
-})();
-</script>
-
-<script id="academy-sentence-ordering-finalization-normalizer-v1">
-(function(){
- 'use strict';
- function parse(value){if(typeof value==='string'){try{return JSON.parse(value)}catch(_){return value}}return value}
- window.academyNormalizeSentenceOrderingAnswerForServer=function(q,answer){
-  if(!q||String(q.question_type||q.type||'').toLowerCase()!=='sentence_ordering'||!Array.isArray(answer))return answer;
-  const opts=parse(q.options)||{};const rows=Array.isArray(opts.items)?opts.items:[];if(!rows.length)return answer;
-  const map={};let legacy=false;
-  rows.forEach((row,i)=>{if(typeof row==='string'){map['legacy_'+i]=row;legacy=true}else if(row&&typeof row==='object'&&row.id!=null)map[String(row.id)]=String(row.text??'')});
-  if(!legacy)return answer;
-  let key=parse(q.answer_key);if(key&&typeof key==='object'&&!Array.isArray(key))key=key.value??key.answer??key.correct??[];
-  if(!Array.isArray(key))return answer.map(id=>map[String(id)]??String(id));
-  const keys=key.map(String),ids=answer.map(String),texts=ids.map(id=>String(map[id]??id));
-  const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
-  if(same(keys,texts)||keys.every(v=>Object.values(map).includes(v)))return texts;
-  if(same(keys,ids)||keys.every(v=>Object.prototype.hasOwnProperty.call(map,v)))return ids;
-  return texts;
- };
 })();
 </script>
