@@ -1098,7 +1098,7 @@ html.academy-installed-app .app-install-banner{display:none!important}
 
 </div>
 <div id="teacherReports"><section class="builder-box" id="academyWheelTeacherReportV1" style="margin:16px 0;background:linear-gradient(135deg,#fffdf1,#f1f8ff);border:1px solid #dce7f7;border-radius:18px;padding:16px"><h3>🎡 گزارش چرخ شانس دانش‌آموزان</h3><p class="muted">فهرست شرکت‌کنندگان؛ امتیاز خالص و سکه‌های برنده‌شده هر نفر جداگانه نمایش داده می‌شود.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>نمایش گزارش <select id="academyWheelReportPeriodV1"><option value="week">هفته جاری</option><option value="all" selected>همه سوابق</option></select></label><button type="button" class="soft" onclick="loadAcademyWheelTeacherReportV1()">به‌روزرسانی گزارش</button></div><p id="academyWheelTeacherReportStatusV1" class="muted" role="status" aria-live="polite">برای مشاهده گزارش وارد پنل معلم شوید.</p><div id="academyWheelTeacherReportTableV1"></div></section></div></section>
-<section id="examPanel" class="panel exam-page"><div class="exam-topbar"><div class="panelhead"><h2 id="examHeading" tabindex="-1">مسابقه آموزشی</h2><button class="soft" type="button" onclick="academyRequestReportExit()">بازگشت به انتخاب درس‌ها</button></div><div id="examMeta" class="notice exam-meta-info" role="status" aria-live="polite"></div></div><div id="examBody"></div><div class="actions" id="examActions"></div></section>
+<section id="examPanel" class="panel exam-page"><div class="exam-topbar"><div class="panelhead"><h2 id="examHeading" tabindex="-1">مسابقه آموزشی</h2><button class="soft" type="button" onclick="academyRequestReportExit()">بازگشت به انتخاب درس‌ها</button></div><div id="examMeta" class="notice exam-meta-info" role="status" aria-live="polite"></div><div id="academyVisibleExamTimer" class="exam-timer-bar" role="timer" aria-live="off" style="display:none">زمان باقی‌مانده: <span class="exam-timer" id="academyVisibleExamTimerValue">--:--</span></div></div><div id="examBody"></div><div class="actions" id="examActions"></div></section>
 <div class="footer"><span dir="ltr">© 2026 DANA Academy · All Rights Reserved</span><br><span dir="ltr">Powered by Sarabandi</span></div></main>
 
 <div id="academyMembershipModalV1" class="am-overlay" style="display:none" role="dialog" aria-modal="true">
@@ -1917,6 +1917,10 @@ function startExamClock(){
  if(window.__academyExamClockInterval){clearInterval(window.__academyExamClockInterval);window.__academyExamClockInterval=null;}
  if(examTimer){clearInterval(examTimer);examTimer=null;}
  const meta=document.getElementById('examMeta');
+ const visibleTimerBar=document.getElementById('academyVisibleExamTimer');
+ const visibleTimerValue=document.getElementById('academyVisibleExamTimerValue');
+ const showSentenceBuildingTimer=Array.isArray(activeQuestions)&&activeQuestions.some(q=>q?.question_type==='sentence_building'||q?.type==='sentence_building');
+ if(visibleTimerBar)visibleTimerBar.style.display=showSentenceBuildingTimer?'block':'none';
  const started=Date.parse(activeAttempt?.started_at)||Date.now();
  const configuredLimit=Math.max(0,Number(activeAttempt?.duration_seconds)||Number(activeExam?.duration_seconds)||0);
  if(!(Number(examDeadline)>0)&&configuredLimit>0)examDeadline=started+configuredLimit*1000;
@@ -1937,6 +1941,15 @@ function startExamClock(){
    const ss=fa(String(shownSeconds%60)).padStart(2,'0');
    puzzleClock.textContent=`${mm}:${ss}`;
    if(clockLabel)clockLabel.textContent=deadline?'زمان باقی‌مانده':'زمان سپری‌شده';
+   // در صورت وجود زمان‌سنج اصلی جمله‌سازی، نمایشگر داخلی بازی مخفی می‌ماند.
+   if(showSentenceBuildingTimer&&puzzleClock.parentElement)puzzleClock.parentElement.style.display='none';
+  }
+  if(visibleTimerValue){
+   const mm=fa(String(Math.floor(shownSeconds/60)).padStart(2,'0'));
+   const ss=fa(String(shownSeconds%60).padStart(2,'0'));
+   visibleTimerValue.textContent=`${mm}:${ss}`;
+   const label=visibleTimerBar?.firstChild;
+   if(label&&label.nodeType===Node.TEXT_NODE)label.textContent=deadline?'زمان باقی‌مانده: ':'زمان سپری‌شده: ';
   }
   if(deadline){
    const remaining=Math.max(0,Math.ceil((deadline-now)/1000));
