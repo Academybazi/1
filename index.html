@@ -10884,7 +10884,15 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
 #academyClassmatesViewV1 .acm-icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
 #academyClassmatesViewV1 .acm-stat{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:7px 4px;border:1px solid #dbe6fb;border-radius:12px;background:#fff;color:#344b78;font-size:13px;font-weight:1000}
 #academyClassmatesViewV1 .acm-stat .acm-symbol{font-size:20px;line-height:1}
-#academyClassmatesViewV1 .acm-chest{grid-column:1/-1;background:linear-gradient(120deg,#fff5d4,#fff);color:#80510c}
+#academyClassmatesViewV1 .acm-chest{grid-column:1/-1;background:linear-gradient(120deg,#fff5d4,#fff);color:#80510c;cursor:pointer;font:inherit}
+#academyClassmatesViewV1 button.acm-chest{width:100%;appearance:none;-webkit-appearance:none}
+#studentBar .academy-classmates-button{position:relative!important}
+#studentBar .academy-classmates-button .acm-incoming-badge{position:absolute;top:-5px;right:-5px;z-index:20;min-width:25px;height:25px;padding:0 6px;border:2px solid #fff;border-radius:999px;background:#e32636;color:#fff;font-size:12px;font-weight:1000;line-height:21px;text-align:center;box-shadow:0 2px 8px #0005;pointer-events:none}
+#studentBar .academy-classmates-button .acm-incoming-badge[hidden]{display:none!important}
+#academyClassmatesViewV1 .acm-chest:disabled{opacity:.45;filter:grayscale(.8);cursor:not-allowed}
+#academyClassmatesViewV1 .acm-incoming-request-tag{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:4px 9px;border:1px solid #ffb5bd;border-radius:999px;background:#ffe3e6;color:#a31328;font-size:11px;font-weight:1000;line-height:1.5;box-shadow:0 2px 6px #8b102522}
+#academyClassmatesViewV1 .acm-incoming-request-tag .acm-request-amount{color:#7b1525;font-weight:900}
+#academyClassmatesViewV1 .acm-chest:focus-visible{outline:3px solid #168bd2;outline-offset:3px}
 #academyClassmatesViewV1 .acm-detail{display:grid;grid-template-columns:1fr;gap:14px;max-width:760px;margin:10px auto}
 #academyClassmatesViewV1 .acm-detail-welcome,#academyClassmatesViewV1 .acm-detail-rank{padding:clamp(15px,3vw,24px);border:2px solid #7ceaff;border-radius:22px;background:linear-gradient(140deg,#fffdf3,#eaf5ff);color:#203765;box-shadow:0 8px 22px #0003}
 #academyClassmatesViewV1 .acm-detail-welcome{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
@@ -10919,24 +10927,39 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   return root;
  }
  function closeView(){document.getElementById(viewId)?.classList.remove('open');document.body.classList.remove('academy-companion-temporarily-hidden');document.body.style.overflow='';window.academyProfessorDanaForceSyncV8?.()}
- function openView(){if(!student||teacher){window.toast?.('ابتدا به حساب دانش‌آموز وارد شوید.');return}document.body.classList.add('academy-companion-temporarily-hidden');const root=viewRoot();root.classList.add('open');document.body.style.overflow='hidden';showRoster()}
+ function openView(){if(!student||teacher){window.toast?.('ابتدا به حساب دانش‌آموز وارد شوید.');return}refreshClassmateGiftBadgeV1();document.body.classList.add('academy-companion-temporarily-hidden');const root=viewRoot();root.classList.add('open');document.body.style.overflow='hidden';showRoster()}
  function showRoster(){
   rosterRows=[];avatarById={};customAvatarById={};
   const root=viewRoot(),status=root.querySelector('.acm-status'),content=root.querySelector('.acm-content');
   root.querySelector('.acm-title').textContent='همکلاسی‌های من';status.textContent='در حال دریافت فهرست دانش‌آموزان...';content.innerHTML='';
-  loadRoster().then(rows=>{
+  loadRoster().then(async rows=>{
    if(!root.classList.contains('open'))return;
    const ownGrade=Number(student&&student.grade);
    const classmates=rows.filter(row=>Number(row.grade)===ownGrade)
      .sort((a,b)=>Number(a.rank||999999)-Number(b.rank||999999));
+   let incomingByRequester={};
+   try{
+    const {data:giftRows,error:giftError}=await db.rpc('get_my_classmate_gift_requests');
+    if(giftError)throw giftError;
+    (Array.isArray(giftRows)?giftRows:[]).filter(r=>r.direction==='incoming'&&r.status==='pending').forEach(r=>{
+     const key=String(r.requester_student_id||'');if(!key)return;
+     (incomingByRequester[key]||(incomingByRequester[key]=[])).push(r);
+    });
+   }catch(giftError){console.warn('نمایش درخواست‌های دریافتی در فهرست همکلاسی‌ها ناموفق بود:',giftError)}
    status.textContent=classmates.length
      ?`همکلاسی‌های پایه ${gradeNames[ownGrade]||faNum(ownGrade)} به ترتیب رتبه؛ ${faNum(classmates.length)} نفر`
      :'برای پایهٔ شما هنوز اطلاعات رتبه‌بندی دانش‌آموزان ثبت نشده است.';
    content.innerHTML=classmates.length?`<div class="acm-list">${classmates.map(row=>{
     const id=String(row.student_id||''),face=avatarHtml(row);
-    return `<article class="acm-student-card"><div class="acm-student-top"><div class="acm-avatar" role="img" aria-label="پروفایل">${face}</div><div style="min-width:0"><button type="button" class="acm-name" data-student-id="${safe(id)}">${safe(row.student_name||'دانش‌آموز')}</button><div class="acm-rankline">${medal(row.rank)} رتبه ${faNum(row.rank)} · پایه ${gradeNames[Number(row.grade)]||'—'}</div></div></div><div class="acm-icons"><div class="acm-stat"><span class="acm-symbol">🪙</span>${faNum(row.coin_balance)}</div><div class="acm-stat"><span class="acm-symbol">💎</span>${faNum(row.diamond_balance)}</div><div class="acm-stat"><span class="acm-symbol">🏆</span>${faNum(row.total_score)}</div><div class="acm-stat acm-chest"><span class="acm-symbol">🎁</span>درخواست کمک</div></div></article>`;
+    const isSelf=String(student?.id||student?.student_id||student?.user_id||'')===id;
+    const incoming=incomingByRequester[id]||[];
+    const requestTag=incoming.length?`<button type="button" class="acm-incoming-request-tag" data-student-id="${safe(id)}" aria-label="مشاهده درخواست کمک ${safe(row.student_name||'همکلاسی')}">🔴 ${faNum(incoming.length)} درخواست کمک <span class="acm-request-amount">· ${incoming.map(r=>r.gift_type==='coin'?'🪙 '+faNum(r.amount):'💎 '+faNum(r.amount)).join('، ')}</span></button>`:'';
+    return `<article class="acm-student-card"><div class="acm-student-top"><div class="acm-avatar" role="img" aria-label="پروفایل">${face}</div><div style="min-width:0"><button type="button" class="acm-name" data-student-id="${safe(id)}">${safe(row.student_name||'دانش‌آموز')}</button><div class="acm-rankline">${medal(row.rank)} رتبه ${faNum(row.rank)} · پایه ${gradeNames[Number(row.grade)]||'—'}</div>${requestTag}</div></div><div class="acm-icons"><div class="acm-stat"><span class="acm-symbol">🪙</span>${faNum(row.coin_balance)}</div><div class="acm-stat"><span class="acm-symbol">💎</span>${faNum(row.diamond_balance)}</div><div class="acm-stat"><span class="acm-symbol">🏆</span>${faNum(row.total_score)}</div><button type="button" class="acm-stat acm-chest" data-student-id="${safe(id)}" aria-label="${isSelf?'درخواست کمک برای خود غیرفعال است':'درخواست کمک از '+safe(row.student_name||'این همکلاسی')}" ${isSelf?'disabled title="نمی‌توانید برای خودتان درخواست کمک کنید"':''}><span class="acm-symbol">🎁</span>درخواست کمک</button></div></article>`;
    }).join('')}</div>`:'';
-   content.querySelectorAll('[data-student-id]').forEach(button=>button.addEventListener('click',()=>showStudentDetail(button.dataset.studentId)));
+   content.querySelectorAll('.acm-name[data-student-id]').forEach(button=>button.addEventListener('click',()=>showStudentDetail(button.dataset.studentId,false)));
+   content.querySelectorAll('.acm-incoming-request-tag[data-student-id]').forEach(button=>button.addEventListener('click',()=>showStudentDetail(button.dataset.studentId,true)));
+   content.querySelectorAll('.acm-chest[data-student-id]:not(:disabled)').forEach(button=>button.addEventListener('click',()=>showStudentDetail(button.dataset.studentId,true)));
+   refreshClassmateGiftBadgeV1();
   }).catch(error=>{if(!root.classList.contains('open'))return;status.textContent='دریافت فهرست دانش‌آموزان ناموفق بود.';content.innerHTML=`<div class="acm-student-card">${safe(error?.message||'خطای نامشخص')}</div>`});
  }
  async function loadRoster(){
@@ -10947,17 +10970,124 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
   try{const {data:avatars,error:avatarError}=await db.rpc('get_academy_leaderboard_avatars_v2');if(avatarError)throw avatarError;(Array.isArray(avatars)?avatars:[]).forEach(item=>{const id=String(item.student_id||'').trim(),idx=Number(item.avatar_index);if(!id)return;if(Number.isInteger(idx)&&idx>=0&&idx<26)avatarById[id]=idx;if(typeof item.custom_avatar_data_url==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(item.custom_avatar_data_url))customAvatarById[id]=item.custom_avatar_data_url})}catch(error){console.warn('دریافت عکس پروفایل همکلاسی‌ها ناموفق بود:',error)}
   rosterRows.sort((a,b)=>Number(a.grade)-Number(b.grade)||Number(a.rank||999999)-Number(b.rank||999999));return rosterRows;
  }
- function showStudentDetail(studentId){
+
+ const giftFaNum=value=>{try{return new Intl.NumberFormat('fa-IR').format(Number(value)||0)}catch(_){return String(value??0)}};
+ const giftStatusLabel=status=>({pending:'در انتظار پاسخ',approved:'تأیید شد',rejected:'رد شد',expired:'منقضی شد'}[status]||status);
+ const giftStatusColor=status=>({pending:'#9a6500',approved:'#167344',rejected:'#a62f3d',expired:'#687797'}[status]||'#687797');
+ function giftWeekStartTehran(value){
+  const date=value?new Date(value):new Date();
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+  const get=k=>parts.find(p=>p.type===k)?.value||'';
+  const day=new Date(`${get('year')}-${get('month')}-${get('day')}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));
+  return day.toISOString().slice(0,10);
+ }
+ function giftDate(value){
+  if(!value)return '—';
+  try{return new Intl.DateTimeFormat('fa-IR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value))}catch(_){return '—'}
+ }
+ async function loadGiftPanelV1(row){
+  const root=viewRoot(),content=root.querySelector('.acm-content');
+  const panel=content.querySelector('#acmGiftPanelV1');
+  if(!panel||!db||!student||teacher)return;
+  panel.innerHTML='<div class="acm-gift-loading">در حال دریافت درخواست‌ها...</div>';
+  try{
+   const {data,error}=await db.rpc('get_my_classmate_gift_requests');
+   if(error)throw error;
+   if(!root.classList.contains('open')||content.dataset.selectedStudentId!==String(row.student_id))return;
+   const rows=Array.isArray(data)?data:[];
+   renderGiftPanelV1(row,rows);
+  }catch(error){
+   if(!root.classList.contains('open'))return;
+   panel.innerHTML=`<div class="acm-gift-error">${safe(error?.message||'دریافت درخواست‌ها ناموفق بود.')}</div>`;
+  }
+ }
+ function renderGiftPanelV1(row,rows){
+  const root=viewRoot(),content=root.querySelector('.acm-content'),panel=content.querySelector('#acmGiftPanelV1');
+  if(!panel)return;
+  const targetId=String(row.student_id);
+  const pendingOutgoing=rows.find(r=>r.direction==='outgoing'&&r.status==='pending');
+  const weekStart=giftWeekStartTehran();
+  const usedThisWeek=rows.some(r=>r.direction==='outgoing'&&r.status==='approved'&&r.responded_at&&giftWeekStartTehran(r.responded_at)===weekStart);
+  const incoming=rows.filter(r=>r.direction==='incoming'&&r.status==='pending'&&String(r.requester_student_id)===targetId);
+  const relevant=rows.filter(r=>String(r.requester_student_id)===targetId||String(r.recipient_student_id)===targetId);
+  const feeText=kind=>kind==='coin'?'۱۰ سکه':'۲۰ سکه';
+  const incomingHtml=incoming.map(r=>`<div class="acm-gift-request"><div class="acm-gift-request-head"><b>🎁 درخواست از ${safe(r.requester_name||'همکلاسی')}</b><span class="acm-gift-status pending">در انتظار پاسخ</span></div><div class="acm-gift-meta">درخواست ${r.gift_type==='coin'?'🪙 '+giftFaNum(r.amount)+' سکه':'💎 '+giftFaNum(r.amount)+' الماس'} · کارمزد شما: ${giftFaNum(r.fee_coins)} سکه</div><div class="acm-gift-meta">مهلت پاسخ تا ${giftDate(r.expires_at)}</div><div class="acm-gift-actions"><button type="button" class="acm-gift-approve" data-gift-response="approve" data-request-id="${safe(r.request_id)}">تأیید و انتقال هدیه</button><button type="button" class="acm-gift-reject" data-gift-response="reject" data-request-id="${safe(r.request_id)}">رد درخواست</button></div></div>`).join('');
+  const historyHtml=relevant.length?`<div class="acm-gift-history"><h4>📜 تاریخچه درخواست‌ها</h4>${relevant.slice(0,12).map(r=>`<div class="acm-gift-history-row"><div><b>${r.direction==='outgoing'?'درخواست از '+safe(r.recipient_name||'همکلاسی'):'درخواست از طرف '+safe(r.requester_name||'همکلاسی')}</b><small>${r.gift_type==='coin'?'🪙 '+giftFaNum(r.amount)+' سکه':'💎 '+giftFaNum(r.amount)+' الماس'} · ${giftDate(r.created_at)}</small></div><span class="acm-gift-status" style="color:${giftStatusColor(r.status)}">${giftStatusLabel(r.status)}</span></div>`).join('')}</div>`:'<div class="acm-gift-empty">هنوز درخواستی ثبت نشده است.</div>';
+  let formHtml='';
+  if(pendingOutgoing){
+   formHtml=`<div class="acm-gift-notice"><b>⏳ درخواست فعال دارید</b><div>درخواست شما برای ${safe(pendingOutgoing.recipient_name||'یک همکلاسی')} در انتظار پاسخ است.</div><small>مهلت پاسخ تا ${giftDate(pendingOutgoing.expires_at)}؛ تا تعیین تکلیف این درخواست، درخواست دیگری نمی‌توانید ثبت کنید.</small></div>`;
+  }else if(usedThisWeek){
+   formHtml='<div class="acm-gift-notice">✅ سهمیه درخواست موفق این هفته مصرف شده است. سهمیه در هفته آینده آزاد می‌شود.</div>';
+  }else{
+   formHtml=`<div class="acm-gift-form"><h4>🎁 درخواست کمک</h4><p>درخواست هدیه برای ${safe(row.student_name||'این همکلاسی')}</p><div class="acm-gift-kind"><button type="button" class="selected" data-gift-kind="coin">🪙 سکه</button><button type="button" data-gift-kind="diamond">💎 الماس</button></div><label class="acm-gift-label" for="acmGiftAmountV1">مقدار درخواست</label><input id="acmGiftAmountV1" class="acm-gift-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="مقدار سکه"><div class="acm-gift-fee">کارمزد هدیه‌دهنده: <b id="acmGiftFeeV1">۱۰ سکه</b></div><button type="button" class="acm-gift-send">🎁 ارسال درخواست</button><small>مهلت پاسخ همکلاسی: ۷ روز کامل از زمان ارسال.</small></div>`;
+  }
+  panel.innerHTML=`<div class="acm-gift-panel-head"><h3>🎁 درخواست کمک</h3><p>درخواست برای صاحب همین کارت ارسال می‌شود.</p></div>${incomingHtml}${formHtml}${historyHtml}`;
+  let selectedKind='coin';
+  panel.querySelectorAll('[data-gift-kind]').forEach(btn=>btn.addEventListener('click',()=>{
+   selectedKind=btn.dataset.giftKind;
+   panel.querySelectorAll('[data-gift-kind]').forEach(b=>b.classList.toggle('selected',b===btn));
+   const amount=panel.querySelector('#acmGiftAmountV1');
+   if(amount)amount.placeholder=selectedKind==='coin'?'مقدار سکه':'مقدار الماس';
+   const fee=panel.querySelector('#acmGiftFeeV1');if(fee)fee.textContent=feeText(selectedKind);
+  }));
+  panel.querySelector('.acm-gift-send')?.addEventListener('click',async()=>{
+   const button=panel.querySelector('.acm-gift-send'),input=panel.querySelector('#acmGiftAmountV1');
+   const amount=Number(String(input?.value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+   if(!Number.isSafeInteger(amount)||amount<=0||amount>1000000){window.toast?.('مقدار درخواست را به‌درستی وارد کنید.');return}
+   button.disabled=true;button.textContent='در حال ارسال...';
+   try{
+    const {error}=await db.rpc('create_classmate_gift_request',{p_recipient_student_id:row.student_id,p_gift_type:selectedKind,p_amount:amount});
+    if(error)throw error;
+    window.toast?.('درخواست کمک با موفقیت ارسال شد.');
+    await refreshClassmateGiftBadgeV1();
+    await loadGiftPanelV1(row);
+   }catch(error){window.toast?.(error?.message||'ارسال درخواست ناموفق بود.');button.disabled=false;button.textContent='🎁 ارسال درخواست'}
+  });
+  panel.querySelectorAll('[data-gift-response]').forEach(btn=>btn.addEventListener('click',async()=>{
+   const decision=btn.dataset.giftResponse,id=btn.dataset.requestId;
+   if(decision==='approve'&&!window.confirm('با تأیید درخواست، هدیه و کارمزد از موجودی شما کسر می‌شود. ادامه می‌دهید؟'))return;
+   btn.disabled=true;btn.textContent='در حال ثبت...';
+   try{
+    const {data,error}=await db.rpc('respond_classmate_gift_request',{p_request_id:id,p_decision:decision});
+    if(error)throw error;
+    if(data==='approved'){window.toast?.('درخواست تأیید شد و هدیه منتقل شد.');if(typeof refreshStudentCoinBalance==='function')await refreshStudentCoinBalance();}
+    else if(data==='rejected')window.toast?.('درخواست رد شد.');
+    else if(data==='expired')window.toast?.('مهلت درخواست تمام شده و درخواست منقضی شد.');
+    else window.toast?.('وضعیت درخواست: '+giftStatusLabel(data));
+    await refreshClassmateGiftBadgeV1();
+    await loadGiftPanelV1(row);
+   }catch(error){window.toast?.(error?.message||'ثبت پاسخ ناموفق بود.');btn.disabled=false}
+  }));
+ }
+ function showStudentDetail(studentId, giftOnly=false){
   const row=rosterRows.find(item=>String(item.student_id||'')===String(studentId));if(!row)return;
+  const ownId=String(student?.id||student?.student_id||student?.user_id||'');
+  if(giftOnly&&String(studentId)===ownId){window.toast?.('نمی‌توانید برای خودتان درخواست کمک ثبت کنید.');return;}
   const root=viewRoot(),status=root.querySelector('.acm-status'),content=root.querySelector('.acm-content');
   root.querySelector('.acm-title').textContent='نمایش رتبهٔ دانش‌آموز';status.textContent='';
   const name=safe(row.student_name||'دانش‌آموز'),face=avatarHtml(row);
-  content.innerHTML=`<div class="acm-detail"><section class="acm-detail-welcome"><div class="acm-avatar">${face}</div><div class="acm-detail-greeting">👋 خوش آمدی، ${name}</div><div class="acm-detail-icons"><span class="acm-stat">🪙 ${faNum(row.coin_balance)}</span><span class="acm-stat">💎 ${faNum(row.diamond_balance)}</span><span class="acm-stat">🎁 درخواست کمک</span></div></section><section class="acm-detail-rank"><div style="font-weight:1000;color:#70521a">🏆 رتبهٔ دانش‌آموز</div><div class="acm-rank-number">${medal(row.rank)} ${faNum(row.rank)}</div><div class="acm-rank-meta"><span>⭐ مجموع امتیاز: ${faNum(row.total_score)}</span><span>📝 آزمون‌ها: ${faNum(row.completed_exams)}</span><span>پایه ${gradeNames[Number(row.grade)]||'—'}</span></div></section></div>`;
+  content.dataset.selectedStudentId=String(studentId);
+  content.innerHTML=`<div class="acm-detail">${giftOnly?'':`<section class="acm-detail-welcome"><div class="acm-avatar">${face}</div><div class="acm-detail-greeting">👋 خوش آمدی، ${name}</div><div class="acm-detail-icons"><span class="acm-stat">🪙 ${faNum(row.coin_balance)}</span><span class="acm-stat">💎 ${faNum(row.diamond_balance)}</span><span class="acm-stat">🎁 درخواست کمک</span></div></section><section class="acm-detail-rank"><div style="font-weight:1000;color:#70521a">🏆 رتبهٔ دانش‌آموز</div><div class="acm-rank-number">${medal(row.rank)} ${faNum(row.rank)}</div><div class="acm-rank-meta"><span>⭐ مجموع امتیاز: ${faNum(row.total_score)}</span><span>📝 آزمون‌ها: ${faNum(row.completed_exams)}</span><span>پایه ${gradeNames[Number(row.grade)]||'—'}</span></div></section>`}<section id="acmGiftPanelV1" class="acm-gift-panel"><div class="acm-gift-loading">در حال دریافت درخواست‌ها...</div></section></div>`;
+  loadGiftPanelV1(row);
+ }
+
+ let giftBadgeTimerV1=null;
+ async function refreshClassmateGiftBadgeV1(){
+  const button=document.querySelector('#studentBar .academy-classmates-button');if(!button||!db||!student||teacher)return;
+  let badge=button.querySelector('.acm-incoming-badge');
+  if(!badge){badge=document.createElement('span');badge.className='acm-incoming-badge';badge.setAttribute('aria-live','polite');badge.setAttribute('aria-label','تعداد درخواست‌های کمک دریافتی');button.appendChild(badge);}
+  try{
+   const {data,error}=await db.rpc('get_my_classmate_gift_incoming_count');if(error)throw error;
+   const count=Number(data)||0;badge.textContent=faNum(count);badge.hidden=count<=0;button.setAttribute('data-incoming-gift-count',String(count));
+  }catch(error){console.warn('دریافت شمارنده درخواست‌های کمک ناموفق بود:',error)}
  }
  function ensureButton(){
   const bar=document.getElementById('studentBar');if(!bar||!student||teacher)return;
   let button=bar.querySelector('.academy-classmates-button');
   if(!button){button=document.createElement('button');button.type='button';button.className='academy-classmates-button';button.setAttribute('aria-label','نمایش فهرست همکلاسی‌ها');button.title='همکلاسی‌ها';button.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="acmBlueV1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9cfaff"/><stop offset=".48" stop-color="#1bc6f5"/><stop offset="1" stop-color="#0872c8"/></linearGradient><linearGradient id="acmPinkV1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb0f0"/><stop offset="1" stop-color="#9c39d8"/></linearGradient><linearGradient id="acmGoldV1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe69a"/><stop offset="1" stop-color="#e98a12"/></linearGradient></defs><circle cx="30" cy="35" r="15" fill="url(#acmPinkV1)" stroke="#f6c5ff" stroke-width="2"/><path d="M8 78V69Q8 52 30 52Q52 52 52 69V82H8Z" fill="url(#acmPinkV1)" stroke="#f6c5ff" stroke-width="2"/><circle cx="70" cy="35" r="15" fill="url(#acmGoldV1)" stroke="#ffe4a2" stroke-width="2"/><path d="M48 78V69Q48 52 70 52Q92 52 92 69V82H48Z" fill="url(#acmGoldV1)" stroke="#ffe4a2" stroke-width="2"/><circle cx="50" cy="29" r="18" fill="url(#acmBlueV1)" stroke="#d6ffff" stroke-width="2.5"/><path d="M22 88V75Q22 53 50 53Q78 53 78 75V91H22Z" fill="url(#acmBlueV1)" stroke="#d6ffff" stroke-width="2.5"/></svg>';button.addEventListener('click',openView);bar.appendChild(button)}
+  refreshClassmateGiftBadgeV1();
+  if(!giftBadgeTimerV1)giftBadgeTimerV1=window.setInterval(()=>{if(student&&!teacher)refreshClassmateGiftBadgeV1();},60000);
  }
  const baseLogin=window.studentLogin;
  if(typeof baseLogin==='function'&&!baseLogin.__academyClassmatesV1){const wrapped=async function(){const result=await baseLogin.apply(this,arguments);if(student&&!teacher)ensureButton();return result};wrapped.__academyClassmatesV1=true;window.studentLogin=wrapped}
@@ -11432,4 +11562,40 @@ body.academy-student-session.academy-assistant-ready #academyProfessorDanaV1{
 })();
 </script>
 
+
+
+
+<style id="academy-classmate-gift-ui-v1">
+#academyClassmatesViewV1 .acm-gift-panel{margin-top:14px;padding:clamp(13px,2.5vw,20px);border:2px solid #7ceaff;border-radius:20px;background:linear-gradient(145deg,#fffdf5,#eef7ff);color:#203765;box-shadow:0 8px 20px #0002}
+#academyClassmatesViewV1 .acm-gift-panel-head h3{margin:0;color:#263d80;font-size:19px}
+#academyClassmatesViewV1 .acm-gift-panel-head p{margin:4px 0 13px;color:#64749a;font-size:12px}
+#academyClassmatesViewV1 .acm-gift-form{padding:14px;border:1px solid #e2e8f6;border-radius:16px;background:#fff;display:grid;gap:10px}
+#academyClassmatesViewV1 .acm-gift-form h4,#academyClassmatesViewV1 .acm-gift-history h4{margin:0;color:#344b78;font-size:16px}
+#academyClassmatesViewV1 .acm-gift-form p{margin:0;color:#687797;font-size:12px}
+#academyClassmatesViewV1 .acm-gift-kind{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#academyClassmatesViewV1 .acm-gift-kind button{padding:11px;border:2px solid #dce6f8;border-radius:13px;background:#f5f8ff;color:#344b78;font-weight:900}
+#academyClassmatesViewV1 .acm-gift-kind button.selected{border-color:#5c9de8;background:#eaf4ff;box-shadow:inset 0 0 0 1px #5c9de8}
+#academyClassmatesViewV1 .acm-gift-label{font-size:13px;font-weight:900;color:#425477}
+#academyClassmatesViewV1 .acm-gift-amount{width:100%;padding:12px;border:2px solid #dce5f5;border-radius:12px;background:#fff;color:#203765;font:inherit}
+#academyClassmatesViewV1 .acm-gift-fee{padding:10px 12px;border-radius:12px;background:#fff6dc;color:#80510c;font-size:13px}
+#academyClassmatesViewV1 .acm-gift-send{padding:12px;border-radius:13px;background:linear-gradient(120deg,#ffd45b,#ffad68);color:#26345b;font-weight:1000}
+#academyClassmatesViewV1 .acm-gift-form small,#academyClassmatesViewV1 .acm-gift-notice small{color:#687797;font-size:11px;line-height:1.8}
+#academyClassmatesViewV1 .acm-gift-notice{padding:13px;border:1px solid #f1d58a;border-radius:14px;background:#fff8df;color:#805b00;line-height:1.9;font-size:13px}
+#academyClassmatesViewV1 .acm-gift-request{margin:10px 0;padding:13px;border:1px solid #dce6f8;border-radius:14px;background:#fff}
+#academyClassmatesViewV1 .acm-gift-request-head,#academyClassmatesViewV1 .acm-gift-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#academyClassmatesViewV1 .acm-gift-meta{margin-top:6px;color:#687797;font-size:12px}
+#academyClassmatesViewV1 .acm-gift-status{font-size:12px;font-weight:1000;white-space:nowrap}
+#academyClassmatesViewV1 .acm-gift-status.pending{color:#9a6500}
+#academyClassmatesViewV1 .acm-gift-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+#academyClassmatesViewV1 .acm-gift-actions button{padding:9px 12px;border-radius:11px;font-size:12px;font-weight:900}
+#academyClassmatesViewV1 .acm-gift-approve{background:#ddf8e9;color:#17683a;border:1px solid #a6dfbd}
+#academyClassmatesViewV1 .acm-gift-reject{background:#fff0f0;color:#a32d3d;border:1px solid #efc2c8}
+#academyClassmatesViewV1 .acm-gift-history{margin-top:14px;padding-top:13px;border-top:1px solid #dce5f5}
+#academyClassmatesViewV1 .acm-gift-history-row{padding:9px 0;border-bottom:1px solid #edf0f7}
+#academyClassmatesViewV1 .acm-gift-history-row:last-child{border-bottom:0}
+#academyClassmatesViewV1 .acm-gift-history-row small{display:block;margin-top:3px;color:#687797;font-size:11px}
+#academyClassmatesViewV1 .acm-gift-empty,#academyClassmatesViewV1 .acm-gift-loading{padding:12px;text-align:center;color:#687797;font-size:12px}
+#academyClassmatesViewV1 .acm-gift-error{padding:12px;border-radius:12px;background:#fff0f0;color:#a32d3d;font-size:12px}
+#academyClassmatesViewV1 .acm-gift-send:disabled,#academyClassmatesViewV1 .acm-gift-actions button:disabled{opacity:.6;cursor:wait}
+</style>
 
