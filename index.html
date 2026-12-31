@@ -4619,6 +4619,7 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
     {key:'online',group:'students',label:'🟢 شرکت‌کنندگان آنلاین'},
     {key:'live-message',group:'students',label:'⚡ پیام فوری به دانش‌آموزان'},
     {key:'other',group:'tools',label:'🧰 ابزارهای مدیریت'},
+    {key:'gift-transfers',group:'tools',label:'🎁 لیست انتقال دانش‌آموزان'},
     {key:'banners',group:'tools',label:'🖼️ مدیریت بنرها'},
     {key:'backup',group:'tools',label:'💾 پشتیبان‌گیری'}
   ];
@@ -4949,6 +4950,72 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
     });
     loadLiveMessageStudents();
 
+    // فهرست مدیریتی درخواست‌های انتقال سکه و الماس
+    panes['gift-transfers'].innerHTML=`<section class="builder-box" id="academyGiftTransferAdminV1">
+      <h2>🎁 لیست انتقال دانش‌آموزان</h2>
+      <p class="muted">درخواست‌های انتقال سکه و الماس به همراه نام درخواست‌دهنده، پاسخ‌دهنده، مقدار، تاریخ و وضعیت.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0">
+        <input id="academyGiftTransferSearchV1" type="search" placeholder="جست‌وجوی نام دانش‌آموز..." style="flex:1;min-width:190px">
+        <select id="academyGiftTransferFilterV1" style="min-width:145px">
+          <option value="all">همه وضعیت‌ها</option><option value="pending">در انتظار</option>
+          <option value="approved">موفق</option><option value="rejected">ردشده</option><option value="expired">منقضی‌شده</option>
+        </select>
+        <button type="button" class="soft" id="academyGiftTransferRefreshV1">به‌روزرسانی فهرست</button>
+      </div>
+      <div id="academyGiftTransferSummaryV1" class="muted" aria-live="polite">برای دریافت درخواست‌ها، فهرست را به‌روزرسانی کنید.</div>
+      <div id="academyGiftTransferListV1"></div>
+    </section>`;
+    (function setupGiftTransferAdminV1(){
+      const root=document.getElementById('academyGiftTransferAdminV1');
+      if(!root||root.dataset.ready==='1')return;root.dataset.ready='1';
+      const list=root.querySelector('#academyGiftTransferListV1');
+      const summary=root.querySelector('#academyGiftTransferSummaryV1');
+      const search=root.querySelector('#academyGiftTransferSearchV1');
+      const filter=root.querySelector('#academyGiftTransferFilterV1');
+      const refresh=root.querySelector('#academyGiftTransferRefreshV1');
+      let rows=[];
+      const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const fa=v=>{try{return new Intl.NumberFormat('fa-IR').format(Number(v)||0)}catch(_){return String(v??'0')}};
+      const date=v=>{if(!v)return '—';try{return new Intl.DateTimeFormat('fa-IR',{dateStyle:'short',timeStyle:'short'}).format(new Date(v))}catch(_){return '—'}};
+      const statusLabel={pending:'در انتظار',approved:'موفق',rejected:'ردشده',expired:'منقضی‌شده'};
+      function render(){
+        const q=String(search.value||'').trim().toLocaleLowerCase();
+        const f=filter.value;
+        const shown=rows.filter(r=>{
+          const names=[r.requester_name,r.recipient_name,r.sender_name,r.receiver_name].join(' ').toLocaleLowerCase();
+          return (f==='all'||r.status===f)&&(!q||names.includes(q));
+        });
+        const counts={pending:0,approved:0,rejected:0,expired:0};rows.forEach(r=>{if(counts[r.status]!==undefined)counts[r.status]++});
+        summary.textContent=`کل درخواست‌ها: ${fa(rows.length)} · در انتظار: ${fa(counts.pending)} · موفق: ${fa(counts.approved)} · ردشده: ${fa(counts.rejected)} · منقضی‌شده: ${fa(counts.expired)}`;
+        if(!shown.length){list.innerHTML='<p class="muted">درخواستی با این فیلتر پیدا نشد.</p>';return}
+        list.innerHTML=shown.map(r=>{
+          const requester=r.requester_name||r.sender_name||'—',recipient=r.recipient_name||r.receiver_name||'—';
+          const kind=r.gift_type==='coin'||r.gift_type==='coins'?'🪙 سکه':'💎 الماس';
+          const status=statusLabel[r.status]||esc(r.status||'نامشخص');
+          const color=r.status==='approved'?'#16804a':r.status==='rejected'?'#b42332':r.status==='pending'?'#a66a00':'#68758a';
+          return `<article class="builder-box" style="margin:10px 0;padding:14px;border:1px solid #dce4ef">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${esc(requester)} ← ${esc(recipient)}</b><b style="color:${color}">${status}</b></div>
+            <p class="muted" style="margin:8px 0">${kind} · مقدار: ${fa(r.amount)} · ثبت: ${date(r.created_at||r.requested_at)}</p>
+            <p class="muted" style="margin:0">تعیین وضعیت: ${date(r.responded_at||r.updated_at)}</p>
+          </article>`;
+        }).join('');
+      }
+      async function load(){
+        refresh.disabled=true;summary.textContent='در حال دریافت درخواست‌ها...';list.innerHTML='';
+        try{
+          const result=await callFunction('academy-admin',{action:'list_classmate_gift_requests'});
+          if(!result?.ok)throw Error(result?.error||'سرویس فهرست درخواست‌های انتقال در دسترس نیست.');
+          rows=Array.isArray(result.requests)?result.requests:(Array.isArray(result.rows)?result.rows:[]);
+          render();
+        }catch(error){
+          summary.textContent='دریافت فهرست انجام نشد: '+(error?.message||'خطای نامشخص');
+          list.innerHTML='<p class="muted">برای نمایش همه درخواست‌های دانش‌آموزان، دسترسی مدیریتی سمت سرور لازم است. این صفحه فقط اطلاعات دریافتی از سرویس امن مدیریت را نمایش می‌دهد.</p>';
+        }finally{refresh.disabled=false}
+      }
+      refresh.addEventListener('click',load);search.addEventListener('input',render);filter.addEventListener('change',render);
+      root.dataset.load='ready';
+    })();
+
     // پشتیبان‌گیری
     const backup=kids.find(node=>node.id==='academyBackupV62'||node.querySelector?.('#academyBackupV62'));
     move('backup',[backup]);
@@ -5001,6 +5068,9 @@ body.academy-hide-home-hero-for-staff-v1 .hero{display:none!important}
       // با انتخاب منوی اصلی باید ستون آشکار و داده‌ها از RPC بارگذاری شوند.
       if(key==='live-message'){
         loadLiveMessageStudents();
+      }
+      if(key==='gift-transfers'){
+        document.getElementById('academyGiftTransferRefreshV1')?.click();
       }
       if(key==='online'){
         const onlineList=document.getElementById('academyTeacherOnlineRosterListV1');
